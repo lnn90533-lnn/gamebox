@@ -3,54 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>限時瞎掰王 v2.1 理事長手舉牌版</title>
+  <title>限時瞎掰王 v2.2 魔界派對版</title>
+  <link rel="stylesheet" href="common.css">
   <script src="https://gstatic.com"></script>
   <script src="https://gstatic.com"></script>
   <script src="questions.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
-    body { background: #1e152a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
-    header { background: #2d1e3e; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #ff85a1; position: sticky; top: 0; z-index: 100; }
-    .logo { font-size: 1.3rem; font-weight: bold; color: #ffbe0b; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0,0,0,0.4); }
-    .header-btns button { background: #4a3267; color: #fff; border: none; padding: 6px 12px; border-radius: 10px; cursor: pointer; font-size: 0.9rem; margin-left: 6px; font-weight: bold; }
-    .header-btns button.danger { background: #ff4d6d; }
-    #live-scores { background: #251836; padding: 8px 15px; display: flex; gap: 10px; overflow-x: auto; border-bottom: 1px solid #4a3267; }
-    .score-chip { background: #3c2654; padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; border: 1px solid #ff85a1; }
-    .score-chip img, .av-img { width: 34px; height: 28px; border-radius: 6px; object-fit: cover; }
-    .main-wrap { flex: 1; display: flex; max-width: 1100px; width: 100%; margin: 0 auto; padding: 15px; gap: 15px; }
-    .game-area { flex: 2; background: #2d1e3e; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; justify-content: center; border: 3px solid #ff85a1; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
-    .chat-area { flex: 1; background: #2d1e3e; border-radius: 18px; padding: 15px; display: flex; flex-direction: column; height: 520px; border: 3px solid #8ac926; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
-    @media (max-width: 768px) { .main-wrap { flex-direction: column; } .chat-area { height: 260px; } }
-    .hidden { display: none !important; }
-    h2 { color: #ffbe0b; margin-bottom: 15px; text-align: center; }
-    input[type="text"], textarea { width: 100%; padding: 12px; border-radius: 12px; border: 2px solid #ff85a1; background: #1e152a; color: #fff; font-size: 1rem; margin-bottom: 12px; }
-    input:focus, textarea:focus { outline: none; border-color: #ffbe0b; }
-    .btn { width: 100%; padding: 12px; border: none; border-radius: 12px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-bottom: 10px; transition: 0.2s; }
-    .btn-primary { background: #ffbe0b; color: #1e152a; }
-    .btn-primary:hover { background: #ffd166; }
-    .btn-sec { background: #ff7096; color: #fff; }
-    .btn-green { background: #8ac926; color: #1e152a; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-    .av-opt { background: #1e152a; border: 2px solid #4a3267; border-radius: 12px; padding: 5px; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.15s; }
-    .av-opt img { width: 100%; max-width: 76px; height: auto; border-radius: 6px; }
-    .av-opt.active { border-color: #ffbe0b; background: #4a3267; transform: scale(1.05); box-shadow: 0 0 10px #ffbe0b; }
-    .player-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
-    .player-card { background: #1e152a; padding: 10px 14px; border-radius: 12px; display: flex; align-items: center; gap: 8px; border: 2px solid #ff85a1; }
-    .timer { font-size: 1.8rem; font-weight: bold; color: #ff4d6d; text-align: center; margin-bottom: 10px; }
-    .q-box { background: #fff9fb; color: #2d1e3e; padding: 18px; border-radius: 14px; font-size: 1.15rem; font-weight: bold; line-height: 1.6; border: 4px solid #ff85a1; margin-bottom: 15px; }
-    .opt-btn { width: 100%; text-align: left; padding: 14px; background: #3c2654; border: 2px solid #ff85a1; border-radius: 12px; color: #fff; font-size: 1rem; margin-bottom: 10px; cursor: pointer; }
-    .opt-btn:hover:not(:disabled) { border-color: #ffbe0b; background: #4a3267; }
-    .opt-btn.correct { background: #8ac926; color: #1e152a; border-color: #fff; font-weight: bold; }
-    .opt-btn.voted { border-color: #ffbe0b; background: #5a387e; }
-    .chat-log { flex: 1; overflow-y: auto; font-size: 0.9rem; margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
-    .chat-msg { background: #1e152a; padding: 6px 10px; border-radius: 10px; word-break: break-all; border-left: 3px solid #8ac926; }
-    .chat-input-row { display: flex; gap: 6px; }
-    .chat-input-row input { margin-bottom: 0; }
-    .chat-input-row button { width: auto; padding: 0 14px; margin-bottom: 0; }
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 200; padding: 20px; }
-    .modal-box { background: #2d1e3e; padding: 24px; border-radius: 18px; max-width: 450px; width: 100%; line-height: 1.6; border: 3px solid #ff85a1; }
-  </style>
+  <script src="common.js"></script>
 </head>
 <body>
   <header>
@@ -65,7 +23,6 @@
 
   <div class="main-wrap">
     <div class="game-area">
-      <!-- 首頁 -->
       <div id="s-home">
         <h2>選擇你的理事長Q版手舉牌</h2>
         <div class="av-grid" id="av-grid"></div>
@@ -81,7 +38,6 @@
         </div>
       </div>
 
-      <!-- 大廳 -->
       <div id="s-lobby" class="hidden">
         <h2>房號：<span id="lbl-room" style="color:#8ac926;letter-spacing:3px;"></span></h2>
         <button class="btn btn-sec" onclick="copyRoom()">📋 複製房號邀請朋友</button>
@@ -91,7 +47,6 @@
         <p id="lbl-wait-host" style="text-align:center;color:#ffbe0b;" class="hidden">等待房主開始遊戲...</p>
       </div>
 
-      <!-- 編造答案 -->
       <div id="s-write" class="hidden">
         <div class="timer" id="t-write">45</div>
         <p style="text-align:center;color:#ffb3c1;margin-bottom:6px;">第 <span id="r-num1">1</span> / 5 回合</p>
@@ -101,8 +56,6 @@
         <button id="btn-lock" class="btn btn-primary" onclick="submitLie(true)">🔒 確定送出並鎖定</button>
         <p id="lbl-write-status" style="text-align:center;color:#8ac926;margin-top:6px;"></p>
       </div>
-
-      <!-- 投票 -->
       <div id="s-vote" class="hidden">
         <div class="timer" id="t-vote">20</div>
         <div class="q-box" id="q-vote"></div>
@@ -110,7 +63,6 @@
         <div id="vote-opts"></div>
       </div>
 
-      <!-- 回合揭曉 -->
       <div id="s-reveal" class="hidden">
         <h2>🔍 真相揭曉</h2>
         <div id="reveal-list"></div>
@@ -118,7 +70,6 @@
         <button id="btn-next" class="btn btn-primary hidden" onclick="nextRound()">➡️ 下一回合</button>
       </div>
 
-      <!-- 結算 -->
       <div id="s-end" class="hidden">
         <h2>🏆 最終排行榜</h2>
         <div id="final-ranks" style="margin-bottom:15px;"></div>
@@ -126,7 +77,6 @@
       </div>
     </div>
 
-    <!-- 聊天室 -->
     <div class="chat-area hidden" id="chat-panel">
       <div style="font-weight:bold;color:#8ac926;margin-bottom:8px;">💬 房間即時聊天室</div>
       <div class="chat-log" id="chat-log"></div>
@@ -137,7 +87,6 @@
     </div>
   </div>
 
-  <!-- 規則彈窗 -->
   <div id="modal-rule" class="modal hidden" onclick="if(event.target===this)toggleModal(false)">
     <div class="modal-box">
       <h2>📖 遊戲規則與計分</h2>
@@ -149,100 +98,18 @@
       <button class="btn btn-primary" style="margin-top:15px;" onclick="toggleModal(false)">我知道了！</button>
     </div>
   </div>
+
 <script>
-  // 🍓 薩利班理事長同款：粉紅愛心＋黃小花＋草莓手舉牌頭貼生成器
-  function makeSignAv(word, borderCol, bgCol) {
-    const svg = `<svg xmlns="http://w3.org" viewBox="0 0 120 96">
-      <rect x="6" y="14" width="108" height="76" rx="14" fill="${borderCol}" stroke="#4a2545" stroke-width="3"/>
-      <rect x="16" y="23" width="88" height="58" rx="8" fill="${bgCol}" stroke="#4a2545" stroke-width="2"/>
-      <path d="M22 14 C14 4, 2 12, 12 22 L22 30 L32 22 C42 12, 30 4, 22 14 Z" fill="#ff4d6d" stroke="#4a2545" stroke-width="2"/>
-      <circle cx="18" cy="76" r="6" fill="#ffbe0b"/><circle cx="28" cy="76" r="6" fill="#ffbe0b"/>
-      <circle cx="18" cy="85" r="6" fill="#ffbe0b"/><circle cx="28" cy="85" r="6" fill="#ffbe0b"/>
-      <circle cx="23" cy="80" r="5" fill="#fff"/>
-      <ellipse cx="98" cy="18" rx="8" ry="10" fill="#ff2a55" stroke="#4a2545" stroke-width="2"/>
-      <path d="M92 10 L98 14 L104 10" fill="none" stroke="#52b788" stroke-width="3"/>
-      <text x="60" y="60" font-size="24" font-weight="900" text-anchor="middle" fill="#2d1e3e" font-family="sans-serif">${word}</text>
-    </svg>`;
-    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-  }
+  let roomCode = "", roomRef = null, isHost = false, timerInt = null, usedQ = [];
+  initProfileUI();
+  cleanDeadRooms("rooms");
 
-  const SIGN_LIST = [
-    ["肅靜", "#ff85a1", "#fff9fb"], ["瞎掰", "#ff9ebb", "#fff0f5"],
-    ["騙你的", "#c77dff", "#f8f0ff"], ["真的啦", "#ffbe0b", "#fffdf0"],
-    ["懷疑", "#72efdd", "#f0ffff"], ["吃瓜", "#8ac926", "#f4ffe6"],
-    ["哈哈", "#ff7096", "#fff5f8"], ["閉嘴", "#ff595e", "#fff0f0"],
-    ["天才", "#4cc9f0", "#f0f9ff"], ["問號", "#f72585", "#fff0f7"],
-    ["躺平", "#b5179e", "#fdf0ff"], ["救命", "#fb8500", "#fff8f0"]
-  ];
-  const AVATARS = SIGN_LIST.map(s => makeSignAv(s[0], s[1], s[2]));
-
-  let myId = localStorage.getItem("lie_uid") || ("u_" + Math.random().toString(36).slice(2, 9));
-  localStorage.setItem("lie_uid", myId);
-  let myAv = localStorage.getItem("lie_av");
-  if (!myAv || !myAv.startsWith("data:")) myAv = AVATARS[0];
-  let myName = localStorage.getItem("lie_name") || "";
-  let roomCode = "", roomRef = null, isHost = false, timerInt = null, usedQ = [], db = null;
-
-  document.getElementById("in-name").value = myName;
-  function renderAvs() {
-    const g = document.getElementById("av-grid"); g.innerHTML = "";
-    AVATARS.forEach(url => {
-      const d = document.createElement("div");
-      d.className = "av-opt" + (myAv === url ? " active" : "");
-      d.innerHTML = `<img src="${url}" alt="sign">`;
-      d.onclick = () => { myAv = url; localStorage.setItem("lie_av", url); renderAvs(); };
-      g.appendChild(d);
-    });
-  }
-  renderAvs();
-
-  if (typeof firebase !== "undefined") {
-    firebase.initializeApp({ databaseURL: "https://firebasedatabase.app" });
-    db = firebase.database();
-    cleanDeadRooms();
-  }
-
-  function uploadAv(inp) {
-    const f = inp.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement("canvas"); c.width = 80; c.height = 80;
-        c.getContext("2d").drawImage(img, 0, 0, 80, 80);
-        myAv = c.toDataURL("image/jpeg", 0.7);
-        localStorage.setItem("lie_av", myAv); renderAvs(); alert("自訂頭貼已套用！");
-      };
-      img.src = e.target.result;
-    };
-    r.readAsDataURL(f);
-  }
-
-  function avHtml(av) { const src = (av && av.startsWith("data:")) ? av : AVATARS[0]; return `<img src="${src}" class="av-img">`; }
   function show(id) { ["s-home","s-lobby","s-write","s-vote","s-reveal","s-end"].forEach(s => document.getElementById(s).classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
   function toggleModal(b) { document.getElementById("modal-rule").classList.toggle("hidden", !b); }
-  function saveProfile() { myName = document.getElementById("in-name").value.trim(); localStorage.setItem("lie_name", myName); }
-
-  function cleanDeadRooms() {
-    if (!db) return;
-    const now = Date.now();
-    db.ref("rooms").once("value", s => {
-      const rooms = s.val() || {};
-      Object.keys(rooms).forEach(k => {
-        const r = rooms[k];
-        const hasPlayers = r.players && Object.keys(r.players).length > 0;
-        const lastTime = r.lastActive || r.createdAt || 0;
-        const isZombie = lastTime > 0 && (now - lastTime > 3600000);
-        if (!hasPlayers || isZombie) db.ref("rooms/" + k).remove();
-      });
-    });
-  }
-
   function touchRoom() { if (roomRef) roomRef.update({ lastActive: Date.now() }); }
 
   function createRoom(isPublic) {
     saveProfile(); if (!myName) return alert("請先輸入暱稱！");
-    if (!db) return alert("資料庫連線失敗，請重新整理網頁！");
     roomCode = Math.random().toString(36).slice(2, 6).toUpperCase();
     roomRef = db.ref("rooms/" + roomCode);
     const now = Date.now();
@@ -251,8 +118,7 @@
   }
   function quickMatch() {
     saveProfile(); if (!myName) return alert("請先輸入暱稱！");
-    if (!db) return alert("資料庫連線失敗，請重新整理網頁！");
-    cleanDeadRooms();
+    cleanDeadRooms("rooms");
     db.ref("rooms").orderByChild("state").equalTo("lobby").once("value", s => {
       const rooms = s.val() || {};
       const found = Object.keys(rooms).find(k => rooms[k].isPublic && rooms[k].players && Object.keys(rooms[k].players).length < 10);
@@ -264,7 +130,6 @@
   function joinRoom() {
     saveProfile(); roomCode = document.getElementById("in-room").value.trim().toUpperCase();
     if (!myName || roomCode.length !== 4) return alert("請輸入暱稱和4碼房號！");
-    if (!db) return alert("資料庫連線失敗，請重新整理網頁！");
     roomRef = db.ref("rooms/" + roomCode);
     roomRef.once("value", s => {
       if (!s.exists()) return alert("找不到房間！");
@@ -309,7 +174,6 @@
         roomRef.onDisconnect().cancel();
         roomRef.child("players/" + myId).onDisconnect().remove();
       }
-
       if (!ids.some(id => ps[id].isHost) && ids[0] === myId) roomRef.child("players/" + myId + "/isHost").set(true);
       isHost = !!(ps[myId] && ps[myId].isHost);
       document.getElementById("live-scores").innerHTML = ids.sort((a,b)=>ps[b].score-ps[a].score).map(id => `<div class="score-chip">${avHtml(ps[id].av)} ${ps[id].name}: <b>${ps[id].score}</b></div>`).join("");
@@ -357,15 +221,7 @@
   }
 
   function copyRoom() { navigator.clipboard.writeText(roomCode); alert("已複製房號：" + roomCode); }
-
-  function startGame() {
-    usedQ = [];
-    roomRef.child("players").once("value", s => {
-      const upd = {}; Object.keys(s.val()).forEach(id => upd[id + "/score"] = 0);
-      roomRef.child("players").update(upd); nextRound(1);
-    });
-  }
-
+  function startGame() { usedQ = []; roomRef.child("players").once("value", s => { const upd = {}; Object.keys(s.val()).forEach(id => upd[id + "/score"] = 0); roomRef.child("players").update(upd); nextRound(1); }); }
   function nextRound(forceR) {
     roomRef.once("value", s => {
       const d = s.val(), r = forceR || (d.round + 1);
@@ -376,46 +232,26 @@
       document.getElementById("in-lie").value = "";
     });
   }
-
   function submitLie(lock) {
-    const txt = document.getElementById("in-lie").value.trim();
-    if (!txt) return alert("請輸入答案！");
+    const txt = document.getElementById("in-lie").value.trim(); if (!txt) return alert("請輸入答案！");
     roomRef.child("q/a").once("value", s => {
       if (txt.toLowerCase() === s.val().toLowerCase()) return alert("⚠️ 太接近標準答案了！請換一個更瞎掰的說法！");
-      roomRef.child("answers/" + myId).set({ text: txt, locked: lock });
-      touchRoom();
+      roomRef.child("answers/" + myId).set({ text: txt, locked: lock }); touchRoom();
     });
   }
-
   function toVote(d) {
     const opts = [{ text: d.q.a, isReal: true, uid: "REAL", author: "正解" }];
-    Object.keys(d.players).forEach(id => {
-      if (d.answers && d.answers[id]) opts.push({ text: d.answers[id].text, isReal: false, uid: id, author: d.players[id].name });
-    });
+    Object.keys(d.players).forEach(id => { if (d.answers && d.answers[id]) opts.push({ text: d.answers[id].text, isReal: false, uid: id, author: d.players[id].name }); });
     opts.sort(() => Math.random() - 0.5);
     roomRef.update({ state: "vote", opts: opts, endTime: Date.now() + 20000, lastActive: Date.now() });
   }
-
   function castVote(idx) { roomRef.child("votes/" + myId).set(idx); touchRoom(); }
-
   function toReveal(d) {
     const ps = d.players, votes = d.votes || {};
-    Object.keys(votes).forEach(voter => {
-      const picked = d.opts[votes[voter]];
-      if (!picked) return;
-      if (picked.isReal) ps[voter].score += 1000;
-      else if (ps[picked.uid]) ps[picked.uid].score += 500;
-    });
+    Object.keys(votes).forEach(voter => { const picked = d.opts[votes[voter]]; if (!picked) return; if (picked.isReal) ps[voter].score += 1000; else if (ps[picked.uid]) ps[picked.uid].score += 500; });
     roomRef.update({ state: "reveal", players: ps, lastActive: Date.now() });
   }
-
-  function sendChat() {
-    const inp = document.getElementById("in-chat"), txt = inp.value.trim();
-    if (!txt || !roomRef) return;
-    roomRef.child("chat").push({ name: myName, text: txt });
-    touchRoom();
-    inp.value = "";
-  }
+  function sendChat() { const inp = document.getElementById("in-chat"), txt = inp.value.trim(); if (!txt || !roomRef) return; roomRef.child("chat").push({ name: myName, text: txt }); touchRoom(); inp.value = ""; }
 </script>
 </body>
 </html>
