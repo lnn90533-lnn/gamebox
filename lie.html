@@ -4,8 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🎭 限時瞎掰王 - 魔界像素派對</title>
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  document.write('<script src="https://gstatic.com' + '/firebasejs/10.8.0/' + f + '"><\/script>');
+});
+</script>
 <script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
 </head>
 <body>
