@@ -16,7 +16,7 @@
     .header-btns button.danger { background: #e63946; }
     #live-scores { background: #16213e; padding: 8px 15px; display: flex; gap: 10px; overflow-x: auto; border-bottom: 1px solid #2a2a4a; }
     .score-chip { background: #1f4068; padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .score-chip img, .av-img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+    .score-chip img, .av-img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: #2a2a4a; }
     .main-wrap { flex: 1; display: flex; max-width: 1100px; width: 100%; margin: 0 auto; padding: 15px; gap: 15px; }
     .game-area { flex: 2; background: #1b1b2f; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
     .chat-area { flex: 1; background: #1b1b2f; border-radius: 14px; padding: 15px; display: flex; flex-direction: column; height: 520px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
@@ -32,8 +32,9 @@
     .btn-green { background: #06d6a0; color: #12121e; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .av-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
-    .av-opt { font-size: 1.5rem; background: #12121e; border: 2px solid #2a2a4a; border-radius: 10px; padding: 6px; text-align: center; cursor: pointer; }
-    .av-opt.active { border-color: #ffbe0b; background: #2a2a4a; }
+    .av-opt { background: #12121e; border: 2px solid #2a2a4a; border-radius: 12px; padding: 6px; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.15s; }
+    .av-opt img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
+    .av-opt.active { border-color: #ffbe0b; background: #2a2a4a; transform: scale(1.06); }
     .player-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
     .player-card { background: #12121e; padding: 10px 14px; border-radius: 10px; display: flex; align-items: center; gap: 8px; border: 1px solid #2a2a4a; }
     .timer { font-size: 1.6rem; font-weight: bold; color: #ff006e; text-align: center; margin-bottom: 10px; }
@@ -153,21 +154,37 @@
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
 
-  const EMOJIS = ["🐶","🐱","🦊","🐻","🐼","🐨","🐯","🦁","🐸","🐵","🦄","🐙"];
+  // 12 款免費搞怪風格圖片頭貼（塗鴉怪人、浮誇大笑、搞怪機器人、小怪獸）
+  const AVATARS = [
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com",
+    "https://dicebear.com"
+  ];
+
   let myId = localStorage.getItem("lie_uid") || ("u_" + Math.random().toString(36).slice(2, 9));
   localStorage.setItem("lie_uid", myId);
-  let myAv = localStorage.getItem("lie_av") || "🐶";
+  let myAv = localStorage.getItem("lie_av");
+  if (!myAv || (!myAv.startsWith("http") && !myAv.startsWith("data:"))) myAv = AVATARS[0];
   let myName = localStorage.getItem("lie_name") || "";
-  let roomCode = "", roomRef = null, isHost = false, timerInt = null, curRound = 0, usedQ = [];
+  let roomCode = "", roomRef = null, isHost = false, timerInt = null, usedQ = [];
 
   document.getElementById("in-name").value = myName;
   function renderAvs() {
     const g = document.getElementById("av-grid"); g.innerHTML = "";
-    EMOJIS.forEach(e => {
+    AVATARS.forEach(url => {
       const d = document.createElement("div");
-      d.className = "av-opt" + (myAv === e ? " active" : "");
-      d.textContent = e;
-      d.onclick = () => { myAv = e; localStorage.setItem("lie_av", e); renderAvs(); };
+      d.className = "av-opt" + (myAv === url ? " active" : "");
+      d.innerHTML = `<img src="${url}" alt="avatar">`;
+      d.onclick = () => { myAv = url; localStorage.setItem("lie_av", url); renderAvs(); };
       g.appendChild(d);
     });
   }
@@ -189,12 +206,11 @@
     r.readAsDataURL(f);
   }
 
-  function avHtml(av) { return av && av.startsWith("data:") ? `<img src="${av}" class="av-img">` : `<span>${av || "🐶"}</span>`; }
+  function avHtml(av) { const src = (av && (av.startsWith("http") || av.startsWith("data:"))) ? av : AVATARS[0]; return `<img src="${src}" class="av-img">`; }
   function show(id) { ["s-home","s-lobby","s-write","s-vote","s-reveal","s-end"].forEach(s => document.getElementById(s).classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
   function toggleModal(b) { document.getElementById("modal-rule").classList.toggle("hidden", !b); }
   function saveProfile() { myName = document.getElementById("in-name").value.trim(); localStorage.setItem("lie_name", myName); }
 
-  // 🧹 大廳清道夫：清除無人空房，或超過 1 小時完全沒活動（沒打字/沒切換回合）的殭屍房
   function cleanDeadRooms() {
     const now = Date.now();
     db.ref("rooms").once("value", s => {
@@ -203,7 +219,7 @@
         const r = rooms[k];
         const hasPlayers = r.players && Object.keys(r.players).length > 0;
         const lastTime = r.lastActive || r.createdAt || 0;
-        const isZombie = lastTime > 0 && (now - lastTime > 3600000); // 1小時 = 3600000毫秒
+        const isZombie = lastTime > 0 && (now - lastTime > 3600000);
         if (!hasPlayers || isZombie) db.ref("rooms/" + k).remove();
       });
     });
@@ -220,7 +236,6 @@
     roomRef.set({ state: "lobby", isPublic: !!isPublic, createdAt: now, lastActive: now, round: 0, players: { [myId]: { name: myName, av: myAv, score: 0, isHost: true, joinedAt: now } } });
     enterRoom();
   }
-
   function quickMatch() {
     saveProfile(); if (!myName) return alert("請先輸入暱稱！");
     cleanDeadRooms();
@@ -239,10 +254,10 @@
     roomRef.once("value", s => {
       if (!s.exists()) return alert("找不到房間！");
       roomRef.child("players/" + myId).set({ name: myName, av: myAv, score: 0, isHost: false, joinedAt: Date.now() });
-      touchRoom();
-      enterRoom();
+      touchRoom(); enterRoom();
     });
   }
+
   function leaveRoom() {
     if (!roomRef) return;
     const ref = roomRef;
@@ -282,7 +297,6 @@
 
       if (!ids.some(id => ps[id].isHost) && ids[0] === myId) roomRef.child("players/" + myId + "/isHost").set(true);
       isHost = !!(ps[myId] && ps[myId].isHost);
-
       document.getElementById("live-scores").innerHTML = ids.sort((a,b)=>ps[b].score-ps[a].score).map(id => `<div class="score-chip">${avHtml(ps[id].av)} ${ps[id].name}: <b>${ps[id].score}</b></div>`).join("");
 
       if (d.state === "lobby") {
@@ -384,7 +398,7 @@
     const inp = document.getElementById("in-chat"), txt = inp.value.trim();
     if (!txt || !roomRef) return;
     roomRef.child("chat").push({ name: myName, text: txt });
-    touchRoom(); // 聊天打字也會刷新房間活躍時間
+    touchRoom();
     inp.value = "";
   }
 </script>
