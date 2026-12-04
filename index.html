@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>限時瞎掰王 v2.2 魔界派對版</title>
-  <link rel="stylesheet" href="common.css">
+  <title>限時瞎掰王</title>
+  <link rel="stylesheet" href="common.css?v=3">
   <script src="https://gstatic.com"></script>
   <script src="https://gstatic.com"></script>
-  <script src="questions.js"></script>
-  <script src="common.js"></script>
+  <script src="questions.js?v=3"></script>
+  <script src="common.js?v=3"></script>
 </head>
 <body>
   <header>
-    <div class="logo">💖 限時瞎掰王</div>
+    <div class="logo">👾 限時瞎掰王</div>
     <div class="header-btns">
       <button onclick="toggleModal(true)">📖 規則</button>
       <button id="btn-leave" class="danger hidden" onclick="leaveRoom()">退出房間</button>
@@ -24,7 +24,7 @@
   <div class="main-wrap">
     <div class="game-area">
       <div id="s-home">
-        <h2>選擇你的理事長Q版手舉牌</h2>
+        <h2>選擇你的像素搞怪頭貼</h2>
         <div class="av-grid" id="av-grid"></div>
         <label class="btn btn-sec" style="display:block;text-align:center;font-size:0.9rem;padding:8px;">
           📷 上傳自訂圖片頭貼 <input type="file" accept="image/*" hidden onchange="uploadAv(this)">
@@ -51,7 +51,7 @@
         <div class="timer" id="t-write">45</div>
         <p style="text-align:center;color:#ffb3c1;margin-bottom:6px;">第 <span id="r-num1">1</span> / 5 回合</p>
         <div class="q-box" id="q-write"></div>
-        <textarea id="in-lie" rows="2" placeholder="寫下一個超像真的假答案舉牌騙人..." maxlength="40"></textarea>
+        <textarea id="in-lie" rows="2" placeholder="寫下一個超像真的假答案騙人..." maxlength="40"></textarea>
         <button id="btn-draft" class="btn btn-sec" onclick="submitLie(false)">💾 暫存草稿（時間到前可改）</button>
         <button id="btn-lock" class="btn btn-primary" onclick="submitLie(true)">🔒 確定送出並鎖定</button>
         <p id="lbl-write-status" style="text-align:center;color:#8ac926;margin-top:6px;"></p>
