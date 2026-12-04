@@ -1,4 +1,4 @@
-// 🍓 薩利班理事長愛心草莓小花手舉牌生成器
+// 🍓 薩利班理事長愛心草莓小花手舉牌生成器（Base64 高清防破圖版）
 function makeSignAv(word, borderCol, bgCol) {
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 120 96">
     <rect x="6" y="14" width="108" height="76" rx="14" fill="${borderCol}" stroke="#4a2545" stroke-width="3"/>
@@ -9,9 +9,9 @@ function makeSignAv(word, borderCol, bgCol) {
     <circle cx="23" cy="80" r="5" fill="#fff"/>
     <ellipse cx="98" cy="18" rx="8" ry="10" fill="#ff2a55" stroke="#4a2545" stroke-width="2"/>
     <path d="M92 10 L98 14 L104 10" fill="none" stroke="#52b788" stroke-width="3"/>
-    <text x="60" y="60" font-size="24" font-weight="900" text-anchor="middle" fill="#2d1e3e" font-family="sans-serif">${word}</text>
+    <text x="60" y="61" font-size="24" font-weight="900" text-anchor="middle" fill="#2d1e3e" font-family="sans-serif">${word}</text>
   </svg>`;
-  return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
 }
 
 const SIGN_LIST = [
@@ -27,7 +27,7 @@ const AVATARS = SIGN_LIST.map(s => makeSignAv(s[0], s[1], s[2]));
 let myId = localStorage.getItem("party_uid") || ("u_" + Math.random().toString(36).slice(2, 9));
 localStorage.setItem("party_uid", myId);
 let myAv = localStorage.getItem("party_av");
-if (!myAv || !myAv.startsWith("data:")) myAv = AVATARS[0];
+if (!myAv || (!myAv.startsWith("data:image/svg+xml;base64") && !myAv.startsWith("data:image/jpeg"))) myAv = AVATARS[0];
 let myName = localStorage.getItem("party_name") || "";
 let db = null;
 
@@ -70,7 +70,6 @@ function uploadAv(inp) {
 function avHtml(av) { const src = (av && av.startsWith("data:")) ? av : AVATARS[0]; return `<img src="${src}" class="av-img">`; }
 function saveProfile() { myName = document.getElementById("in-name").value.trim(); localStorage.setItem("party_name", myName); }
 
-// 🧹 通用殭屍房間清道夫（nodeName 可傳入 "rooms" 或 "turtle_rooms"）
 function cleanDeadRooms(nodeName) {
   if (!db) return;
   const now = Date.now();
