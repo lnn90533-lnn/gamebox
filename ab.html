@@ -267,7 +267,8 @@ function finishRound() {
   const solved = roomData.solved || {}, players = roomData.players || {};
   const rankList = Object.keys(solved).filter(id => players[id]).map(id => ({ id, ...solved[id] })).sort((a, b) => a.ts - b.ts);
   const updates = { state: "reveal", lastActive: Date.now() };
-  const addMap = {}, basePts =;
+      const addMap = {}, basePts = new Array(10, 7, 5);
+
   let minStep = rankList.length > 0 ? Math.min(...rankList.map(r => r.steps)) : 999;
   rankList.forEach((r, idx) => {
     let pts = basePts[idx] || 3;
@@ -320,7 +321,7 @@ function renderGame() {
   } else if (roomData.state === "reveal") {
     document.getElementById("ui-ans").innerText = roomData.secret || "----";
     const solved = roomData.solved || {}, rankList = Object.keys(solved).filter(id => players[id]).map(id => ({ id, ...solved[id] })).sort((a, b) => a.ts - b.ts);
-    const minStep = rankList.length > 0 ? Math.min(...rankList.map(r => r.steps)) : 999, basePts =;
+       const minStep = rankList.length > 0 ? Math.min(...rankList.map(r => r.steps)) : 999, basePts = new Array(10, 7, 5);
     let html = rankList.map((r, i) => `<div class="rank-row"><span><b>第 ${i+1} 名</b> ${players[r.id].name}（共 ${r.steps} 步）${r.steps===minStep?"⚡神準+2":""}</span><b style="color:#8ac926;">+${(basePts[i]||3)+(r.steps===minStep?2:0)} 分</b></div>`).join("");
     pIds.filter(id => !solved[id]).forEach(id => { html += `<div class="rank-row" style="opacity:0.65;"><span>💀 ${players[id].name}（未破譯）</span><span>+0 分</span></div>`; });
     document.getElementById("ui-revs").innerHTML = html;
