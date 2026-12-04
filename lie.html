@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>限時瞎掰王</title>
-  <link rel="stylesheet" href="common.css?v=5">
+  <link rel="stylesheet" href="common.css?v=6">
   <script src="https://gstatic.com"></script>
   <script src="https://gstatic.com"></script>
-  <script src="questions.js?v=5"></script>
-  <script src="common.js?v=5"></script>
+  <script src="questions.js?v=6"></script>
+  <script src="common.js?v=6"></script>
 </head>
 <body>
   <header>
@@ -111,16 +111,21 @@
 
   function createRoom(isPublic) {
     saveProfile(); if (!myName) return alert("請先輸入暱稱！");
+    const database = getDb();
+    if (!database) return alert("連線元件尚未載入，請重新整理網頁！");
     roomCode = Math.random().toString(36).slice(2, 6).toUpperCase();
-    roomRef = db.ref("rooms/" + roomCode);
+    roomRef = database.ref("rooms/" + roomCode);
     const now = Date.now();
-    roomRef.set({ state: "lobby", isPublic: !!isPublic, createdAt: now, lastActive: now, round: 0, players: { [myId]: { name: myName, av: myAv, score: 0, isHost: true, joinedAt: now } } });
-    enterRoom();
+    roomRef.set({ state: "lobby", isPublic: !!isPublic, createdAt: now, lastActive: now, round: 0, players: { [myId]: { name: myName, av: myAv, score: 0, isHost: true, joinedAt: now } } })
+      .then(() => enterRoom())
+      .catch(err => alert("開房失敗：" + err.message));
   }
   function quickMatch() {
     saveProfile(); if (!myName) return alert("請先輸入暱稱！");
+    const database = getDb();
+    if (!database) return alert("連線元件尚未載入，請重新整理網頁！");
     cleanDeadRooms("rooms");
-    db.ref("rooms").orderByChild("state").equalTo("lobby").once("value", s => {
+    database.ref("rooms").orderByChild("state").equalTo("lobby").once("value", s => {
       const rooms = s.val() || {};
       const found = Object.keys(rooms).find(k => rooms[k].isPublic && rooms[k].players && Object.keys(rooms[k].players).length < 10);
       if (found) { document.getElementById("in-room").value = found; joinRoom(); }
@@ -131,11 +136,13 @@
   function joinRoom() {
     saveProfile(); roomCode = document.getElementById("in-room").value.trim().toUpperCase();
     if (!myName || roomCode.length !== 4) return alert("請輸入暱稱和4碼房號！");
-    roomRef = db.ref("rooms/" + roomCode);
+    const database = getDb();
+    if (!database) return alert("連線元件尚未載入，請重新整理網頁！");
+    roomRef = database.ref("rooms/" + roomCode);
     roomRef.once("value", s => {
       if (!s.exists()) return alert("找不到房間！");
-      roomRef.child("players/" + myId).set({ name: myName, av: myAv, score: 0, isHost: false, joinedAt: Date.now() });
-      touchRoom(); enterRoom();
+      roomRef.child("players/" + myId).set({ name: myName, av: myAv, score: 0, isHost: false, joinedAt: Date.now() })
+        .then(() => { touchRoom(); enterRoom(); });
     });
   }
 
