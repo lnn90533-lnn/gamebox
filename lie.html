@@ -212,10 +212,14 @@ function calcScoresAndReveal() {
     pRecords[uid] = { name: players[uid].name, lie: lies[uid] || "（未填寫）", pickText: pickText, isRight: isRight };
   });
   updates["history/" + roomData.round] = { round: roomData.round, q: q.q, a: q.a, records: pRecords };
+   const addMap = {};
   Object.keys(votes).forEach(v => {
     const p = votes[v];
-    if (p === "TRUTH" && players[v]) updates["players/" + v + "/score"] = (players[v].score || 0) + 2;
-    else if (players[p]) updates["players/" + p + "/score"] = (players[p].score || 0) + 1;
+    if (p === "TRUTH" && players[v]) addMap[v] = (addMap[v] || 0) + 2;
+    else if (players[p]) addMap[p] = (addMap[p] || 0) + 1;
+  });
+  Object.keys(addMap).forEach(uid => {
+    updates["players/" + uid + "/score"] = (players[uid].score || 0) + addMap[uid];
   });
   roomRef.update(updates);
 }
