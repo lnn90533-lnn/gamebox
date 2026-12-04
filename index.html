@@ -6,76 +6,70 @@
 <title>👾 魔界像素派對遊戲大廳</title>
 <script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
 <style>
-.hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 15px; }
-.game-card { background: #140f26; border: 4px solid #ff7096; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 5px 0 #701a38; transition: transform 0.1s; }
-.game-card:hover { transform: translateY(-3px); border-color: #ffe066; }
-.game-card.disabled { border-color: #4a3f75; box-shadow: 0 5px 0 #1e1738; opacity: 0.75; }
-.game-card.disabled:hover { transform: none; border-color: #4a3f75; }
-.game-title { font-size: 1.35rem; color: #ffe066; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-.game-desc { font-size: 0.9rem; color: #dcd0ff; line-height: 1.5; margin-bottom: 16px; }
-.badge-new { background: #e63946; color: #fff; font-size: 0.7rem; padding: 2px 6px; border: 1px solid #fff; }
-.badge-soon { background: #4a3f75; color: #b5a8e6; font-size: 0.7rem; padding: 2px 6px; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 10px; }
+.game-card { background: #1a1025; border: 4px solid #ff7597; outline: 3px solid #000; box-shadow: 5px 5px 0px #000; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; transition: 0.1s; }
+.game-card:hover:not(.disabled) { transform: translate(-2px, -2px); border-color: #ffbe0b; box-shadow: 7px 7px 0px #ffbe0b; }
+.game-card.disabled { border-color: #4a2c6b; opacity: 0.7; }
+.game-title { font-size: 1.2rem; font-weight: 900; color: #ffbe0b; text-shadow: 2px 2px 0px #000; margin-bottom: 8px; }
+.game-desc { font-size: 0.9rem; color: #e0d4f5; line-height: 1.5; margin-bottom: 16px; }
 </style>
 </head>
 <body>
-<div class="container">
-  <div class="header">
-    <h1>👾 魔界派對遊戲大廳</h1>
-    <div style="display:flex; gap:8px;">
-      <button class="btn-outline" onclick="openModal('m-help')">📖 說明</button>
-    </div>
+<header>
+  <div class="logo">👾 魔界派對遊戲大廳</div>
+  <div class="header-btns">
+    <button onclick="document.getElementById('m-help').classList.remove('hidden')">📖 說明</button>
   </div>
-  <div class="board">
-    <div class="deco-tl"></div><div class="deco-tr"></div><div class="deco-bl"></div><div class="deco-br"></div>
-    <h2 style="text-align:center; color:#ffe066; font-size:1.2rem; margin-bottom:15px;">Step 1. 設定你的像素派對角色</h2>
+</header>
+<div class="main-wrap">
+  <div class="game-area">
+    <h2>Step 1. 設定你的像素派對角色</h2>
     <div class="av-grid" id="av-grid"></div>
-    <label class="btn-upload">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
-    <input id="in-name" placeholder="輸入你的大名（全站通用）..." maxlength="10" oninput="saveProfile()">
-    <hr style="border:0; border-top:3px dashed #4a3f75; margin:20px 0;">
-    <h2 style="text-align:center; color:#ff9ebb; font-size:1.2rem; margin-bottom:10px;">Step 2. 選擇要遊玩的派對遊戲</h2>
+    <label class="btn btn-sec" style="text-align:center; display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
+    <input type="text" id="in-name" placeholder="輸入你的大名（全站通用）..." maxlength="10" oninput="saveProfile()">
+    <hr style="border:0; border-top:3px dashed #4a2c6b; margin:16px 0;">
+    <h2>Step 2. 選擇要遊玩的派對遊戲</h2>
     <div class="hub-grid">
       <div class="game-card">
         <div>
-          <div class="game-title">🎭 限時瞎掰王 <span class="badge-new">HOT</span></div>
+          <div class="game-title">🎭 限時瞎掰王</div>
           <div class="game-desc">編造超像真的冷知識假答案，騙倒所有朋友拿高分！</div>
         </div>
-        <button class="btn-main btn-green" style="margin:0;" onclick="goGame('lie.html')">▶ 立即遊玩</button>
+        <button class="btn btn-green" style="margin-bottom:0;" onclick="goGame('lie.html')">▶ 立即遊玩</button>
       </div>
       <div class="game-card">
         <div>
-          <div class="game-title">🔢 1A2B 密碼破譯戰 <span class="badge-new">NEW</span></div>
+          <div class="game-title">🔢 1A2B 密碼破譯戰</div>
           <div class="game-desc">多人即時競速猜 4 位不重複密碼，看誰用最少步數先喊出 4A0B！</div>
         </div>
-        <button class="btn-main btn-gold" style="margin:0;" onclick="goGame('ab.html')">▶ 立即遊玩</button>
+        <button class="btn btn-primary" style="margin-bottom:0;" onclick="goGame('ab.html')">▶ 立即遊玩</button>
       </div>
       <div class="game-card disabled">
         <div>
-          <div class="game-title">🐢 線上多人海龜湯 <span class="badge-soon">開發中</span></div>
+          <div class="game-title">🐢 線上多人海龜湯</div>
           <div class="game-desc">湯主看湯底，對提問標記「是 / 不是 / 無關 / 猜中」！</div>
         </div>
-        <button class="btn-main" style="margin:0; background:#2e2552; box-shadow:0 5px 0 #18132e; cursor:not-allowed;" disabled>🚧 施工中</button>
+        <button class="btn" style="margin-bottom:0; background:#3c2259; color:#aaa;" disabled>🚧 施工中</button>
       </div>
       <div class="game-card disabled">
         <div>
-          <div class="game-title">🔨 荒謬拍賣會 <span class="badge-soon">開發中</span></div>
+          <div class="game-title">🔨 荒謬拍賣會</div>
           <div class="game-desc">用有限資金與惡搞道具，競標最奇葩的神秘拍賣品！</div>
         </div>
-        <button class="btn-main" style="margin:0; background:#2e2552; box-shadow:0 5px 0 #18132e; cursor:not-allowed;" disabled>🚧 施工中</button>
+        <button class="btn" style="margin-bottom:0; background:#3c2259; color:#aaa;" disabled>🚧 施工中</button>
       </div>
     </div>
   </div>
 </div>
-<div class="modal-bg" id="m-help">
+<div class="modal hidden" id="m-help">
   <div class="modal-box">
-    <h2 style="color:#ffe066; text-align:center; margin-bottom:10px;">📖 大廳說明</h2>
-    <p style="font-size:0.9rem; line-height:1.6;">1. 在大廳設定好你的專屬像素頭貼與暱稱。<br>2. 點擊任一開放中的派對遊戲即可進入大廳配對。<br>3. 房間閒置超過 1 小時或無人時會自動清除。</p>
-    <button class="btn-main btn-gold" onclick="closeModal('m-help')">我知道了</button>
+    <h2>📖 大廳說明</h2>
+    <p>1. 在大廳設定好你的專屬像素頭貼與暱稱。<br>2. 點擊任一開放中的派對遊戲即可進入大廳配對。<br>3. 房間閒置超過 1 小時或無人時會自動清除。</p>
+    <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-help').classList.add('hidden')">我知道了</button>
   </div>
 </div>
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-function openModal(id) { document.getElementById(id).style.display = "flex"; }
-function closeModal(id) { document.getElementById(id).style.display = "none"; }
 function goGame(url) { saveProfile(); if (!myName) return alert("請先在上方輸入你的大名！"); location.href = url; }
 initProfileUI();
 </script>
