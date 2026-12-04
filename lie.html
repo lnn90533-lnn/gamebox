@@ -78,7 +78,7 @@
       <div style="text-align:center; color:#ffbe0b; margin-bottom:8px;">找出真正的冷知識答案！（已投 <span id="ui-vcnt">0/0</span>）</div>
       <div class="q-box" id="ui-q2"></div>
       <div id="ui-opts"></div>
-      <p id="vote-lock" class="hidden" style="text-align:center; color:#8ac926; font-weight:bold;">✅ 已鎖定選擇！等待倒數或全員作答...</p>
+      <p id="vote-lock" class="hidden" style="text-align:center; color:#8ac926; font-weight:bold;"></p>
     </div>
     <div id="area-reveal" class="hidden">
       <h2>🎉 本回合真相揭曉</h2>
@@ -90,6 +90,8 @@
     <div id="area-end" class="hidden">
       <h2>🏆 最終派對結算排行榜</h2>
       <div id="ui-ranks" style="margin-bottom:15px;"></div>
+      <h2 style="font-size:1.1rem; margin-top:16px;">📜 本局每題戰況總覽</h2>
+      <div id="ui-history" style="max-height:360px; overflow-y:auto; margin-bottom:15px;"></div>
       <button class="btn btn-primary hidden" id="btn-restart" onclick="resetLobby()">🔄 再來一局（回設定）</button>
       <p id="txt-end-host" style="text-align:center; color:#ccc; font-size:0.9rem;">等待房主決定是否再來一局...</p>
     </div>
@@ -106,7 +108,7 @@
 <div class="modal hidden" id="m-rule">
   <div class="modal-box">
     <h2>📖 限時瞎掰王規則</h2>
-    <p>1. 系統出冷知識題目，45 秒內可隨時修改並送出你的「假答案」。<br>2. 20 秒內選出哪一個才是「真正答案」（點選後即鎖定，不可更改）。<br>3. <b>猜中真相 +2 分</b>；<b>每騙到 1 人選你的假答案 +1 分</b>！</p>
+    <p>1. 系統出冷知識題目，45 秒內可隨時修改並送出你的「假答案」。<br>2. 20 秒內選出哪一個才是「真正答案」（時間內可隨時點選改選）。<br>3. <b>猜中真相 +2 分</b>；<b>每騙到 1 人選你的假答案 +1 分</b>！</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">開始騙人！</button>
   </div>
 </div>
@@ -184,7 +186,7 @@ function nextStep() {
 }
 function resetLobby() {
   if (!roomData || roomData.host !== myId) return;
-  const updates = { state: "wait", round: 0, lies: null, votes: null, lastActive: Date.now() };
+  const updates = { state: "wait", round: 0, lies: null, votes: null, history: null, lastActive: Date.now() };
   Object.keys(roomData.players || {}).forEach(id => { updates["players/" + id + "/score"] = 0; });
   roomRef.update(updates);
 }
@@ -193,16 +195,27 @@ function submitLie() {
   roomRef.child("lastActive").set(Date.now()); roomRef.child("lies/" + myId).set(txt);
 }
 function castVote(tid) {
-  if (tid === myId || (roomData.votes && roomData.votes[myId])) return;
+  if (tid === myId) return;
   roomRef.child("lastActive").set(Date.now()); roomRef.child("votes/" + myId).set(tid);
 }
 function calcScoresAndReveal() {
   if (roomData.host !== myId || roomData.state !== "vote") return;
-  const votes = roomData.votes || {}, updates = { state: "reveal", lastActive: Date.now() };
+  const votes = roomData.votes || {}, lies = roomData.lies || {}, players = roomData.players || {};
+  const q = QUESTIONS[roomData.qIdx] || { q: "", a: "" };
+  const updates = { state: "reveal", lastActive: Date.now() };
+  const pRecords = {};
+  Object.keys(players).forEach(uid => {
+    const pick = votes[uid] || "";
+    let pickText = "⏳ 未投票", isRight = false;
+    if (pick === "TRUTH") { pickText = q.a; isRight = true; }
+    else if (pick && lies[pick]) { pickText = lies[pick] + "（" + (players[pick]?.name || "玩家") + " 編造）"; }
+    pRecords[uid] = { name: players[uid].name, lie: lies[uid] || "（未填寫）", pickText: pickText, isRight: isRight };
+  });
+  updates["history/" + roomData.round] = { round: roomData.round, q: q.q, a: q.a, records: pRecords };
   Object.keys(votes).forEach(v => {
     const p = votes[v];
-    if (p === "TRUTH" && roomData.players[v]) updates["players/" + v + "/score"] = (roomData.players[v].score || 0) + 2;
-    else if (roomData.players[p]) updates["players/" + p + "/score"] = (roomData.players[p].score || 0) + 1;
+    if (p === "TRUTH" && players[v]) updates["players/" + v + "/score"] = (players[v].score || 0) + 2;
+    else if (players[p]) updates["players/" + p + "/score"] = (players[p].score || 0) + 1;
   });
   roomRef.update(updates);
 }
@@ -247,17 +260,18 @@ function renderGame() {
     document.getElementById("ui-q2").innerText = q.q;
     const vCnt = pIds.filter(id => !!votes[id]).length;
     document.getElementById("ui-vcnt").innerText = vCnt + "/" + pIds.length;
+    document.getElementById("vote-lock").innerText = "✅ 已選擇（20秒內可隨時點擊改選）！等待倒數或全員作答...";
     document.getElementById("vote-lock").classList.toggle("hidden", !votes[myId]);
     let opts = [{ id: "TRUTH", txt: q.a }]; Object.keys(lies).forEach(uid => opts.push({ id: uid, txt: lies[uid] }));
     opts.sort((a, b) => hashOrder(roomCode + roomData.round + a.id + a.txt) - hashOrder(roomCode + roomData.round + b.id + b.txt));
-    document.getElementById("ui-opts").innerHTML = opts.map(o => `<button class="opt-btn ${votes[myId] === o.id ? "voted" : ""}" ${o.id === myId || votes[myId] ? "disabled" : ""} onclick="castVote('${o.id}')">${o.txt}${o.id === myId ? " <small style='color:#ffbe0b;'>(你的瞎掰)</small>" : ""}</button>`).join("");
+    document.getElementById("ui-opts").innerHTML = opts.map(o => `<button class="opt-btn ${votes[myId] === o.id ? "voted" : ""}" ${o.id === myId ? "disabled" : ""} onclick="castVote('${o.id}')">${o.txt}${o.id === myId ? " <small style='color:#ffbe0b;'>(你的瞎掰)</small>" : ""}</button>`).join("");
     if (isHost && vCnt >= pIds.length && pIds.length > 0) calcScoresAndReveal();
     tmr = setInterval(() => {
       const left = Math.max(0, Math.ceil((roomData.phaseEnd - Date.now()) / 1000)); document.getElementById("ui-t2").innerText = left;
       if (left <= 0 && isHost) { clearInterval(tmr); calcScoresAndReveal(); }
     }, 500);
   } else if (roomData.state === "reveal") {
-    const q = QUESTIONS[roomData.qIdx] || { a: "", exp: "" }, lies = roomData.lies || {}, votes = roomData.votes || {};
+    const q = QUESTIONS[roomData.qIdx] || { a: "", ex: "" }, lies = roomData.lies || {}, votes = roomData.votes || {};
     let html = `<div class="opt-btn correct" style="cursor:default;">✅ 正確答案：${q.a}</div>`;
     Object.keys(lies).forEach(uid => {
       const fooled = Object.keys(votes).filter(v => votes[v] === uid).map(v => players[v]?.name || "路人");
@@ -265,7 +279,6 @@ function renderGame() {
     });
     document.getElementById("ui-revs").innerHTML = html;
     document.getElementById("ui-exp").innerHTML = `<b style="color:#8ac926;">💡 冷知識科普詳解：</b><br>${q.ex || q.exp || "（本題尚無補充詳解）"}`;
-
     const isLast = (roomData.round || 0) >= maxQ;
     document.getElementById("btn-next").innerText = isLast ? "🏆 查看最終結算排名" : "▶ 下一回合";
     document.getElementById("btn-next").classList.toggle("hidden", !isHost);
@@ -274,6 +287,11 @@ function renderGame() {
     const sorted = pIds.map(id => ({ id, ...players[id] })).sort((a, b) => (b.score || 0) - (a.score || 0));
     const medals = ["🥇", "🥈", "🥉"];
     document.getElementById("ui-ranks").innerHTML = sorted.map((p, i) => `<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>${medals[i] || (i + 1) + "."}</b>${avHtml(p.av)}<b>${p.name}</b></div><b style="color:#ffbe0b;font-size:1.15rem;">${p.score || 0} 分</b></div>`).join("");
+    const hist = Object.values(roomData.history || {}).sort((a, b) => a.round - b.round);
+    document.getElementById("ui-history").innerHTML = hist.map(h => {
+      const rows = Object.values(h.records || {}).map(r => `<div style="font-size:0.85rem; margin-top:4px; padding-left:6px; border-left:3px solid ${r.isRight ? "#8ac926" : "#ff7597"};"><b>${r.name}</b>：編了「${r.lie}」｜選了「${r.pickText}」${r.isRight ? " ✅" : " ❌"}</div>`).join("");
+      return `<div style="background:#1a1025; border:3px solid #4a2c6b; padding:10px; margin-bottom:10px;"><div style="color:#ffbe0b; font-weight:bold;">第 ${h.round} 題：${h.q}</div><div style="color:#8ac926; font-size:0.9rem; margin-top:4px;">🎯 正確答案：${h.a}</div>${rows}</div>`;
+    }).join("") || "<p style='text-align:center;color:#aaa;'>尚無作答紀錄</p>";
     document.getElementById("btn-restart").classList.toggle("hidden", !isHost);
     document.getElementById("txt-end-host").classList.toggle("hidden", isHost);
   }
