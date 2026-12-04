@@ -176,7 +176,10 @@
     inp.value = "";
     roomRef.child("chat").push({ av: myAv, name: myName, text: msg });
   }
-  // 完整遊戲邏輯與 Firebase 狀態同步（包含 enterRoom、startGame、submitLie、castVote、calcScore 及 nextRound 函數）
+    document.querySelector(".sub").insertAdjacentHTML("afterend",
+    `<button type="button" onclick="alert('📖 遊戲規則：\\n1. 系統出冷知識怪題，每人寫下一個超像真的假答案。\\n2. 真假答案混在一起投票（不能投自己）。\\n3. 猜對真相 +1000 分，騙到 1 人投你 +500 分，共 5 回合！')" style="background:#334155;color:#fbbf24;padding:8px;font-size:13px;border-radius:10px;">📖 點我看遊戲規則與計分說明</button>`
+  );
+
   function enterRoom() {
     document.getElementById("chat-panel").classList.remove("hidden");
     roomRef.child("chat").limitToLast(30).on("child_added", s => {
@@ -184,21 +187,58 @@
       log.innerHTML += `<div><b style="color:#fbbf24;">${c.av} ${c.name}：</b>${c.text}</div>`;
       log.scrollTop = log.scrollHeight;
     });
-    // 監聽房間狀態變更（大廳、寫答案、投票、結算）
     roomRef.on("value", s => {
       const d = s.val(); if (!d) return;
       const ps = d.players || {}, ids = Object.keys(ps);
-      if (d.state === "lobby") { /* 更新大廳與玩家列表 */ }
-      if (d.state === "write") { /* 進入答題階段 */ }
-      if (d.state === "vote")  { /* 進入投票階段 */ }
-      if (d.state === "res")   { /* 結算分數與排名 */ }
+      if (d.state === "lobby") {
+        show("s-lobby");
+        document.getElementById("room-code").innerText = roomCode;
+        document.getElementById("player-list").innerHTML = ids.map(i => `<div class="card" style="padding:10px;font-size:14px;">${ps[i].av} ${ps[i].name} ${ps[i].isHost?'👑':''}</div>`).join("");
+        document.getElementById("btn-start").classList.toggle("hidden", !isHost);
+        document.getElementById("wait-host").classList.toggle("hidden", isHost);
+      }
+      if (d.state === "write") {
+        show("s-write");
+        document.getElementById("round-txt").innerText = `第 ${d.round} / 5 回合`;
+        document.getElementById("q-txt").innerText = d.q.q;
+        const lies = d.lies || {}, cnt = Object.keys(lies).length;
+        document.getElementById("sub-cnt").innerText = `${cnt}/${ids.length} 已送出`;
+        document.getElementById("write-area").classList.toggle("hidden", !!lies[myId]);
+        document.getElementById("write-done").classList.toggle("hidden", !lies[myId]);
+        if (isHost && cnt >= ids.length && ids.length > 0) {
+          let opts = [{ id: "TRUTH", t: d.q.a, who: "系統正解" }, ...ids.map(i => ({ id: i, t: lies[i], who: ps[i].av + ps[i].name }))];
+          opts.sort(() => Math.random() - 0.5);
+          roomRef.update({ state: "vote", opts, votes: null });
+        }
+      }
+      if (d.state === "vote") {
+        show("s-vote");
+        document.getElementById("vq-txt").innerText = d.q.q;
+        const vs = d.votes || {}, voted = !!vs[myId];
+        document.getElementById("vote-opts").innerHTML = (d.opts || []).map(o => `<button class="btn-opt ${vs[myId]===o.id?'picked':''}" onclick="castVote('${o.id}')" ${voted||o.id===myId?'disabled':''}>${o.t} ${o.id===myId?'(你的)':''}</button>`).join("");
+        document.getElementById("vote-done").classList.toggle("hidden", !voted);
+        if (isHost && Object.keys(vs).length >= ids.length) calcScore(d);
+      }
+      if (d.state === "res") {
+        show("s-res");
+        document.getElementById("truth-txt").innerText = d.q.a;
+        const vs = d.votes || {};
+        document.getElementById("res-list").innerHTML = (d.opts || []).map(o => {
+          const who = Object.keys(vs).filter(v => vs[v] === o.id).map(v => ps[v]?.av + ps[v]?.name).join("、") || "無人上當";
+          return `<div class="card" style="padding:10px;font-size:13px;"><b>${o.t}</b> <span style="color:#fbbf24;">(${o.who})</span><div style="color:#94a3b8;font-size:12px;">投給這項：${who}</div></div>`;
+        }).join("");
+        document.getElementById("score-list").innerHTML = ids.map(i => ps[i]).sort((a,b) => b.score - a.score).map((p, idx) => `<div style="display:flex;justify-content:space-between;background:#334155;padding:8px 12px;border-radius:10px;font-size:14px;"><span>#${idx+1} ${p.av} ${p.name}</span><b style="color:#fbbf24;">${p.score} 分</b></div>`).join("");
+        const nb = document.getElementById("btn-next");
+        nb.classList.toggle("hidden", !isHost);
+        nb.innerText = d.round >= 5 ? "🔄 回到大廳再玩一局" : "➡️ 下一回合";
+      }
     });
   }
-  function startGame() { /* 房主開始遊戲 */ }
-  function submitLie() { /* 提交假答案 */ }
-  function castVote(id) { /* 進行投票 */ }
-  function calcScore(d) { /* 計分邏輯 */ }
-  function nextRound() { /* 下一回合或重置大廳 */ }
+  function startGame() { const q = QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)]; roomRef.update({ state:"write", round:1, q, used:[q.q], lies:null, votes:null }); }
+  function submitLie() { const t = document.getElementById("in-lie").value.trim(); if(!t) return alert("請寫假答案！"); document.getElementById("in-lie").value=""; roomRef.child("lies/"+myId).set(t); }
+  function castVote(id) { roomRef.child("votes/"+myId).set(id); }
+  function calcScore(d) { const ps = JSON.parse(JSON.stringify(d.players)), vs = d.votes||{}; Object.keys(vs).forEach(v => { if(vs[v]==="TRUTH") ps[v].score+=1000; else if(ps[vs[v]]) ps[vs[v]].score+=500; }); roomRef.update({ players:ps, state:"res" }); }
+  function nextRound() { roomRef.once("value", s => { const d = s.val(); if(d.round>=5){ const rp={}; Object.keys(d.players).forEach(i=>rp[i]={...d.players[i],score:0}); return roomRef.update({state:"lobby",round:0,players:rp}); } const pool = QUESTIONS.filter(x=>!(d.used||[]).includes(x.q)), nq = (pool.length?pool:QUESTIONS)[Math.floor(Math.random()*(pool.length||QUESTIONS.length))]; roomRef.update({state:"write",round:d.round+1,q:nq,used:[...(d.used||[]),nq.q],lies:null,votes:null}); }); }
 </script>
 </body>
 </html>
