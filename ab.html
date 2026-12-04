@@ -336,8 +336,14 @@ function renderGame() {
     document.getElementById("ui-ans").innerText = roomData.secret || "----";
     const solved = roomData.solved || {}, rankList = Object.keys(solved).filter(id => players[id]).map(id => ({ id, ...solved[id] })).sort((a, b) => a.ts - b.ts);
     const minStep = rankList.length > 0 ? Math.min(...rankList.map(r => r.steps)) : 999, basePts = new Array(10, 7, 5);
-    let html = rankList.map((r, i) => `<div class="rank-row"><span><b>第 ${i+1} 名</b> ${players[r.id].name}（共 ${r.steps} 步）${r.steps===minStep?"⚡神準+2":""}</span><b style="color:#8ac926;">+${(basePts[i]||3)+(r.steps===minStep?2:0)} 分</b></div>`).join("");
-    pIds.filter(id => !solved[id]).forEach(id => { html += `<div class="rank-row" style="opacity:0.65;"><span>💀 ${players[id].name}（未破譯）</span><span>+0 分</span></div>`; });
+        const guesses = roomData.guesses || {};
+    const fmtLogs = (uid) => {
+      const arr = Object.values(guesses[uid] || {});
+      return arr.length ? arr.map(g => `${g.guess}(${g.res})`).join(" → ") : "無猜測紀錄";
+    };
+    let html = rankList.map((r, i) => `<div class="rank-row" style="flex-direction:column; align-items:stretch; gap:6px;"><div style="display:flex; justify-content:space-between;"><span><b>第 ${i+1} 名</b> ${players[r.id].name}（共 ${r.steps} 步）${r.steps===minStep?"⚡神準+2":""}</span><b style="color:#8ac926;">+${(basePts[i]||3)+(r.steps===minStep?2:0)} 分</b></div><div style="font-size:0.82rem; color:#e0d4f5; background:#2d1b42; padding:6px 8px; line-height:1.5; word-break:break-all;">🔍 軌跡：${fmtLogs(r.id)}</div></div>`).join("");
+    pIds.filter(id => !solved[id]).forEach(id => { html += `<div class="rank-row" style="flex-direction:column; align-items:stretch; gap:6px; opacity:0.75;"><div style="display:flex; justify-content:space-between;"><span>💀 ${players[id].name}（未破譯）</span><span>+0 分</span></div><div style="font-size:0.82rem; color:#ccc; background:#2d1b42; padding:6px 8px; line-height:1.5; word-break:break-all;">🔍 軌跡：${fmtLogs(id)}</div></div>`; });
+
     document.getElementById("ui-revs").innerHTML = html;
     const isLast = maxR > 0 && (roomData.round || 0) >= maxR;
     document.getElementById("btn-next").innerText = isLast ? "🏆 查看最終破譯王排名" : "▶ 下一回合";
