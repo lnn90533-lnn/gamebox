@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>限時瞎掰王</title>
+  <title>限時瞎掰王 v2.0</title>
   <script>
     const CDN = "https://gstatic.com" + "/firebasejs/10.8.0/";
     document.write('<script src="' + CDN + 'firebase-app-compat.js"><\/script>');
@@ -14,25 +14,33 @@
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; padding: 14px; display: flex; justify-content: center; align-items: center; }
-    .box { width: 100%; max-width: 440px; background: #1e293b; border-radius: 22px; padding: 20px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 12px; }
+    .box { width: 100%; max-width: 450px; background: #1e293b; border-radius: 22px; padding: 20px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 10px; }
     .hidden { display: none !important; }
-    h1 { margin: 0; text-align: center; color: #fbbf24; font-size: 26px; }
-    .sub { text-align: center; color: #94a3b8; font-size: 13px; margin-top: -6px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h1 { margin: 0; color: #fbbf24; font-size: 24px; }
+    .sub { color: #94a3b8; font-size: 12px; margin-top: -4px; }
     input, textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; }
-    button { width: 100%; padding: 13px; border-radius: 12px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.15s; }
-    button:hover { filter: brightness(1.08); }
+    button { width: 100%; padding: 12px; border-radius: 12px; border: none; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.15s; }
+    button:hover:not(:disabled) { filter: brightness(1.08); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-gold { background: #f59e0b; color: #0f172a; }
     .btn-blue { background: #6366f1; color: #fff; }
     .btn-green { background: #10b981; color: #0f172a; }
-    .btn-help { background: #334155; color: #fbbf24; padding: 9px; font-size: 13px; }
+    .btn-pink { background: #ec4899; color: #fff; }
+    .btn-gray { background: #334155; color: #e2e8f0; }
+    .btn-red { background: #ef4444; color: #fff; width: auto; padding: 7px 12px; font-size: 13px; }
+    .btn-help { background: #334155; color: #fbbf24; padding: 8px; font-size: 13px; }
     .btn-opt { background: #334155; color: #fff; text-align: left; margin-bottom: 8px; }
     .btn-opt.picked { background: #f59e0b; color: #0f172a; }
     .card { background: #0f172a; padding: 14px; border-radius: 14px; border: 1px solid #334155; }
     .avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
     .av-btn { padding: 8px 0; font-size: 22px; background: #0f172a; border: 2px solid transparent; border-radius: 10px; }
     .av-btn.active { border-color: #fbbf24; background: #334155; }
-    .av-img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; vertical-align: middle; border: 1px solid #fbbf24; }
-    .upload-lbl { display: flex; align-items: center; justify-content: center; gap: 6px; background: #0f172a; border: 1px dashed #64748b; color: #cbd5e1; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .av-img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; vertical-align: middle; border: 1px solid #fbbf24; }
+    .upload-lbl { display: flex; align-items: center; justify-content: center; gap: 6px; background: #0f172a; border: 1px dashed #64748b; color: #cbd5e1; padding: 9px; border-radius: 12px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .live-scores { display: flex; gap: 6px; overflow-x: auto; padding: 6px 8px; background: #0f172a; border-radius: 12px; border: 1px solid #334155; font-size: 12px; }
+    .score-chip { flex-shrink: 0; background: #1e293b; padding: 4px 10px; border-radius: 99px; border: 1px solid #475569; display: flex; align-items: center; gap: 4px; }
+    .timer-pill { background: #dc2626; color: #fff; padding: 3px 10px; border-radius: 99px; font-weight: 900; font-size: 13px; }
     .chat-box { background: #0f172a; border-radius: 14px; padding: 10px; border: 1px solid #334155; margin-top: 4px; display: flex; flex-direction: column; }
     .chat-log { height: 110px; overflow-y: auto; font-size: 13px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
     .chat-row { display: flex; gap: 6px; }
@@ -40,73 +48,91 @@
     .chat-row button { width: 70px; padding: 8px; font-size: 14px; }
     @media (min-width: 768px) {
       body { padding: 24px; align-items: stretch; }
-      .box { max-width: 1200px; width: 100%; min-height: calc(100vh - 48px); padding: 32px; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: auto auto auto 1fr; gap: 18px; }
-      h1 { grid-column: 1 / -1; font-size: 36px; text-align: left; }
-      .sub { grid-column: 1 / -1; text-align: left; font-size: 15px; margin-top: -10px; }
-      .btn-help { grid-column: 1 / -1; width: fit-content; padding: 10px 18px; }
+      .box { max-width: 1200px; width: 100%; min-height: calc(100vh - 48px); padding: 32px; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: auto auto auto auto 1fr; gap: 14px; }
+      .top-bar, .sub, .btn-help, .live-scores { grid-column: 1 / -1; }
+      h1 { font-size: 34px; }
+      .btn-help { width: fit-content; padding: 9px 16px; }
       #s-home, #s-lobby, #s-write, #s-vote, #s-res { grid-column: 1; justify-content: center; }
       #s-home:has(~ #chat-panel.hidden) { grid-column: 1 / -1; max-width: 560px; margin: 0 auto; width: 100%; }
-      .chat-box { grid-column: 2; grid-row: 4; margin-top: 0; height: 100%; min-height: 360px; padding: 16px; }
+      .chat-box { grid-column: 2; grid-row: 5; margin-top: 0; height: 100%; min-height: 360px; padding: 16px; }
       .chat-log { flex: 1; height: auto; font-size: 15px; }
     }
   </style>
 </head>
 <body>
 <div class="box">
-  <h1>🎭 限時瞎掰王</h1>
+  <div class="top-bar">
+    <h1>🎭 限時瞎掰王</h1>
+    <button type="button" id="btn-leave" class="btn-red hidden" onclick="leaveRoom()">🚪 退出房間</button>
+  </div>
   <div class="sub">網頁 / iOS / Android 跨平台多人連線</div>
   <button type="button" class="btn-help" onclick="document.getElementById('help-modal').classList.remove('hidden')">📖 點我看遊戲規則與計分說明</button>
+  <div id="live-scores" class="live-scores hidden"></div>
 
-  <div id="s-home" style="display:flex;flex-direction:column;gap:12px;">
-    <div style="font-size:13px;color:#cbd5e1;">選擇預設頭貼 或 自行上傳照片：</div>
+  <div id="s-home" style="display:flex;flex-direction:column;gap:10px;">
+    <div style="font-size:13px;color:#cbd5e1;">選擇預設頭貼 或 自行上傳照片（自動記憶）：</div>
     <div class="avatars" id="avatar-grid"></div>
-    <label class="upload-lbl">
-      📷 上傳自己的照片當頭貼（相簿 / 拍照）
-      <input type="file" accept="image/*" style="display:none;" onchange="uploadAv(this)" />
-    </label>
+    <label class="upload-lbl">📷 上傳自己的照片當頭貼（相簿 / 拍照）<input type="file" accept="image/*" style="display:none;" onchange="uploadAv(this)" /></label>
     <div id="av-preview" class="hidden" style="text-align:center;font-size:13px;color:#34d399;">✅ 已套用自訂頭貼：<img id="av-img-tag" class="av-img" /></div>
-    <input id="in-name" maxlength="10" placeholder="輸入你的暱稱" />
-    <button type="button" class="btn-gold" onclick="createRoom()">🏠 建立新房間</button>
+    <input id="in-name" maxlength="10" placeholder="輸入你的暱稱" onchange="saveProfile()" />
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="btn-gold" onclick="createRoom(false)">🏠 私人開房</button>
+      <button type="button" class="btn-pink" onclick="quickMatch()">🎲 隨機配對</button>
+    </div>
     <div style="display:flex;gap:8px;">
-      <input id="in-room" maxlength="4" placeholder="4碼房號" style="text-align:center;text-transform:uppercase;font-weight:bold;" />
-      <button type="button" class="btn-blue" onclick="joinRoom()">🚀 加入</button>
+      <input id="in-room" maxlength="4" placeholder="輸入4碼房號" style="text-align:center;text-transform:uppercase;font-weight:bold;" />
+      <button type="button" class="btn-blue" onclick="joinRoom()">🚀 加入房間</button>
     </div>
   </div>
 
   <div id="s-lobby" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
     <div class="card" style="text-align:center;">
-      <div style="font-size:12px;color:#94a3b8;">分享房號給異地朋友</div>
-      <div id="room-code" style="font-size:34px;font-weight:900;color:#fbbf24;letter-spacing:4px;">----</div>
+      <div id="room-type-badge" style="font-size:12px;color:#94a3b8;">分享房號給異地朋友</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;">
+        <span id="room-code" style="font-size:34px;font-weight:900;color:#fbbf24;letter-spacing:4px;">----</span>
+        <button type="button" class="btn-gray" style="width:auto;padding:8px 12px;font-size:13px;" onclick="copyRoom()">📋 複製</button>
+      </div>
     </div>
     <div id="player-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
     <button type="button" id="btn-start" class="btn-green hidden" onclick="startGame()">🎮 開始遊戲（5回合）</button>
     <div id="wait-host" style="text-align:center;color:#94a3b8;font-size:13px;">等待房主開始遊戲...</div>
   </div>
 
-  <div id="s-write" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-    <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;">
-      <span id="round-txt">第 1 / 5 回合</span><span id="sub-cnt">0/0 已送出</span>
+  <div id="s-write" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8;">
+      <span id="round-txt">第 1 / 5 回合</span><span class="timer-pill" id="write-timer">⏳ 45s</span><span id="sub-cnt">0/0 已鎖定</span>
     </div>
     <div class="card" style="border-color:#6366f1;">
       <div style="font-size:12px;color:#a5b4fc;margin-bottom:4px;">冷知識題目：</div>
       <div id="q-txt" style="font-size:18px;font-weight:bold;line-height:1.5;"></div>
     </div>
     <div id="write-area" style="display:flex;flex-direction:column;gap:8px;">
-      <textarea id="in-lie" rows="2" maxlength="40" placeholder="寫下超像真的假答案..."></textarea>
-      <button type="button" class="btn-gold" onclick="submitLie()">✍️ 送出瞎掰答案</button>
+      <textarea id="in-lie" rows="2" maxlength="40" placeholder="寫下超像真的假答案（時間結束前可修改）..."></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;">
+        <button type="button" class="btn-gray" onclick="saveDraft()">💾 暫存（可再改）</button>
+        <button type="button" class="btn-gold" onclick="lockLie()">🔒 確定送出（鎖定）</button>
+      </div>
+      <div id="draft-hint" class="hidden" style="font-size:12px;color:#38bdf8;text-align:center;">已暫存草稿，倒數結束前仍可修改並按「確定送出」</div>
     </div>
-    <div id="write-done" class="card hidden" style="text-align:center;color:#34d399;">✅ 已送出！等其他人寫完...</div>
+    <div id="write-done" class="card hidden" style="text-align:center;color:#34d399;">🔒 答案已鎖定！等待其他玩家或倒數結束...</div>
   </div>
 
   <div id="s-vote" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-    <div class="card"><div style="font-size:12px;color:#fbbf24;">哪個才是真的？</div><div id="vq-txt" style="font-weight:bold;margin-top:4px;"></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:13px;color:#fbbf24;font-weight:bold;">哪個才是真正的冷知識？</span><span class="timer-pill" id="vote-timer">⏳ 20s</span>
+    </div>
+    <div class="card"><div id="vq-txt" style="font-weight:bold;"></div></div>
     <div id="vote-opts"></div>
     <div id="vote-done" class="hidden" style="text-align:center;color:#34d399;font-size:14px;">✅ 已投票，等待大家...</div>
   </div>
 
   <div id="s-res" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-    <div class="card" style="border-color:#10b981;"><div style="font-size:12px;color:#6ee7b7;">💡 真相是：</div><div id="truth-txt" style="font-size:17px;font-weight:bold;color:#34d399;margin-top:4px;"></div></div>
-    <div id="res-list" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;"></div>
+    <div class="card" style="border-color:#10b981;">
+      <div style="font-size:12px;color:#6ee7b7;">💡 真相是：</div>
+      <div id="truth-txt" style="font-size:17px;font-weight:bold;color:#34d399;margin-top:4px;"></div>
+      <div id="explain-txt" style="font-size:13px;color:#cbd5e1;margin-top:8px;padding-top:8px;border-top:1px dashed #334155;line-height:1.5;"></div>
+    </div>
+    <div id="res-list" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;"></div>
     <div id="score-list" style="display:flex;flex-direction:column;gap:4px;"></div>
     <button type="button" id="btn-next" class="btn-gold hidden" onclick="nextRound()">➡️ 下一回合</button>
   </div>
@@ -125,11 +151,9 @@
   <div class="box" style="max-width:400px;min-height:auto;display:flex;flex-direction:column;gap:10px;">
     <h2 style="margin:0;color:#fbbf24;font-size:20px;">📖 限時瞎掰王 遊戲說明</h2>
     <div style="font-size:14px;line-height:1.6;color:#e2e8f0;">
-      <p><b>1. 編造假答案：</b>系統出一道冷知識怪題，每人寫下一個「看起來超像真的」假答案。</p>
-      <p><b>2. 混入真相投票：</b>系統把所有人的假答案跟 1 個「真正答案」打亂，大家投票猜哪個才是真的（不能投自己）。</p>
-      <p><b>3. 計分規則（共 5 回合）：</b><br>
-      ✅ 猜對真正答案：<b>+1000 分</b><br>
-      😈 騙到 1 位朋友投你的假答案：<b>+500 分</b></p>
+      <p><b>1. 限時編造假答案（45秒）：</b>每人寫下假答案，按「暫存」可修改，按「確定送出」即鎖定；若與真相太相似系統會提醒重寫！</p>
+      <p><b>2. 混入真相投票（20秒）：</b>所有假答案與 1 個真正答案打亂，投票猜哪個是真的（不能投自己）。</p>
+      <p><b>3. 計分規則（共 5 回合）：</b><br>✅ 猜對真正答案：<b>+1000 分</b><br>😈 騙到 1 位朋友投你的假答案：<b>+500 分</b></p>
     </div>
     <button type="button" class="btn-gold" onclick="document.getElementById('help-modal').classList.add('hidden')">我知道了！</button>
   </div>
@@ -148,112 +172,258 @@
 
   const AVATARS = ["🦊","🐶","🐱","🐼","🐸","🦁","🐵","🦄","🐙","🦖","👻","🤖"];
   const QUESTIONS = [
-    { q: "瑞士法律規定養天竺鼠時必須遵守什麼規則？", a: "不能只養一隻，必須成雙成對飼養以免孤單" },
-    { q: "海獺睡覺時為了不被海浪沖散會怎麼做？", a: "彼此手牽著手一起睡覺" },
-    { q: "品客洋芋片創辦人過世後，骨灰被放在哪裡？", a: "裝進一個原味品客罐子裡下葬" },
-    { q: "美國塔爾基特納鎮曾連續當選20年鎮長的是誰？", a: "一隻名叫史塔布斯的橘貓" },
-    { q: "太空人在太空站流眼淚會發生什麼事？", a: "眼淚不會掉下來，而是變成水球黏在眼眶" },
-    { q: "袋熊的大便為什麼是正立方體形狀？", a: "防止大便滾走，方便標記領地" },
-    { q: "古羅馬人以前曾用什麼當作漱口水美白牙齒？", a: "人類或動物的尿液" },
-    { q: "丹麥滿25歲還沒結婚的人，朋友會對他做什麼？", a: "綁在柱子上朝他身上撒滿肉桂粉" },
-    { q: "牛津大學的歷史比哪個古代帝國還要悠久？", a: "中美洲的阿茲特克帝國" },
-    { q: "章魚總共有幾顆心臟？", a: "3 顆心臟" }
+    { q: "瑞士法律規定養天竺鼠時必須遵守什麼規則？", a: "不能只養一隻，必須成雙成對飼養以免孤單", ex: "天竺鼠是高度群居動物，瑞士《動物保護法》規定若只養一隻會讓牠抑鬱，甚至有「天竺鼠出租服務」幫喪偶的天竺鼠找伴！" },
+    { q: "海獺睡覺時為了不被海浪沖散會怎麼做？", a: "彼此手牽著手一起睡覺", ex: "海獺常仰躺在海面上睡覺，為了防止睡著後漂走，牠們會牽起同伴的手，或用海藻把自己纏在一起當作天然錨點。" },
+    { q: "品客洋芋片創辦人過世後，骨灰被放在哪裡？", a: "裝進一個原味品客罐子裡下葬", ex: "品客罐設計師 Fredric Baur 對這項發明引以為傲，2008 年他過世時，家人遵照遺願去超商買了一罐原味品客裝入部分骨灰安葬。" },
+    { q: "美國塔爾基特納鎮曾連續當選20年鎮長的是誰？", a: "一隻名叫史塔布斯的橘貓", ex: "1997 年當地居民不滿人類候選人，集體把選票寫上這隻無尾橘貓「Stubbs」的名字，結果牠一路當了 20 年榮譽鎮長直到 2017 年。" },
+    { q: "太空人在太空站流眼淚會發生什麼事？", a: "眼淚不會掉下來，而是變成水球黏在眼眶", ex: "因為微重力環境沒有地心引力把淚水往下拉，眼淚會因為表面張力越聚越大顆，最後變成一顆水球糊在眼睛上。" },
+    { q: "袋熊的大便為什麼是正立方體形狀？", a: "防止大便滾走，方便標記領地", ex: "袋熊視力不好，必須靠堆疊糞便的氣味標記地盤；腸道特殊的彈性構造能把糞便壓成方塊，疊起來才不會滾下山坡。" },
+    { q: "古羅馬人以前曾用什麼當作漱口水美白牙齒？", a: "人類或動物的尿液", ex: "尿液放久會產生氨（阿摩尼亞），具備去漬與漂白效果，古羅馬人甚至會專門從葡萄牙進口尿液當高級美白漱口水。" },
+    { q: "丹麥滿25歲還沒結婚的人，朋友會對他做什麼？", a: "綁在柱子上朝他身上撒滿肉桂粉", ex: "這是丹麥流傳數百年的單身傳統，親友會先潑水再狂撒肉桂粉（滿 30 歲還沒結婚甚至會升級成撒黑胡椒粉！）。" },
+    { q: "牛津大學的歷史比哪個古代帝國還要悠久？", a: "中美洲的阿茲特克帝國", ex: "牛津大學早在西元 1096 年就已開始授課，而阿茲特克帝國直到 1428 年才正式建立，兩者相差了三百多年。" },
+    { q: "章魚總共有幾顆心臟？", a: "3 顆心臟", ex: "章魚有 2 顆心臟專門負責把血液送進鰓裡進行氣體交換，另 1 顆心臟則負責將含氧血輸送到全身。" }
   ];
 
-  let myId = "p_" + Math.random().toString(36).slice(2, 8);
-  let myAv = AVATARS[0], myName = "", roomCode = "", isHost = false, roomRef = null, db = null;
-
-  document.getElementById("avatar-grid").innerHTML = AVATARS.map((a, i) =>
-    `<button type="button" class="av-btn ${i===0?'active':''}" onclick="pickAv(this,'${a}')">${a}</button>`
-  ).join("");
+  let myId = localStorage.getItem("lie_uid") || ("p_" + Math.random().toString(36).slice(2, 8));
+  localStorage.setItem("lie_uid", myId);
+  let myAv = localStorage.getItem("lie_av") || AVATARS[0];
+  let myName = localStorage.getItem("lie_name") || "";
+  let roomCode = "", isHost = false, roomRef = null, timerInt = null;
 
   firebase.initializeApp(firebaseConfig);
-  db = firebase.database();
+  const db = firebase.database();
 
-  function renderAv(av) { return av && av.startsWith("data:image") ? `<img src="${av}" class="av-img" />` : av; }
-  function pickAv(el, av) { myAv = av; document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active")); el.classList.add("active"); document.getElementById("av-preview").classList.add("hidden"); }
+  document.getElementById("in-name").value = myName;
+  document.getElementById("avatar-grid").innerHTML = AVATARS.map(a =>
+    `<button type="button" class="av-btn ${myAv===a?'active':''}" onclick="pickAv(this,'${a}')">${a}</button>`
+  ).join("");
+  if (myAv.startsWith("data:image")) {
+    document.getElementById("av-preview").classList.remove("hidden");
+    document.getElementById("av-img-tag").src = myAv;
+  }
+
+  function saveProfile() {
+    myName = document.getElementById("in-name").value.trim();
+    localStorage.setItem("lie_name", myName);
+    localStorage.setItem("lie_av", myAv);
+  }
+  function renderAv(av) { return av && av.startsWith("data:image") ? `<img src="${av}" class="av-img" />` : (av || "🦊"); }
+  function pickAv(el, av) { myAv = av; saveProfile(); document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active")); el.classList.add("active"); document.getElementById("av-preview").classList.add("hidden"); }
   function uploadAv(inp) {
     const file = inp.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = e => {
+    const r = new FileReader();
+    r.onload = e => {
       const img = new Image();
       img.onload = () => {
         const c = document.createElement("canvas"); c.width = 80; c.height = 80;
         c.getContext("2d").drawImage(img, 0, 0, 80, 80);
-        myAv = c.toDataURL("image/jpeg", 0.7);
+        myAv = c.toDataURL("image/jpeg", 0.7); saveProfile();
         document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active"));
         document.getElementById("av-preview").classList.remove("hidden");
         document.getElementById("av-img-tag").src = myAv;
       };
       img.src = e.target.result;
     };
-    reader.readAsDataURL(file);
+    r.readAsDataURL(file);
   }
 
   function show(id) { ["s-home","s-lobby","s-write","s-vote","s-res"].forEach(s => document.getElementById(s).classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
-  function createRoom() { myName = document.getElementById("in-name").value.trim(); if (!myName) return alert("請輸入暱稱！"); roomCode = Math.random().toString(36).slice(2, 6).toUpperCase(); isHost = true; roomRef = db.ref("rooms/" + roomCode); roomRef.set({ state: "lobby", round: 0, players: { [myId]: { name: myName, av: myAv, score: 0, isHost: true } } }); enterRoom(); }
-  function joinRoom() { myName = document.getElementById("in-name").value.trim(); roomCode = document.getElementById("in-room").value.trim().toUpperCase(); if (!myName || roomCode.length !== 4) return alert("請輸入暱稱和4碼房號！"); roomRef = db.ref("rooms/" + roomCode); roomRef.once("value", s => { if (!s.exists()) return alert("找不到房間！"); roomRef.child("players/" + myId).set({ name: myName, av: myAv, score: 0, isHost: false }); enterRoom(); }); }
-  function sendChat() { const inp = document.getElementById("in-chat"), msg = inp.value.trim(); if (!msg || !roomRef) return; inp.value = ""; roomRef.child("chat").push({ av: myAv, name: myName, text: msg }); }
+  function copyRoom() { navigator.clipboard?.writeText(roomCode); alert("✅ 已複製房號：" + roomCode + "\n快貼給朋友加入吧！"); }
+
+  function createRoom(isPublic) {
+    saveProfile(); if (!myName) return alert("請先輸入暱稱！");
+    roomCode = Math.random().toString(36).slice(2, 6).toUpperCase();
+    roomRef = db.ref("rooms/" + roomCode);
+    roomRef.set({ state: "lobby", isPublic: !!isPublic, round: 0, players: { [myId]: { name: myName, av: myAv, score: 0, isHost: true, joinedAt: Date.now() } } });
+    enterRoom();
+  }
+
+  function quickMatch() {
+    saveProfile(); if (!myName) return alert("請先輸入暱稱！");
+    db.ref("rooms").orderByChild("state").equalTo("lobby").once("value", s => {
+      const rooms = s.val() || {};
+      const found = Object.keys(rooms).find(k => rooms[k].isPublic && rooms[k].players && Object.keys(rooms[k].players).length < 10);
+      if (found) { document.getElementById("in-room").value = found; joinRoom(); }
+      else { createRoom(true); }
+    });
+  }
+
+  function joinRoom() {
+    saveProfile(); roomCode = document.getElementById("in-room").value.trim().toUpperCase();
+    if (!myName || roomCode.length !== 4) return alert("請輸入暱稱和4碼房號！");
+    roomRef = db.ref("rooms/" + roomCode);
+    roomRef.once("value", s => {
+      if (!s.exists()) return alert("找不到房間！");
+      roomRef.child("players/" + myId).set({ name: myName, av: myAv, score: 0, isHost: false, joinedAt: Date.now() });
+      enterRoom();
+    });
+  }
+
+  function leaveRoom() {
+    if (!roomRef) return;
+    clearInterval(timerInt);
+    roomRef.off();
+    roomRef.child("players/" + myId).remove();
+    roomRef = null; roomCode = ""; isHost = false;
+    ["chat-panel","btn-leave","live-scores"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    document.getElementById("chat-log").innerHTML = "";
+    show("s-home");
+  }
+  function sendChat() {
+    const inp = document.getElementById("in-chat"), msg = inp.value.trim();
+    if (!msg || !roomRef) return; inp.value = "";
+    roomRef.child("chat").push({ av: myAv, name: myName, text: msg });
+  }
+
+  function startTimer(endTime, elId, onExpire) {
+    clearInterval(timerInt);
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      const el = document.getElementById(elId);
+      if (el) el.innerText = `⏳ ${left}s`;
+      if (left <= 0) { clearInterval(timerInt); if (onExpire) onExpire(); }
+    };
+    tick(); timerInt = setInterval(tick, 500);
+  }
 
   function enterRoom() {
-    document.getElementById("chat-panel").classList.remove("hidden");
+    ["chat-panel","btn-leave","live-scores"].forEach(id => document.getElementById(id).classList.remove("hidden"));
+    roomRef.child("players/" + myId).onDisconnect().remove();
     roomRef.child("chat").limitToLast(30).on("child_added", s => {
       const c = s.val(), log = document.getElementById("chat-log");
       log.innerHTML += `<div><b style="color:#fbbf24;">${renderAv(c.av)} ${c.name}：</b>${c.text}</div>`;
       log.scrollTop = log.scrollHeight;
     });
+
     roomRef.on("value", s => {
-      const d = s.val(); if (!d) return;
-      const ps = d.players || {}, ids = Object.keys(ps);
+      const d = s.val();
+      if (!d || !d.players) return;
+      const ps = d.players, ids = Object.keys(ps);
+
+      // 👑 房主退出後自動轉讓給最早加入的下一位玩家
+      const hostId = ids.find(i => ps[i].isHost);
+      if (!hostId && ids.length > 0) {
+        const nextHost = ids.sort((a, b) => (ps[a].joinedAt || 0) - (ps[b].joinedAt || 0))[0];
+        if (nextHost === myId) roomRef.child("players/" + myId + "/isHost").set(true);
+      }
+      isHost = !!ps[myId]?.isHost;
+
+      // 🏆 頂部即時積分列（隨時顯示大家分數）
+      document.getElementById("live-scores").innerHTML = ids
+        .map(i => ps[i]).sort((a, b) => b.score - a.score)
+        .map(p => `<div class="score-chip">${renderAv(p.av)} <b>${p.name}</b> <span style="color:#fbbf24;">${p.score}分</span></div>`).join("");
+
       if (d.state === "lobby") {
-        show("s-lobby");
+        clearInterval(timerInt); show("s-lobby");
         document.getElementById("room-code").innerText = roomCode;
+        document.getElementById("room-type-badge").innerText = d.isPublic ? "🌐 公開隨機配對房（等待路人或朋友）" : "🔒 私人房間（分享房號給朋友）";
         document.getElementById("player-list").innerHTML = ids.map(i => `<div class="card" style="padding:10px;font-size:14px;">${renderAv(ps[i].av)} ${ps[i].name} ${ps[i].isHost?'👑':''}</div>`).join("");
         document.getElementById("btn-start").classList.toggle("hidden", !isHost);
         document.getElementById("wait-host").classList.toggle("hidden", isHost);
       }
+
       if (d.state === "write") {
         show("s-write");
         document.getElementById("round-txt").innerText = `第 ${d.round} / 5 回合`;
         document.getElementById("q-txt").innerText = d.q.q;
-        const lies = d.lies || {}, cnt = Object.keys(lies).length;
-        document.getElementById("sub-cnt").innerText = `${cnt}/${ids.length} 已送出`;
-        document.getElementById("write-area").classList.toggle("hidden", !!lies[myId]);
-        document.getElementById("write-done").classList.toggle("hidden", !lies[myId]);
-        if (isHost && cnt >= ids.length && ids.length > 0) {
-          let opts = [{ id: "TRUTH", t: d.q.a, who: "系統正解" }, ...ids.map(i => ({ id: i, t: lies[i], who: renderAv(ps[i].av) + " " + ps[i].name }))];
+        const locked = d.locked || {}, drafts = d.drafts || {}, cnt = Object.keys(locked).length;
+        document.getElementById("sub-cnt").innerText = `${cnt}/${ids.length} 已鎖定`;
+        const isLocked = !!locked[myId];
+        document.getElementById("write-area").classList.toggle("hidden", isLocked);
+        document.getElementById("write-done").classList.toggle("hidden", !isLocked);
+
+        const moveVote = () => {
+          if (!isHost) return;
+          let opts = [{ id: "TRUTH", t: d.q.a, who: "系統正解" }, ...ids.map(i => ({
+            id: i, t: locked[i] || drafts[i] || "（來不及寫所以放棄思考）", who: renderAv(ps[i].av) + " " + ps[i].name
+          }))];
           opts.sort(() => Math.random() - 0.5);
-          roomRef.update({ state: "vote", opts, votes: null });
-        }
+          roomRef.update({ state: "vote", opts, votes: null, deadline: Date.now() + 20000 });
+        };
+
+        if (isHost && cnt >= ids.length && ids.length > 0) moveVote();
+        else startTimer(d.deadline, "write-timer", moveVote);
       }
+
       if (d.state === "vote") {
         show("s-vote");
         document.getElementById("vq-txt").innerText = d.q.q;
         const vs = d.votes || {}, voted = !!vs[myId];
-        document.getElementById("vote-opts").innerHTML = (d.opts || []).map(o => `<button class="btn-opt ${vs[myId]===o.id?'picked':''}" onclick="castVote('${o.id}')" ${voted||o.id===myId?'disabled':''}>${o.t} ${o.id===myId?'(你的)':''}</button>`).join("");
+        document.getElementById("vote-opts").innerHTML = (d.opts || []).map(o =>
+          `<button type="button" class="btn-opt ${vs[myId]===o.id?'picked':''}" onclick="castVote('${o.id}')" ${voted||o.id===myId?'disabled':''}>${o.t} ${o.id===myId?'(你的)':''}</button>`
+        ).join("");
         document.getElementById("vote-done").classList.toggle("hidden", !voted);
-        if (isHost && Object.keys(vs).length >= ids.length) calcScore(d);
+
+        const finishVote = () => { if (isHost) calcScore(d); };
+        if (isHost && Object.keys(vs).length >= ids.length) finishVote();
+        else startTimer(d.deadline, "vote-timer", finishVote);
       }
+
       if (d.state === "res") {
-        show("s-res");
+        clearInterval(timerInt); show("s-res");
         document.getElementById("truth-txt").innerText = d.q.a;
+        document.getElementById("explain-txt").innerText = "📚 冷知識小百科：" + (d.q.ex || "");
         const vs = d.votes || {};
         document.getElementById("res-list").innerHTML = (d.opts || []).map(o => {
           const who = Object.keys(vs).filter(v => vs[v] === o.id).map(v => renderAv(ps[v]?.av) + ps[v]?.name).join("、") || "無人上當";
           return `<div class="card" style="padding:10px;font-size:13px;"><b>${o.t}</b> <span style="color:#fbbf24;">(${o.who})</span><div style="color:#94a3b8;font-size:12px;">投給這項：${who}</div></div>`;
         }).join("");
-        document.getElementById("score-list").innerHTML = ids.map(i => ps[i]).sort((a,b) => b.score - a.score).map((p, idx) => `<div style="display:flex;justify-content:space-between;background:#334155;padding:8px 12px;border-radius:10px;font-size:14px;"><span>#${idx+1} ${renderAv(p.av)} ${p.name}</span><b style="color:#fbbf24;">${p.score} 分</b></div>`).join("");
+        document.getElementById("score-list").innerHTML = ids.map(i => ps[i]).sort((a,b) => b.score - a.score).map((p, idx) =>
+          `<div style="display:flex;justify-content:space-between;background:#334155;padding:8px 12px;border-radius:10px;font-size:14px;"><span>#${idx+1} ${renderAv(p.av)} ${p.name}</span><b style="color:#fbbf24;">${p.score} 分</b></div>`
+        ).join("");
         const nb = document.getElementById("btn-next");
         nb.classList.toggle("hidden", !isHost);
         nb.innerText = d.round >= 5 ? "🔄 回到大廳再玩一局" : "➡️ 下一回合";
       }
     });
   }
-  function startGame() { const q = QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)]; roomRef.update({ state:"write", round:1, q, used:[q.q], lies:null, votes:null }); }
-  function submitLie() { const t = document.getElementById("in-lie").value.trim(); if(!t) return alert("請寫假答案！"); document.getElementById("in-lie").value=""; roomRef.child("lies/"+myId).set(t); }
-  function castVote(id) { roomRef.child("votes/"+myId).set(id); }
-  function calcScore(d) { const ps = JSON.parse(JSON.stringify(d.players)), vs = d.votes||{}; Object.keys(vs).forEach(v => { if(vs[v]==="TRUTH") ps[v].score+=1000; else if(ps[vs[v]]) ps[vs[v]].score+=500; }); roomRef.update({ players:ps, state:"res" }); }
-  function nextRound() { roomRef.once("value", s => { const d = s.val(); if(d.round>=5){ const rp={}; Object.keys(d.players).forEach(i=>rp[i]={...d.players[i],score:0}); return roomRef.update({state:"lobby",round:0,players:rp}); } const pool = QUESTIONS.filter(x=>!(d.used||[]).includes(x.q)), nq = (pool.length?pool:QUESTIONS)[Math.floor(Math.random()*(pool.length||QUESTIONS.length))]; roomRef.update({state:"write",round:d.round+1,q:nq,used:[...(d.used||[]),nq.q],lies:null,votes:null}); }); }
+
+  function cleanStr(s) { return (s || "").replace(/[\s，。！？、,.\!\?「」『』（）\(\)的了在是]/g, "").toLowerCase(); }
+
+  function saveDraft() {
+    const t = document.getElementById("in-lie").value.trim();
+    if (!t) return alert("請先輸入內容再暫存！");
+    roomRef.child("drafts/" + myId).set(t);
+    document.getElementById("draft-hint").classList.remove("hidden");
+  }
+
+  function lockLie() {
+    const t = document.getElementById("in-lie").value.trim();
+    if (!t) return alert("請先寫下你的瞎掰答案！");
+    roomRef.child("q/a").once("value", s => {
+      const truth = s.val() || "";
+      const c1 = cleanStr(t), c2 = cleanStr(truth);
+      if (c1 === c2 || (c1.length >= 3 && (c2.includes(c1) || c1.includes(c2)))) {
+        return alert("⚠️ 太神啦！你的答案跟「真正答案」幾乎一模一樣！\n為了避免選項重複，請換一種說法或編別的假答案再送出喔！");
+      }
+      document.getElementById("in-lie").value = "";
+      document.getElementById("draft-hint").classList.add("hidden");
+      roomRef.child("locked/" + myId).set(t);
+    });
+  }
+
+  function startGame() {
+    const q = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+    roomRef.update({ state: "write", round: 1, q, used: [q.q], drafts: null, locked: null, votes: null, deadline: Date.now() + 45000 });
+  }
+  function castVote(id) { roomRef.child("votes/" + myId).set(id); }
+  function calcScore(d) {
+    const ps = JSON.parse(JSON.stringify(d.players)), vs = d.votes || {};
+    Object.keys(vs).forEach(v => { if (vs[v] === "TRUTH") ps[v].score += 1000; else if (ps[vs[v]]) ps[vs[v]].score += 500; });
+    roomRef.update({ players: ps, state: "res" });
+  }
+  function nextRound() {
+    roomRef.once("value", s => {
+      const d = s.val();
+      if (d.round >= 5) {
+        const rp = {}; Object.keys(d.players).forEach(i => rp[i] = { ...d.players[i], score: 0 });
+        return roomRef.update({ state: "lobby", round: 0, players: rp });
+      }
+      const pool = QUESTIONS.filter(x => !(d.used || []).includes(x.q));
+      const nq = (pool.length ? pool : QUESTIONS)[Math.floor(Math.random() * (pool.length || QUESTIONS.length))];
+      roomRef.update({ state: "write", round: d.round + 1, q: nq, used: [...(d.used || []), nq.q], drafts: null, locked: null, votes: null, deadline: Date.now() + 45000 });
+    });
+  }
 </script>
 </body>
 </html>
