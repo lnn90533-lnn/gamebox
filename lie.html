@@ -264,7 +264,8 @@ function renderGame() {
       html += `<div class="opt-btn" style="cursor:default;"><b>${lies[uid]}</b> <small style="color:#ffbe0b;">(${players[uid]?.name || "玩家"} 編造)</small><div style="font-size:0.85rem; color:#ff7597; margin-top:4px;">騙到：${fooled.length ? fooled.join("、") : "沒人上當"}</div></div>`;
     });
     document.getElementById("ui-revs").innerHTML = html;
-    document.getElementById("ui-exp").innerHTML = `<b style="color:#8ac926;">💡 冷知識科普詳解：</b><br>${q.exp || "（本題尚無補充詳解，更新題庫後即可顯示！）"}`;
+    document.getElementById("ui-exp").innerHTML = `<b style="color:#8ac926;">💡 冷知識科普詳解：</b><br>${q.ex || q.exp || "（本題尚無補充詳解）"}`;
+
     const isLast = (roomData.round || 0) >= maxQ;
     document.getElementById("btn-next").innerText = isLast ? "🏆 查看最終結算排名" : "▶ 下一回合";
     document.getElementById("btn-next").classList.toggle("hidden", !isHost);
