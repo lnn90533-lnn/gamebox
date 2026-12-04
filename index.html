@@ -3,20 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>限時瞎掰王</title>
   <script src="https://gstatic.com"></script>
   <script src="https://gstatic.com"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; min-height: 100vh; padding: 14px; }
-    .box { width: 100%; max-width: 440px; background: #1e293b; border-radius: 22px; padding: 20px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 12px; height: fit-content; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; padding: 14px; display: flex; justify-content: center; align-items: center; }
+    .box { width: 100%; max-width: 440px; background: #1e293b; border-radius: 22px; padding: 20px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 12px; }
     .hidden { display: none !important; }
     h1 { margin: 0; text-align: center; color: #fbbf24; font-size: 26px; }
     .sub { text-align: center; color: #94a3b8; font-size: 13px; margin-top: -6px; }
     input, textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; }
-    button { width: 100%; padding: 13px; border-radius: 12px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; }
+    button { width: 100%; padding: 13px; border-radius: 12px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.15s; }
+    button:hover { filter: brightness(1.08); }
     .btn-gold { background: #f59e0b; color: #0f172a; }
     .btn-blue { background: #6366f1; color: #fff; }
     .btn-green { background: #10b981; color: #0f172a; }
@@ -27,11 +28,22 @@
     .avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
     .av-btn { padding: 8px 0; font-size: 22px; background: #0f172a; border: 2px solid transparent; border-radius: 10px; }
     .av-btn.active { border-color: #fbbf24; background: #334155; }
-    .chat-box { background: #0f172a; border-radius: 14px; padding: 10px; border: 1px solid #334155; margin-top: 4px; }
+    .chat-box { background: #0f172a; border-radius: 14px; padding: 10px; border: 1px solid #334155; margin-top: 4px; display: flex; flex-direction: column; }
     .chat-log { height: 110px; overflow-y: auto; font-size: 13px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
     .chat-row { display: flex; gap: 6px; }
     .chat-row input { padding: 8px 10px; font-size: 14px; }
     .chat-row button { width: 70px; padding: 8px; font-size: 14px; }
+    @media (min-width: 768px) {
+      body { padding: 24px; align-items: stretch; }
+      .box { max-width: 1200px; width: 100%; min-height: calc(100vh - 48px); padding: 32px; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: auto auto auto 1fr; gap: 18px; }
+      h1 { grid-column: 1 / -1; font-size: 36px; text-align: left; }
+      .sub { grid-column: 1 / -1; text-align: left; font-size: 15px; margin-top: -10px; }
+      .btn-help { grid-column: 1 / -1; width: fit-content; padding: 10px 18px; }
+      #s-home, #s-lobby, #s-write, #s-vote, #s-res { grid-column: 1; justify-content: center; }
+      #s-home:has(~ #chat-panel.hidden) { grid-column: 1 / -1; max-width: 560px; margin: 0 auto; width: 100%; }
+      .chat-box { grid-column: 2; grid-row: 4; margin-top: 0; height: 100%; min-height: 360px; padding: 16px; }
+      .chat-log { flex: 1; height: auto; font-size: 15px; }
+    }
   </style>
 </head>
 <body>
@@ -40,7 +52,6 @@
   <div class="sub">網頁 / iOS / Android 跨平台多人連線</div>
   <button type="button" class="btn-help" onclick="document.getElementById('help-modal').classList.remove('hidden')">📖 點我看遊戲規則與計分說明</button>
 
-  <!-- 1. 首頁 -->
   <div id="s-home" style="display:flex;flex-direction:column;gap:12px;">
     <div style="font-size:13px;color:#cbd5e1;">選擇你的頭貼：</div>
     <div class="avatars" id="avatar-grid"></div>
@@ -52,7 +63,6 @@
     </div>
   </div>
 
-  <!-- 2. 大廳 -->
   <div id="s-lobby" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
     <div class="card" style="text-align:center;">
       <div style="font-size:12px;color:#94a3b8;">分享房號給異地朋友</div>
@@ -63,7 +73,6 @@
     <div id="wait-host" style="text-align:center;color:#94a3b8;font-size:13px;">等待房主開始遊戲...</div>
   </div>
 
-  <!-- 3. 寫假答案 -->
   <div id="s-write" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
     <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;">
       <span id="round-txt">第 1 / 5 回合</span><span id="sub-cnt">0/0 已送出</span>
@@ -79,14 +88,12 @@
     <div id="write-done" class="card hidden" style="text-align:center;color:#34d399;">✅ 已送出！等其他人寫完...</div>
   </div>
 
-  <!-- 4. 投票 -->
   <div id="s-vote" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
     <div class="card"><div style="font-size:12px;color:#fbbf24;">哪個才是真的？</div><div id="vq-txt" style="font-weight:bold;margin-top:4px;"></div></div>
     <div id="vote-opts"></div>
     <div id="vote-done" class="hidden" style="text-align:center;color:#34d399;font-size:14px;">✅ 已投票，等待大家...</div>
   </div>
 
-  <!-- 5. 結算 -->
   <div id="s-res" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
     <div class="card" style="border-color:#10b981;"><div style="font-size:12px;color:#6ee7b7;">💡 真相是：</div><div id="truth-txt" style="font-size:17px;font-weight:bold;color:#34d399;margin-top:4px;"></div></div>
     <div id="res-list" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;"></div>
@@ -94,7 +101,6 @@
     <button type="button" id="btn-next" class="btn-gold hidden" onclick="nextRound()">➡️ 下一回合</button>
   </div>
 
-  <!-- 6. 房間即時聊天室 -->
   <div id="chat-panel" class="chat-box hidden">
     <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">💬 房間即時聊天</div>
     <div class="chat-log" id="chat-log"></div>
@@ -105,9 +111,8 @@
   </div>
 </div>
 
-<!-- 遊戲說明彈窗 -->
 <div id="help-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;">
-  <div class="box" style="max-width:400px;gap:10px;">
+  <div class="box" style="max-width:400px;min-height:auto;display:flex;flex-direction:column;gap:10px;">
     <h2 style="margin:0;color:#fbbf24;font-size:20px;">📖 限時瞎掰王 遊戲說明</h2>
     <div style="font-size:14px;line-height:1.6;color:#e2e8f0;">
       <p><b>1. 編造假答案：</b>系統出一道冷知識怪題，每人寫下一個「看起來超像真的」假答案。</p>
