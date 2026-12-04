@@ -46,7 +46,7 @@ function getDb() {
     try {
       if (!firebase.apps.length) {
         firebase.initializeApp({
-          databaseURL: "https://firebasedatabase.app"
+          databaseURL: "https://lnn-party-hub-default-rtdb" + ".asia-southeast1.firebasedatabase.app"
         });
       }
       db = firebase.database();
