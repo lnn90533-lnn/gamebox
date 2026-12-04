@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>像素派對遊戲大廳</title>
-  <link rel="stylesheet" href="common.css?v=5">
-  <script src="common.js?v=5"></script>
+  <link rel="stylesheet" href="common.css?v=6">
+  <script src="common.js?v=6"></script>
   <style>
     .game-cards { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 10px; }
     .g-card { background: #1a1025; border: 3px solid #ff7597; box-shadow: 4px 4px 0px #000; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.1s; text-align: left; }
@@ -39,6 +39,14 @@
           <div>
             <h3>🎭 限時瞎掰王</h3>
             <p>編造超像真的冷知識假答案，騙倒所有朋友拿高分！</p>
+          </div>
+          <span class="badge">▶ 立即遊玩</span>
+        </div>
+
+        <div class="g-card" onclick="goGame('ab.html')">
+          <div>
+            <h3>🔢 1A2B 密碼破譯戰</h3>
+            <p>多人即時競速猜 4 位不重複密碼，看誰用最少步數先喊出 4A0B！</p>
           </div>
           <span class="badge">▶ 立即遊玩</span>
         </div>
