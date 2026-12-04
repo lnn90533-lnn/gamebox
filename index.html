@@ -6,8 +6,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>限時瞎掰王</title>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
+  <script>
+    const CDN = "https://gstatic.com" + "/firebasejs/10.8.0/";
+    document.write('<script src="' + CDN + 'firebase-app-compat.js"><\/script>');
+    document.write('<script src="' + CDN + 'firebase-database-compat.js"><\/script>');
+  </script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; padding: 14px; display: flex; justify-content: center; align-items: center; }
@@ -28,8 +31,10 @@
     .avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
     .av-btn { padding: 8px 0; font-size: 22px; background: #0f172a; border: 2px solid transparent; border-radius: 10px; }
     .av-btn.active { border-color: #fbbf24; background: #334155; }
+    .av-img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; vertical-align: middle; border: 1px solid #fbbf24; }
+    .upload-lbl { display: flex; align-items: center; justify-content: center; gap: 6px; background: #0f172a; border: 1px dashed #64748b; color: #cbd5e1; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: bold; cursor: pointer; }
     .chat-box { background: #0f172a; border-radius: 14px; padding: 10px; border: 1px solid #334155; margin-top: 4px; display: flex; flex-direction: column; }
-    .chat-log { height: 110px; overflow-y: auto; font-size: 13px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .chat-log { height: 110px; overflow-y: auto; font-size: 13px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
     .chat-row { display: flex; gap: 6px; }
     .chat-row input { padding: 8px 10px; font-size: 14px; }
     .chat-row button { width: 70px; padding: 8px; font-size: 14px; }
@@ -53,8 +58,13 @@
   <button type="button" class="btn-help" onclick="document.getElementById('help-modal').classList.remove('hidden')">📖 點我看遊戲規則與計分說明</button>
 
   <div id="s-home" style="display:flex;flex-direction:column;gap:12px;">
-    <div style="font-size:13px;color:#cbd5e1;">選擇你的頭貼：</div>
+    <div style="font-size:13px;color:#cbd5e1;">選擇預設頭貼 或 自行上傳照片：</div>
     <div class="avatars" id="avatar-grid"></div>
+    <label class="upload-lbl">
+      📷 上傳自己的照片當頭貼（相簿 / 拍照）
+      <input type="file" accept="image/*" style="display:none;" onchange="uploadAv(this)" />
+    </label>
+    <div id="av-preview" class="hidden" style="text-align:center;font-size:13px;color:#34d399;">✅ 已套用自訂頭貼：<img id="av-img-tag" class="av-img" /></div>
     <input id="in-name" maxlength="10" placeholder="輸入你的暱稱" />
     <button type="button" class="btn-gold" onclick="createRoom()">🏠 建立新房間</button>
     <div style="display:flex;gap:8px;">
@@ -160,7 +170,26 @@
   firebase.initializeApp(firebaseConfig);
   db = firebase.database();
 
-  function pickAv(el, av) { myAv = av; document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active")); el.classList.add("active"); }
+  function renderAv(av) { return av && av.startsWith("data:image") ? `<img src="${av}" class="av-img" />` : av; }
+  function pickAv(el, av) { myAv = av; document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active")); el.classList.add("active"); document.getElementById("av-preview").classList.add("hidden"); }
+  function uploadAv(inp) {
+    const file = inp.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = 80; c.height = 80;
+        c.getContext("2d").drawImage(img, 0, 0, 80, 80);
+        myAv = c.toDataURL("image/jpeg", 0.7);
+        document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active"));
+        document.getElementById("av-preview").classList.remove("hidden");
+        document.getElementById("av-img-tag").src = myAv;
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function show(id) { ["s-home","s-lobby","s-write","s-vote","s-res"].forEach(s => document.getElementById(s).classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
   function createRoom() { myName = document.getElementById("in-name").value.trim(); if (!myName) return alert("請輸入暱稱！"); roomCode = Math.random().toString(36).slice(2, 6).toUpperCase(); isHost = true; roomRef = db.ref("rooms/" + roomCode); roomRef.set({ state: "lobby", round: 0, players: { [myId]: { name: myName, av: myAv, score: 0, isHost: true } } }); enterRoom(); }
   function joinRoom() { myName = document.getElementById("in-name").value.trim(); roomCode = document.getElementById("in-room").value.trim().toUpperCase(); if (!myName || roomCode.length !== 4) return alert("請輸入暱稱和4碼房號！"); roomRef = db.ref("rooms/" + roomCode); roomRef.once("value", s => { if (!s.exists()) return alert("找不到房間！"); roomRef.child("players/" + myId).set({ name: myName, av: myAv, score: 0, isHost: false }); enterRoom(); }); }
@@ -170,7 +199,7 @@
     document.getElementById("chat-panel").classList.remove("hidden");
     roomRef.child("chat").limitToLast(30).on("child_added", s => {
       const c = s.val(), log = document.getElementById("chat-log");
-      log.innerHTML += `<div><b style="color:#fbbf24;">${c.av} ${c.name}：</b>${c.text}</div>`;
+      log.innerHTML += `<div><b style="color:#fbbf24;">${renderAv(c.av)} ${c.name}：</b>${c.text}</div>`;
       log.scrollTop = log.scrollHeight;
     });
     roomRef.on("value", s => {
@@ -179,7 +208,7 @@
       if (d.state === "lobby") {
         show("s-lobby");
         document.getElementById("room-code").innerText = roomCode;
-        document.getElementById("player-list").innerHTML = ids.map(i => `<div class="card" style="padding:10px;font-size:14px;">${ps[i].av} ${ps[i].name} ${ps[i].isHost?'👑':''}</div>`).join("");
+        document.getElementById("player-list").innerHTML = ids.map(i => `<div class="card" style="padding:10px;font-size:14px;">${renderAv(ps[i].av)} ${ps[i].name} ${ps[i].isHost?'👑':''}</div>`).join("");
         document.getElementById("btn-start").classList.toggle("hidden", !isHost);
         document.getElementById("wait-host").classList.toggle("hidden", isHost);
       }
@@ -192,7 +221,7 @@
         document.getElementById("write-area").classList.toggle("hidden", !!lies[myId]);
         document.getElementById("write-done").classList.toggle("hidden", !lies[myId]);
         if (isHost && cnt >= ids.length && ids.length > 0) {
-          let opts = [{ id: "TRUTH", t: d.q.a, who: "系統正解" }, ...ids.map(i => ({ id: i, t: lies[i], who: ps[i].av + ps[i].name }))];
+          let opts = [{ id: "TRUTH", t: d.q.a, who: "系統正解" }, ...ids.map(i => ({ id: i, t: lies[i], who: renderAv(ps[i].av) + " " + ps[i].name }))];
           opts.sort(() => Math.random() - 0.5);
           roomRef.update({ state: "vote", opts, votes: null });
         }
@@ -210,10 +239,10 @@
         document.getElementById("truth-txt").innerText = d.q.a;
         const vs = d.votes || {};
         document.getElementById("res-list").innerHTML = (d.opts || []).map(o => {
-          const who = Object.keys(vs).filter(v => vs[v] === o.id).map(v => ps[v]?.av + ps[v]?.name).join("、") || "無人上當";
+          const who = Object.keys(vs).filter(v => vs[v] === o.id).map(v => renderAv(ps[v]?.av) + ps[v]?.name).join("、") || "無人上當";
           return `<div class="card" style="padding:10px;font-size:13px;"><b>${o.t}</b> <span style="color:#fbbf24;">(${o.who})</span><div style="color:#94a3b8;font-size:12px;">投給這項：${who}</div></div>`;
         }).join("");
-        document.getElementById("score-list").innerHTML = ids.map(i => ps[i]).sort((a,b) => b.score - a.score).map((p, idx) => `<div style="display:flex;justify-content:space-between;background:#334155;padding:8px 12px;border-radius:10px;font-size:14px;"><span>#${idx+1} ${p.av} ${p.name}</span><b style="color:#fbbf24;">${p.score} 分</b></div>`).join("");
+        document.getElementById("score-list").innerHTML = ids.map(i => ps[i]).sort((a,b) => b.score - a.score).map((p, idx) => `<div style="display:flex;justify-content:space-between;background:#334155;padding:8px 12px;border-radius:10px;font-size:14px;"><span>#${idx+1} ${renderAv(p.av)} ${p.name}</span><b style="color:#fbbf24;">${p.score} 分</b></div>`).join("");
         const nb = document.getElementById("btn-next");
         nb.classList.toggle("hidden", !isHost);
         nb.innerText = d.round >= 5 ? "🔄 回到大廳再玩一局" : "➡️ 下一回合";
