@@ -1,4 +1,4 @@
-// 🤪 12 款免費獵奇搞怪風格角色圖庫（塗鴉怪人、浮誇大笑、搞怪機器人、外星小怪獸）
+// 👾 12 款 8-bit 像素獵奇搞怪角色圖庫（PNG 高清防破圖）
 const AVATARS = [
   "https://dicebear.com",
   "https://dicebear.com",
@@ -35,7 +35,7 @@ function initProfileUI() {
   AVATARS.forEach(url => {
     const d = document.createElement("div");
     d.className = "av-opt" + (myAv === url ? " active" : "");
-    d.innerHTML = `<img src="${url}" alt="avatar">`;
+    d.innerHTML = `<img src="${url}" alt="pixel">`;
     d.onclick = () => { myAv = url; localStorage.setItem("party_av", url); initProfileUI(); };
     g.appendChild(d);
   });
