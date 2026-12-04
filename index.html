@@ -10,23 +10,24 @@
   <script src="https://gstatic.com"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; min-height: 100vh; padding: 12px; }
-    .box { width: 100%; max-width: 440px; background: #1e293b; border-radius: 20px; padding: 20px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 14px; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; min-height: 100vh; padding: 14px; }
+    .box { width: 100%; max-width: 440px; background: #1e293b; border-radius: 22px; padding: 20px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 12px; height: fit-content; }
     .hidden { display: none !important; }
     h1 { margin: 0; text-align: center; color: #fbbf24; font-size: 26px; }
-    .sub { text-align: center; color: #94a3b8; font-size: 13px; margin-top: -8px; }
+    .sub { text-align: center; color: #94a3b8; font-size: 13px; margin-top: -6px; }
     input, textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; }
     button { width: 100%; padding: 13px; border-radius: 12px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; }
     .btn-gold { background: #f59e0b; color: #0f172a; }
     .btn-blue { background: #6366f1; color: #fff; }
     .btn-green { background: #10b981; color: #0f172a; }
+    .btn-help { background: #334155; color: #fbbf24; padding: 9px; font-size: 13px; }
     .btn-opt { background: #334155; color: #fff; text-align: left; margin-bottom: 8px; }
     .btn-opt.picked { background: #f59e0b; color: #0f172a; }
     .card { background: #0f172a; padding: 14px; border-radius: 14px; border: 1px solid #334155; }
     .avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
     .av-btn { padding: 8px 0; font-size: 22px; background: #0f172a; border: 2px solid transparent; border-radius: 10px; }
     .av-btn.active { border-color: #fbbf24; background: #334155; }
-    .chat-box { background: #0f172a; border-radius: 14px; padding: 10px; border: 1px solid #334155; margin-top: 6px; }
+    .chat-box { background: #0f172a; border-radius: 14px; padding: 10px; border: 1px solid #334155; margin-top: 4px; }
     .chat-log { height: 110px; overflow-y: auto; font-size: 13px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
     .chat-row { display: flex; gap: 6px; }
     .chat-row input { padding: 8px 10px; font-size: 14px; }
@@ -37,16 +38,17 @@
 <div class="box">
   <h1>🎭 限時瞎掰王</h1>
   <div class="sub">網頁 / iOS / Android 跨平台多人連線</div>
+  <button type="button" class="btn-help" onclick="document.getElementById('help-modal').classList.remove('hidden')">📖 點我看遊戲規則與計分說明</button>
 
   <!-- 1. 首頁 -->
   <div id="s-home" style="display:flex;flex-direction:column;gap:12px;">
     <div style="font-size:13px;color:#cbd5e1;">選擇你的頭貼：</div>
     <div class="avatars" id="avatar-grid"></div>
     <input id="in-name" maxlength="10" placeholder="輸入你的暱稱" />
-    <button class="btn-gold" onclick="createRoom()">🏠 建立新房間</button>
+    <button type="button" class="btn-gold" onclick="createRoom()">🏠 建立新房間</button>
     <div style="display:flex;gap:8px;">
       <input id="in-room" maxlength="4" placeholder="4碼房號" style="text-align:center;text-transform:uppercase;font-weight:bold;" />
-      <button class="btn-blue" onclick="joinRoom()">🚀 加入</button>
+      <button type="button" class="btn-blue" onclick="joinRoom()">🚀 加入</button>
     </div>
   </div>
 
@@ -57,7 +59,7 @@
       <div id="room-code" style="font-size:34px;font-weight:900;color:#fbbf24;letter-spacing:4px;">----</div>
     </div>
     <div id="player-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
-    <button id="btn-start" class="btn-green hidden" onclick="startGame()">🎮 開始遊戲（5回合）</button>
+    <button type="button" id="btn-start" class="btn-green hidden" onclick="startGame()">🎮 開始遊戲（5回合）</button>
     <div id="wait-host" style="text-align:center;color:#94a3b8;font-size:13px;">等待房主開始遊戲...</div>
   </div>
 
@@ -72,7 +74,7 @@
     </div>
     <div id="write-area" style="display:flex;flex-direction:column;gap:8px;">
       <textarea id="in-lie" rows="2" maxlength="40" placeholder="寫下超像真的假答案..."></textarea>
-      <button class="btn-gold" onclick="submitLie()">✍️ 送出瞎掰答案</button>
+      <button type="button" class="btn-gold" onclick="submitLie()">✍️ 送出瞎掰答案</button>
     </div>
     <div id="write-done" class="card hidden" style="text-align:center;color:#34d399;">✅ 已送出！等其他人寫完...</div>
   </div>
@@ -89,32 +91,45 @@
     <div class="card" style="border-color:#10b981;"><div style="font-size:12px;color:#6ee7b7;">💡 真相是：</div><div id="truth-txt" style="font-size:17px;font-weight:bold;color:#34d399;margin-top:4px;"></div></div>
     <div id="res-list" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;"></div>
     <div id="score-list" style="display:flex;flex-direction:column;gap:4px;"></div>
-    <button id="btn-next" class="btn-gold hidden" onclick="nextRound()">➡️ 下一回合</button>
+    <button type="button" id="btn-next" class="btn-gold hidden" onclick="nextRound()">➡️ 下一回合</button>
   </div>
 
-  <!-- 6. 房間即時聊天室（進房後顯示） -->
+  <!-- 6. 房間即時聊天室 -->
   <div id="chat-panel" class="chat-box hidden">
     <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">💬 房間即時聊天</div>
     <div class="chat-log" id="chat-log"></div>
     <div class="chat-row">
       <input id="in-chat" maxlength="50" placeholder="打字聊天或嘴砲..." onkeydown="if(event.key==='Enter')sendChat()" />
-      <button class="btn-blue" onclick="sendChat()">送出</button>
+      <button type="button" class="btn-blue" onclick="sendChat()">送出</button>
     </div>
   </div>
 </div>
+
+<!-- 遊戲說明彈窗 -->
+<div id="help-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;">
+  <div class="box" style="max-width:400px;gap:10px;">
+    <h2 style="margin:0;color:#fbbf24;font-size:20px;">📖 限時瞎掰王 遊戲說明</h2>
+    <div style="font-size:14px;line-height:1.6;color:#e2e8f0;">
+      <p><b>1. 編造假答案：</b>系統出一道冷知識怪題，每人寫下一個「看起來超像真的」假答案。</p>
+      <p><b>2. 混入真相投票：</b>系統把所有人的假答案跟 1 個「真正答案」打亂，大家投票猜哪個才是真的（不能投自己）。</p>
+      <p><b>3. 計分規則（共 5 回合）：</b><br>
+      ✅ 猜對真正答案：<b>+1000 分</b><br>
+      😈 騙到 1 位朋友投你的假答案：<b>+500 分</b></p>
+    </div>
+    <button type="button" class="btn-gold" onclick="document.getElementById('help-modal').classList.add('hidden')">我知道了！</button>
+  </div>
+</div>
 <script>
+  const P_ID = "lnn-party-hub";
   const firebaseConfig = {
     apiKey: "AIzaSyAz9DwV92-NEuOoRgIIlaw4qsepMQOY-Zs",
-       authDomain: "lnn-party-hub" + ".firebaseapp.com",
-    databaseURL: "https://lnn-party-hub-default-rtdb.asia-southeast1" + ".firebasedatabase.app",
-
-    projectId: "lnn-party-hub",
-    storageBucket: "lnn-party-hub.firebasestorage.app",
+    authDomain: P_ID + ".firebaseapp.com",
+    databaseURL: "https://" + P_ID + "-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: P_ID,
+    storageBucket: P_ID + ".firebasestorage.app",
     messagingSenderId: "130978178373",
     appId: "1:130978178373:web:7f6523d3a7de069d820a2c"
   };
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
 
   const AVATARS = ["🦊","🐶","🐱","🐼","🐸","🦁","🐵","🦄","🐙","🦖","👻","🤖"];
   const QUESTIONS = [
@@ -131,46 +146,20 @@
   ];
 
   let myId = "p_" + Math.random().toString(36).slice(2, 8);
-  let myAv = AVATARS[0], myName = "", roomCode = "", isHost = false, roomRef = null;
+  let myAv = AVATARS[0], myName = "", roomCode = "", isHost = false, roomRef = null, db = null;
 
   document.getElementById("avatar-grid").innerHTML = AVATARS.map((a, i) =>
     `<button type="button" class="av-btn ${i===0?'active':''}" onclick="pickAv(this,'${a}')">${a}</button>`
   ).join("");
 
-  document.querySelector(".sub").insertAdjacentHTML("afterend",
-    `<button type="button" onclick="alert('📖 遊戲規則：\\n1. 系統出冷知識怪題，每人寫下一個超像真的假答案。\\n2. 真假答案混在一起投票（不能投自己）。\\n3. 猜對真相 +1000 分，騙到 1 人投你 +500 分，共 5 回合！')" style="background:#334155;color:#fbbf24;padding:8px;font-size:13px;border-radius:10px;">📖 點我看遊戲規則與計分說明</button>`
-  );
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
 
   function pickAv(el, av) { myAv = av; document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active")); el.classList.add("active"); }
   function show(id) { ["s-home","s-lobby","s-write","s-vote","s-res"].forEach(s => document.getElementById(s).classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
-  function createRoom() {
-    myName = document.getElementById("in-name").value.trim();
-    if (!myName) return alert("請先輸入暱稱！");
-    roomCode = Math.random().toString(36).slice(2, 6).toUpperCase();
-    isHost = true;
-    roomRef = db.ref("rooms/" + roomCode);
-    roomRef.set({ state: "lobby", round: 0, players: { [myId]: { name: myName, av: myAv, score: 0, isHost: true } } });
-    enterRoom();
-  }
-
-  function joinRoom() {
-    myName = document.getElementById("in-name").value.trim();
-    roomCode = document.getElementById("in-room").value.trim().toUpperCase();
-    if (!myName || roomCode.length !== 4) return alert("請輸入暱稱和4碼房號！");
-    roomRef = db.ref("rooms/" + roomCode);
-    roomRef.once("value", s => {
-      if (!s.exists()) return alert("找不到房間！");
-      roomRef.child("players/" + myId).set({ name: myName, av: myAv, score: 0, isHost: false });
-      enterRoom();
-    });
-  }
-
-  function sendChat() {
-    const inp = document.getElementById("in-chat"), msg = inp.value.trim();
-    if (!msg || !roomRef) return;
-    inp.value = "";
-    roomRef.child("chat").push({ av: myAv, name: myName, text: msg });
-  }
+  function createRoom() { myName = document.getElementById("in-name").value.trim(); if (!myName) return alert("請輸入暱稱！"); roomCode = Math.random().toString(36).slice(2, 6).toUpperCase(); isHost = true; roomRef = db.ref("rooms/" + roomCode); roomRef.set({ state: "lobby", round: 0, players: { [myId]: { name: myName, av: myAv, score: 0, isHost: true } } }); enterRoom(); }
+  function joinRoom() { myName = document.getElementById("in-name").value.trim(); roomCode = document.getElementById("in-room").value.trim().toUpperCase(); if (!myName || roomCode.length !== 4) return alert("請輸入暱稱和4碼房號！"); roomRef = db.ref("rooms/" + roomCode); roomRef.once("value", s => { if (!s.exists()) return alert("找不到房間！"); roomRef.child("players/" + myId).set({ name: myName, av: myAv, score: 0, isHost: false }); enterRoom(); }); }
+  function sendChat() { const inp = document.getElementById("in-chat"), msg = inp.value.trim(); if (!msg || !roomRef) return; inp.value = ""; roomRef.child("chat").push({ av: myAv, name: myName, text: msg }); }
 
   function enterRoom() {
     document.getElementById("chat-panel").classList.remove("hidden");
