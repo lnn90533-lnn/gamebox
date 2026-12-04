@@ -136,17 +136,12 @@
     `<button type="button" class="av-btn ${i===0?'active':''}" onclick="pickAv(this,'${a}')">${a}</button>`
   ).join("");
 
-  function pickAv(el, av) {
-    myAv = av;
-    document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active"));
-    el.classList.add("active");
-  }
+  document.querySelector(".sub").insertAdjacentHTML("afterend",
+    `<button type="button" onclick="alert('📖 遊戲規則：\\n1. 系統出冷知識怪題，每人寫下一個超像真的假答案。\\n2. 真假答案混在一起投票（不能投自己）。\\n3. 猜對真相 +1000 分，騙到 1 人投你 +500 分，共 5 回合！')" style="background:#334155;color:#fbbf24;padding:8px;font-size:13px;border-radius:10px;">📖 點我看遊戲規則與計分說明</button>`
+  );
 
-  function show(id) {
-    ["s-home","s-lobby","s-write","s-vote","s-res"].forEach(s => document.getElementById(s).classList.add("hidden"));
-    document.getElementById(id).classList.remove("hidden");
-  }
-
+  function pickAv(el, av) { myAv = av; document.querySelectorAll(".av-btn").forEach(b => b.classList.remove("active")); el.classList.add("active"); }
+  function show(id) { ["s-home","s-lobby","s-write","s-vote","s-res"].forEach(s => document.getElementById(s).classList.add("hidden")); document.getElementById(id).classList.remove("hidden"); }
   function createRoom() {
     myName = document.getElementById("in-name").value.trim();
     if (!myName) return alert("請先輸入暱稱！");
@@ -170,15 +165,11 @@
   }
 
   function sendChat() {
-    const inp = document.getElementById("in-chat");
-    const msg = inp.value.trim();
+    const inp = document.getElementById("in-chat"), msg = inp.value.trim();
     if (!msg || !roomRef) return;
     inp.value = "";
     roomRef.child("chat").push({ av: myAv, name: myName, text: msg });
   }
-    document.querySelector(".sub").insertAdjacentHTML("afterend",
-    `<button type="button" onclick="alert('📖 遊戲規則：\\n1. 系統出冷知識怪題，每人寫下一個超像真的假答案。\\n2. 真假答案混在一起投票（不能投自己）。\\n3. 猜對真相 +1000 分，騙到 1 人投你 +500 分，共 5 回合！')" style="background:#334155;color:#fbbf24;padding:8px;font-size:13px;border-radius:10px;">📖 點我看遊戲規則與計分說明</button>`
-  );
 
   function enterRoom() {
     document.getElementById("chat-panel").classList.remove("hidden");
