@@ -43,10 +43,16 @@ var db = null;
 function getDb() {
   if (db) return db;
   if (typeof firebase !== "undefined") {
-    if (!firebase.apps.length) {
-      firebase.initializeApp({ databaseURL: "https://firebasedatabase.app" });
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp({
+          databaseURL: "https://firebasedatabase.app"
+        });
+      }
+      db = firebase.database();
+    } catch (e) {
+      console.error("Firebase init error:", e);
     }
-    db = firebase.database();
   }
   return db;
 }
