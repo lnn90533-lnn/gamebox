@@ -38,12 +38,19 @@ localStorage.setItem("party_uid", myId);
 let myAv = localStorage.getItem("party_av");
 if (!myAv || !myAv.startsWith("data:image/jpeg")) myAv = AVATARS[0];
 let myName = localStorage.getItem("party_name") || "";
-let db = null;
+var db = null;
 
-if (typeof firebase !== "undefined") {
-  firebase.initializeApp({ databaseURL: "https://firebasedatabase.app" });
-  db = firebase.database();
+function getDb() {
+  if (db) return db;
+  if (typeof firebase !== "undefined") {
+    if (!firebase.apps.length) {
+      firebase.initializeApp({ databaseURL: "https://firebasedatabase.app" });
+    }
+    db = firebase.database();
+  }
+  return db;
 }
+getDb();
 
 function initProfileUI() {
   const inp = document.getElementById("in-name");
@@ -80,16 +87,17 @@ function avHtml(av) { const src = (av && av.startsWith("data:")) ? av : AVATARS[
 function saveProfile() { myName = document.getElementById("in-name").value.trim(); localStorage.setItem("party_name", myName); }
 
 function cleanDeadRooms(nodeName) {
-  if (!db) return;
+  const database = getDb();
+  if (!database) return;
   const now = Date.now();
-  db.ref(nodeName).once("value", s => {
+  database.ref(nodeName).once("value", s => {
     const rooms = s.val() || {};
     Object.keys(rooms).forEach(k => {
       const r = rooms[k];
       const hasPlayers = r.players && Object.keys(r.players).length > 0;
       const lastTime = r.lastActive || r.createdAt || 0;
       const isZombie = lastTime > 0 && (now - lastTime > 3600000);
-      if (!hasPlayers || isZombie) db.ref(nodeName + "/" + k).remove();
+      if (!hasPlayers || isZombie) database.ref(nodeName + "/" + k).remove();
     });
   });
 }
