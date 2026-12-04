@@ -76,6 +76,7 @@
           <option value="5" selected>5 回合（標準賽）</option>
           <option value="8">8 回合（持久戰）</option>
           <option value="10">10 回合（燒腦馬拉松）</option>
+          <option value="0">♾️ 無限回合（玩到爽再結算）</option>
         </select>
         <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:4px;">⏳ 每回合限時：</label>
         <select id="sel-tlim" onchange="updateCfg()">
@@ -113,6 +114,7 @@
       <div class="q-box" style="text-align:center; font-size:1.5rem; letter-spacing:6px;">🔑 正解：<span id="ui-ans" style="color:#e63946;">----</span></div>
       <div id="ui-revs"></div>
       <button class="btn btn-green hidden" id="btn-next" style="margin-top:12px;" onclick="nextStep()">▶ 下一回合</button>
+      <button class="btn btn-primary hidden" id="btn-end-now" onclick="roomRef.update({state:'end',lastActive:Date.now()})">🏆 結束並結算總排名</button>
       <p id="txt-next-host" style="text-align:center; color:#ccc; font-size:0.9rem; margin-top:10px;">等待房主繼續...</p>
     </div>
     <div id="area-end" class="hidden">
@@ -192,7 +194,8 @@ function leaveRoom() {
 }
 function updateCfg() {
   if (!roomData || roomData.host !== myId) return;
-  const maxR = parseInt(document.getElementById("sel-maxr").value, 10) || 5;
+  const rVal = parseInt(document.getElementById("sel-maxr").value, 10);
+  const maxR = isNaN(rVal) ? 5 : rVal;
   const val = parseInt(document.getElementById("sel-tlim").value, 10);
   const timeLimit = isNaN(val) ? 120 : val;
   roomRef.update({ maxR: maxR, timeLimit: timeLimit, lastActive: Date.now() });
@@ -226,7 +229,8 @@ function startRound() {
 }
 function nextStep() {
   if (!roomData || roomData.host !== myId) return;
-  if ((roomData.round || 0) >= (roomData.maxR || 5)) roomRef.update({ state: "end", lastActive: Date.now() });
+  const maxR = roomData.maxR !== undefined ? roomData.maxR : 5;
+  if (maxR > 0 && (roomData.round || 0) >= maxR) roomRef.update({ state: "end", lastActive: Date.now() });
   else startRound();
 }
 function resetLobby() {
@@ -282,7 +286,8 @@ function finishRound() {
   roomRef.update(updates);
 }
 function renderGame() {
-  const isHost = roomData.host === myId, players = roomData.players || {}, pIds = Object.keys(players), maxR = roomData.maxR || 5;
+  const isHost = roomData.host === myId, players = roomData.players || {}, pIds = Object.keys(players);
+  const maxR = roomData.maxR !== undefined ? roomData.maxR : 5;
   const tLim = roomData.timeLimit !== undefined ? roomData.timeLimit : 120;
   document.getElementById("ui-pub").innerText = roomData.isPublic ? "[公開房]" : "[私人房]";
   document.getElementById("live-scores").innerHTML = pIds.map(id => `<div class="score-chip">${avHtml(players[id].av)}<span>${players[id].name}${id === roomData.host ? "👑" : ""}</span><b style="color:#ffbe0b;">${players[id].score || 0}</b></div>`).join("");
@@ -299,12 +304,12 @@ function renderGame() {
     document.getElementById("guest-cfg").classList.toggle("hidden", isHost);
     document.getElementById("sel-maxr").value = String(maxR);
     document.getElementById("sel-tlim").value = String(tLim);
-    document.getElementById("guest-cfg").innerText = `🎯 共 ${maxR} 回合｜⏳ 每回合 ${tLim > 0 ? tLim + " 秒" : "♾️ 無限時間"}`;
+    document.getElementById("guest-cfg").innerText = `🎯 共 ${maxR > 0 ? maxR + " 回合" : "♾️ 無限回合"}｜⏳ 每回合 ${tLim > 0 ? tLim + " 秒" : "♾️ 無限時間"}`;
     document.getElementById("btn-start").classList.toggle("hidden", !isHost);
     document.getElementById("txt-wait-host").classList.toggle("hidden", isHost);
   } else if (roomData.state === "play") {
     if (lastRnd !== roomData.round) { lastRnd = roomData.round; curDigits = []; noteState = {}; renderPad(); renderNotes(); }
-    document.getElementById("ui-rnd").innerText = roomData.round; document.getElementById("ui-maxr").innerText = maxR;
+    document.getElementById("ui-rnd").innerText = roomData.round; document.getElementById("ui-maxr").innerText = maxR > 0 ? maxR : "♾️";
     const guesses = roomData.guesses || {}, solved = roomData.solved || {};
     document.getElementById("ui-rivals").innerHTML = pIds.map(id => {
       const gArr = Object.values(guesses[id] || {});
@@ -334,9 +339,10 @@ function renderGame() {
     let html = rankList.map((r, i) => `<div class="rank-row"><span><b>第 ${i+1} 名</b> ${players[r.id].name}（共 ${r.steps} 步）${r.steps===minStep?"⚡神準+2":""}</span><b style="color:#8ac926;">+${(basePts[i]||3)+(r.steps===minStep?2:0)} 分</b></div>`).join("");
     pIds.filter(id => !solved[id]).forEach(id => { html += `<div class="rank-row" style="opacity:0.65;"><span>💀 ${players[id].name}（未破譯）</span><span>+0 分</span></div>`; });
     document.getElementById("ui-revs").innerHTML = html;
-    const isLast = (roomData.round || 0) >= maxR;
+    const isLast = maxR > 0 && (roomData.round || 0) >= maxR;
     document.getElementById("btn-next").innerText = isLast ? "🏆 查看最終破譯王排名" : "▶ 下一回合";
     document.getElementById("btn-next").classList.toggle("hidden", !isHost);
+    document.getElementById("btn-end-now").classList.toggle("hidden", !(isHost && maxR === 0));
     document.getElementById("txt-next-host").classList.toggle("hidden", isHost);
   } else if (roomData.state === "end") {
     const sorted = pIds.map(id => ({ id, ...players[id] })).sort((a, b) => (b.score || 0) - (a.score || 0)), medals = ["🥇", "🥈", "🥉"];
