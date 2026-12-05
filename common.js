@@ -1,45 +1,66 @@
-// 🤪 本地端即時繪製 12 款超魔性迷因感頭貼（零外部網址，100% 永不破圖！）
-const MEME_LIST = [
-  { bg: "#ffe066", face: "🐶", tag: "蛤？" },
-  { bg: "#ff8787", face: "🤡", tag: "小丑" },
-  { bg: "#74c0fc", face: "😭", tag: "破防" },
-  { bg: "#b197fc", face: "😎", tag: "大佬" },
-  { bg: "#8ce99a", face: "🐸", tag: "吃瓜" },
-  { bg: "#ffa8a8", face: "😱", tag: "驚呆" },
-  { bg: "#ffd43b", face: "😅", tag: "流汗" },
-  { bg: "#63e6be", face: "🙄", tag: "白眼" },
-  { bg: "#faa2c1", face: "😈", tag: "壞笑" },
-  { bg: "#a5d8ff", face: "🗿", tag: "石化" },
-  { bg: "#ffc078", face: "🐱", tag: "委屈" },
-  { bg: "#d0bfff", face: "🤪", tag: "發瘋" }
+// 👾 9款自製魔界像素小怪物頭貼（自動裁切 avatars.png 九宮格 + 零破圖保底）
+const FALLBACK_LIST = [
+  { bg: "#ff7597", face: "😈", tag: "小惡魔" },
+  { bg: "#9d4edd", face: "🐱", tag: "黑貓皇" },
+  { bg: "#63e6be", face: "👁️", tag: "獨眼怪" },
+  { bg: "#ffd43b", face: "👻", tag: "白幽靈" },
+  { bg: "#b197fc", face: "💜", tag: "毛毛怪" },
+  { bg: "#faa2c1", face: "🦇", tag: "黑蝙蝠" },
+  { bg: "#8ce99a", face: "🧟", tag: "科學怪" },
+  { bg: "#d0bfff", face: "💀", tag: "小死神" },
+  { bg: "#ffe066", face: "🐑", tag: "白毛怪" }
 ];
 
-function makeMemeAv(item) {
+function makeFallbackAv(item) {
   const c = document.createElement("canvas");
   c.width = 80; c.height = 80;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = item.bg;
-  ctx.fillRect(0, 0, 80, 80);
-  ctx.strokeStyle = "#000"; ctx.lineWidth = 6;
-  ctx.strokeRect(0, 0, 80, 80);
-  ctx.font = "44px sans-serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = item.bg; ctx.fillRect(0, 0, 80, 80);
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 6; ctx.strokeRect(0, 0, 80, 80);
+  ctx.font = "44px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(item.face, 40, 34);
   ctx.fillStyle = "#000"; ctx.fillRect(6, 56, 68, 20);
   ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif";
   ctx.fillText(item.tag, 40, 66);
-  return c.toDataURL("image/jpeg", 0.8);
+  return c.toDataURL("image/jpeg", 0.85);
 }
 
-const AVATARS = MEME_LIST.map(makeMemeAv);
-
+const AVATARS = FALLBACK_LIST.map(makeFallbackAv);
 let myId = localStorage.getItem("party_uid") || ("u_" + Math.random().toString(36).slice(2, 9));
 localStorage.setItem("party_uid", myId);
 let myAv = localStorage.getItem("party_av");
-if (!myAv || !myAv.startsWith("data:image/jpeg")) myAv = AVATARS[0];
+const isCustomAv = localStorage.getItem("party_av_custom") === "1";
+if (!myAv || !myAv.startsWith("data:image/") || !isCustomAv) myAv = AVATARS[0];
 let myName = localStorage.getItem("party_name") || "";
-var db = null;
 
+function loadCustomGridAvatars() {
+  const img = new Image();
+  img.onload = function() {
+    const w = img.width, h = img.height;
+    const cols = [0.036, 0.354, 0.673], rows = [0.036, 0.354, 0.673];
+    const cw = w * 0.291, ch = h * 0.291;
+    let idx = 0;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const cvs = document.createElement("canvas");
+        cvs.width = 80; cvs.height = 80;
+        const ctx = cvs.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, w * cols[c], h * rows[r], cw, ch, 0, 0, 80, 80);
+        AVATARS[idx++] = cvs.toDataURL("image/png");
+      }
+    }
+    if (!isCustomAv) {
+      const savedIdx = Number(localStorage.getItem("party_av_idx") || 0);
+      myAv = AVATARS[savedIdx] || AVATARS[0];
+      localStorage.setItem("party_av", myAv);
+    }
+    if (typeof renderAvatars === "function") renderAvatars();
+  };
+  img.src = "avatars.png?v=" + Date.now();
+}
+loadCustomGridAvatars();
+var db = null;
 function getDb() {
   if (db) return db;
   if (typeof firebase !== "undefined") {
@@ -55,6 +76,7 @@ function getDb() {
   return db;
 }
 getDb();
+
 // 🧹 通用自動清道夫（只清除無人房、全員離線超過3分鐘、或閒置超過1小時的殭屍房）
 function cleanDeadRooms(nodeName) {
   const database = getDb();
