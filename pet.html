@@ -14,28 +14,29 @@
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
       .pet-layout { grid-template-columns: 1fr; }
     }
     .pet-card {
-      background: #fff9fc;
-      border: 4px solid #3a1c38;
-      border-radius: 16px;
+      background: #1a1025;
+      border: 4px solid #ff7597;
+      outline: 3px solid #000;
+      box-shadow: 5px 5px 0px #000;
       padding: 16px;
-      box-shadow: 0 6px 0 #3a1c38;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
+      color: #fff;
     }
     .pet-screen {
       position: relative;
-      height: 250px;
-      border: 4px solid #3a1c38;
-      border-radius: 14px;
+      height: 240px;
+      border: 4px solid #ffbe0b;
+      outline: 3px solid #000;
       background: repeating-linear-gradient(
         0deg,
-        #e8f8e8,
-        #e8f8e8 12px,
-        #dcf2dc 12px,
-        #dcf2dc 24px
+        #2b1d42,
+        #2b1d42 12px,
+        #231636 12px,
+        #231636 24px
       );
       display: flex;
       flex-direction: column;
@@ -45,7 +46,7 @@
       user-select: none;
       cursor: pointer;
     }.pet-screen.night-mode {
-      background: radial-gradient(circle at top, #2a1d4a 0%, #140e24 100%);
+      background: radial-gradient(circle at top, #2a1d4a 0%, #120b21 100%);
     }
     .pet-hud-top {
       position: absolute;
@@ -55,21 +56,23 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
       font-size: 12px;
       font-weight: bold;
       z-index: 3;
     }
     .pet-badge-pill {
-      background: rgba(255, 255, 255, 0.9);
-      border: 2px solid #3a1c38;
-      border-radius: 999px;
+      background: #140c1f;
+      border: 2px solid #ff7597;
       padding: 3px 10px;
-      color: #3a1c38;
+      color: #ffbe0b;
+      white-space: nowrap;
     }
     .pet-avatar-stage {
-      font-size: 84px;
+      font-size: 80px;
       line-height: 1.1;
-      filter: drop-shadow(0 6px 0 rgba(58, 28, 56, 0.25));
+      filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.65));
       transition: transform 0.2s ease;
       z-index: 2;
     }
@@ -82,22 +85,21 @@
     }
     .pet-float-msg {
       position: absolute;
-      bottom: 12px;
-      background: #fff;
-      border: 3px solid #3a1c38;
-      border-radius: 12px;
+      bottom: 10px;
+      background: #140c1f;
+      border: 2px solid #ffbe0b;
       padding: 5px 12px;
       font-size: 13px;
       font-weight: bold;
-      color: #3a1c38;
-      box-shadow: 0 3px 0 #3a1c38;
+      color: #fff;
+      box-shadow: 3px 3px 0px #000;
       z-index: 4;
-      max-width: 90%;
+      max-width: 92%;
       text-align: center;
     }
     .poop-layer {
       position: absolute;
-      bottom: 48px;
+      bottom: 46px;
       right: 14px;
       display: flex;
       gap: 4px;
@@ -113,13 +115,13 @@
       font-size: 13px;
       font-weight: bold;
       margin-bottom: 4px;
-      color: #3a1c38;
+      color: #ffd166;
+      white-space: nowrap;
     }
     .stat-bar-bg {
       height: 16px;
-      background: #f3e4ee;
-      border: 3px solid #3a1c38;
-      border-radius: 999px;
+      background: #2c1b42;
+      border: 3px solid #000;
       overflow: hidden;
     }
     .stat-bar-fill {
@@ -128,7 +130,7 @@
     }
     .bar-hunger { background: linear-gradient(90deg, #ff8a5b, #ff5e7e); }
     .bar-mood { background: linear-gradient(90deg, #ff9de2, #ff5ca8); }
-    .bar-exp { background: linear-gradient(90deg, #7be495, #329d9c); }
+    .bar-exp { background: linear-gradient(90deg, #8ac926, #329d9c); }
     .action-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -141,49 +143,47 @@
       gap: 10px;
     }
     .egg-item {
-      background: #fff;
-      border: 3px solid #3a1c38;
-      border-radius: 12px;
+      background: #251638;
+      border: 3px solid #ff7597;
       padding: 10px;
       text-align: center;
-      box-shadow: 0 3px 0 #3a1c38;
+      box-shadow: 3px 3px 0px #000;
     }
     .egg-item.active {
-      background: #fff0f8;
-      border-color: #d62872;
+      background: #331c4a;
+      border-color: #ffbe0b;
     }
     .stage-pill {
       display: inline-block;
       padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: bold;
-      background: #ffe3f1;
-      border: 2px solid #3a1c38;
-      margin-top: 4px;
+      background: #2e1a47;
+      color: #ffbe0b;
+      border: 2px solid #ff7597;
+      margin-left: 6px;
     }</style>
 </head>
 <body>
-  <div class="main-wrap">
-    <header class="header">
-      <div class="logo">🥚 魔界使魔電子雞</div>
-      <div class="header-btns">
-        <a href="index.html" class="btn-sec">🏠 回派對大廳</a>
-        <button type="button" class="btn-green" onclick="claimDailyReward()">📅 每日打卡</button>
-        <button type="button" class="btn-primary" onclick="openProfileModal()">🪪 角色設定</button>
-      </div>
-    </header>
+  <header>
+    <div class="logo">🥚 魔界使魔電子雞</div>
+    <div class="header-btns">
+      <button type="button" onclick="location.href='index.html'">🏠 回派對大廳</button>
+      <button type="button" onclick="claimDailyReward()">📅 每日打卡</button>
+    </div>
+  </header>
 
-    <section class="game-area">
+  <div class="main-wrap">
+    <div class="game-area">
       <div class="pet-layout">
         <div>
           <div class="pet-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
               <div>
-                <span id="pet-name-display" style="font-size:20px;font-weight:900;">魔界小斑點</span>
+                <span id="pet-name-display" style="font-size:20px;font-weight:900;color:#ffbe0b;">魔界小斑點</span>
                 <span id="pet-stage-badge" class="stage-pill">🥚 蛋殼期</span>
               </div>
-              <button type="button" class="btn-sec" style="padding:5px 10px;font-size:12px;" onclick="renamePet()">✏️ 改名</button>
+              <button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="renamePet()">✏️ 改名</button>
             </div>
 
             <div id="pet-screen" class="pet-screen" onclick="patPet()">
@@ -211,101 +211,78 @@
             </div>
 
             <div class="action-grid">
-              <button type="button" class="btn-primary" onclick="feedPet()">🍖 餵食 (-1 飼料)</button>
-              <button type="button" class="btn-green" onclick="patPet()">💖 摸摸互動</button>
-              <button type="button" class="btn-sec" onclick="cleanPoop()">🧹 清理便便 (+金幣)</button>
-              <button type="button" class="btn-sec" onclick="buyFeast()">宴 魔界大餐 (30金幣)</button>
+              <button type="button" class="btn btn-primary" style="margin-bottom:0;" onclick="feedPet()">🍖 餵食 (-1 飼料)</button>
+              <button type="button" class="btn btn-green" style="margin-bottom:0;" onclick="patPet()">💖 摸摸互動</button>
+              <button type="button" class="btn btn-sec" style="margin-bottom:0;" onclick="cleanPoop()">🧹 清理便便 (+金幣)</button>
+              <button type="button" class="btn btn-sec" style="margin-bottom:0;" onclick="buyFeast()">🍽️ 魔界大餐 (30金幣)</button>
             </div>
           </div>
         </div>
 
         <div>
           <div class="pet-card">
-            <h3 style="margin:0 0 10px 0;">🧬 魔界使魔蛋圖鑑與進化</h3>
-            <p style="font-size:12px;color:#5a3858;margin:0 0 12px 0;">
+            <h3 style="margin:0 0 8px 0;color:#ffbe0b;">🧬 魔界使魔蛋圖鑑與進化</h3>
+            <p style="font-size:12px;color:#e0d4f5;margin:0 0 12px 0;line-height:1.5;">
               成長值達標自動進化：蛋殼（🥚）➔ 幼年期（🐣）➔ 成長期（👾）➔ 究極魔王完全體（👑）。
             </p>
             <div id="egg-dex-list" class="egg-grid"></div>
           </div>
 
           <div class="pet-card">
-            <h3 style="margin:0 0 8px 0;">📜 養成日誌</h3>
-            <div id="pet-log" style="font-size:12px;line-height:1.6;max-height:140px;overflow-y:auto;"></div>
+            <h3 style="margin:0 0 8px 0;color:#ffbe0b;">📜 養成日誌</h3>
+            <div id="pet-log" style="font-size:12px;line-height:1.65;color:#e0d4f5;max-height:140px;overflow-y:auto;"></div>
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
-    <aside class="chat-area">
+    <div class="chat-area">
       <div class="pet-card" style="margin-bottom:0;">
-        <h3 style="margin:0 0 8px 0;">💡 使魔養成小撇步</h3>
-        <ul style="padding-left:18px;margin:0;font-size:13px;line-height:1.7;">
+        <h3 style="margin:0 0 10px 0;color:#ffbe0b;">💡 使魔養成小撇步</h3>
+        <ul style="padding-left:18px;margin:0;font-size:13px;line-height:1.75;color:#e0d4f5;">
           <li>玩「限時瞎掰王」或「1A2B」可獲得飼料與金幣。</li>
           <li>每次開啟頁面會依離開時間自動計算狀態與便便。</li>
-          <li>選擇「設為隨行」後，各遊戲房間都會顯示你的小使魔徽章！</li>
+          <li>點擊畫面上的「💩」也可以直接清理便便拿金幣！</li>
+          <li>選擇「設為隨行」後，各遊戲房間都會顯示你的小使魔徽章。</li>
         </ul>
       </div>
-    </aside>
+    </div>
   </div>
 
   <script>
     document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');
   </script>
-  <script>const EGG_CATALOG = [
-      {
-        id: 'spotted',
-        name: '魔界斑點蛋',
-        defaultPetName: '魔界小斑點',
-        cost: 0,
-        stages: new Array('🥚', '🐣', '👾', '👑')
-      },
-      {
-        id: 'flame',
-        name: '烈焰惡魔蛋',
-        defaultPetName: '炎魔小炭',
-        cost: 60,
-        stages: new Array('🥚', '🔥', '👹', '🔱')
-      },
-      {
-        id: 'crystal',
-        name: '占卜水晶蛋',
-        defaultPetName: '星卜小靈',
-        cost: 100,
-        stages: new Array('🔮', '✨', '🦄', '🌟')
-      },
-      {
-        id: 'gold',
-        name: '黃金寶箱蛋',
-        defaultPetName: '金幣小財神',
-        cost: 150,
-        stages: new Array('🧰', '🐥', '🐉', '👑')
-      }
+  <script>const PET_STORAGE_KEY = 'party_pet_state_v1';
+    const WALLET_STORAGE_KEY = 'party_pet_wallet_v1';
+    const STAGE_NAMES = ['蛋殼期', '幼年期', '成長期', '究極完全體'];
+    const STAGE_EXP_GOALS = [25, 60, 120, 999];
+    const EGG_CATALOG = [
+      { id: 'spotted', name: '魔界小斑點', defaultPetName: '魔界小斑點', cost: 0, stages: ['🥚', '🐣', '👾', '👑'] },
+      { id: 'flame', name: '炎獄火精靈', defaultPetName: '小炎', cost: 50, stages: ['🥚', '🔥', '😈', '🔱'] },
+      { id: 'star', name: '星夢獨角獸', defaultPetName: '星夢', cost: 100, stages: ['🥚', '✨', '🦄', '🌟'] },
+      { id: 'slime', name: '布丁史萊姆', defaultPetName: '布丁', cost: 100, stages: ['🥚', '🍮', '🐸', '👑'] }
     ];
 
-    const STAGE_NAMES = new Array('蛋殼期', '幼年期', '成長期', '究極魔王完全體');
-    const STAGE_EXP_GOALS = new Array(25, 60, 120, 999);
-    const PET_STORAGE_KEY = 'party_pet_state_v1';
-    const WALLET_STORAGE_KEY = 'party_pet_wallet_v1';
-
+    let walletState = { food: 5, coins: 40, lastDaily: '' };
     let petState = null;
-    let walletState = null;
     let lastPatAt = 0;
 
     function loadWallet() {
-      const fallback = { food: 5, coins: 40, lastDaily: '' };
       try {
         const raw = localStorage.getItem(WALLET_STORAGE_KEY);
-        if (!raw) return fallback;
+        if (!raw) return { food: 5, coins: 40, lastDaily: '' };
         const parsed = JSON.parse(raw);
         return {
           food: typeof parsed.food === 'number' ? parsed.food : 5,
           coins: typeof parsed.coins === 'number' ? parsed.coins : 40,
-          lastDaily: parsed.lastDaily || ''
+          lastDaily: typeof parsed.lastDaily === 'string' ? parsed.lastDaily : ''
         };
       } catch (e) {
-        return fallback;
+        return { food: 5, coins: 40, lastDaily: '' };
       }
-    }function saveWallet() {
+    }
+
+    function saveWallet() {
       localStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify(walletState));
     }
 
@@ -344,15 +321,15 @@
       } catch (e) {
         return createDefaultPet(baseEgg);
       }
-    }
-
-    function addPetLog(text) {
+    }function addPetLog(text) {
       const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
       petState.logs.unshift('[' + nowStr + '] ' + text);
       if (petState.logs.length > 12) {
         petState.logs = petState.logs.slice(0, 12);
       }
-    }function applyTimeElapsed() {
+    }
+
+    function applyTimeElapsed() {
       const now = Date.now();
       const elapsedMs = Math.max(0, now - petState.lastTick);
       const hours = elapsedMs / 3600000;
@@ -443,7 +420,9 @@
       addPetLog('清理了 ' + cleared + ' 坨便便，獲得 ' + bonusCoins + ' 金幣');
       setFloatMsg('🧹 清理乾淨！獲得 ' + bonusCoins + ' 魔界金幣！');
       saveAll();
-    }function buyFeast() {
+    }
+
+    function buyFeast() {
       if (walletState.coins < 30) {
         setFloatMsg('💰 魔界金幣不足 30 枚，先去玩遊戲賺金幣吧！');
         return;
@@ -480,7 +459,9 @@
       addPetLog('使魔改名為「' + trimmed + '」');
       setFloatMsg('✨ 新名字「' + trimmed + '」真好聽！');
       saveAll();
-    }function getUnlockedEggs() {
+    }
+
+    function getUnlockedEggs() {
       try {
         const raw = localStorage.getItem('party_unlocked_eggs_v1');
         if (!raw) return new Array('spotted');
@@ -522,7 +503,9 @@
     function setFloatMsg(msg) {
       const el = document.getElementById('pet-msg');
       if (el) el.textContent = msg;
-    }function renderPetUI(badgeText) {
+    }
+
+    function renderPetUI(badgeText) {
       const eggObj = EGG_CATALOG.find(function(x) { return x.id === petState.eggId; }) || EGG_CATALOG[0];
       const icon = eggObj.stages[petState.stage] || eggObj.stages[0];
       const goal = STAGE_EXP_GOALS[petState.stage] || 999;
@@ -546,6 +529,10 @@
       for (let i = 0; i < petState.poop; i++) {
         const span = document.createElement('span');
         span.textContent = '💩';
+        span.onclick = function(ev) {
+          ev.stopPropagation();
+          cleanPoop();
+        };
         poopLayer.appendChild(span);
       }
 
