@@ -113,7 +113,7 @@
 </div><script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="questions.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-let roomCode = "", roomRef = null, roomData = null, tmr = null, lastRnd = -1, rewardedRnd = -1;
+let roomCode = "", roomRef = null, roomData = null, tmr = null, lastRnd = -1, rewardedRnd = -1, joinedOnce = false;
 function checkReady() {
   saveProfile();
   if (!myName) { alert("請先輸入你的大名！"); return false; }
@@ -130,8 +130,12 @@ function quickMatch() {
 function createRoom(isPublic) {
   if (!checkReady()) return;
   const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const now = Date.now();
+  const initPlayers = {};
+  initPlayers[myId] = { name: myName, av: myAv, score: 0, online: true };
   getDb().ref("rooms/" + code).set({
-    host: myId, isPublic: isPublic, state: "wait", round: 0, maxQ: 20, usedQ: [], createdAt: Date.now(), lastActive: Date.now()
+    host: myId, isPublic: isPublic, state: "wait", round: 0, maxQ: 20, usedQ: [],
+    players: initPlayers, createdAt: now, lastActive: now
   }).then(() => joinRoom(code));
 }
 function joinByCode() {
@@ -150,11 +154,11 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && roomRef) syncPresence();
 });
 function joinRoom(code) {
-  roomCode = code; roomRef = getDb().ref("rooms/" + code);
+  roomCode = code; roomRef = getDb().ref("rooms/" + code); joinedOnce = false;
   const pRef = roomRef.child("players/" + myId);
   pRef.once("value", s => {
     const oldScore = s.exists() ? (s.val().score || 0) : 0;
-    pRef.set({ name: myName, av: myAv, score: oldScore, online: true });
+    pRef.set({ name: myName, av: myAv, score: oldScore, online: true }).then(() => { joinedOnce = true; });
     pRef.child("online").onDisconnect().set(false);
   });
   roomRef.child("lastActive").set(Date.now());
@@ -163,9 +167,12 @@ function joinRoom(code) {
   document.getElementById("ui-code").innerText = code;
   roomRef.on("value", snap => {
     roomData = snap.val();
-    if (!roomData) { alert("房間已解散！"); location.reload(); return; }
-    if (!roomData.players || Object.keys(roomData.players).length === 0) { roomRef.remove(); return; }
-    const pIds = Object.keys(roomData.players);
+    if (!roomData) { if (joinedOnce) { alert("房間已解散！"); location.reload(); } return; }
+    const pIds = Object.keys(roomData.players || {});
+    if (pIds.length === 0) {
+      if (joinedOnce && Date.now() - (roomData.createdAt || 0) > 4000) roomRef.remove();
+      return;
+    }
     const onlineIds = pIds.filter(id => roomData.players[id].online !== false);
     const hostObj = roomData.players[roomData.host];
     if (!hostObj || (hostObj.online === false && onlineIds.length > 0)) {
