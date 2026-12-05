@@ -15,8 +15,8 @@ header { background: #2d1b42; padding: 12px 20px; display: flex; justify-content
 .game-area::before { content: "👾💖🍓"; position: absolute; top: -26px; left: 16px; font-size: 1.9rem; filter: drop-shadow(3px 3px 0px #000); pointer-events: none; letter-spacing: 4px; }
 .game-area::after { content: "🌼🍓👾"; position: absolute; bottom: -24px; right: 16px; font-size: 1.9rem; filter: drop-shadow(3px 3px 0px #000); pointer-events: none; letter-spacing: 4px; }
 
-.chat-area { flex: 1; background: #2d1b42; padding: 15px; display: flex; flex-direction: column; height: 520px; border: 6px solid #8ac926; outline: 4px solid #000; box-shadow: 8px 8px 0px #000; margin-top: 14px; }
-@media (max-width: 768px) { .main-wrap { flex-direction: column; } .chat-area { height: 260px; } }
+.chat-area { flex: 1; background: #2d1b42; padding: 15px; display: flex; flex-direction: column; min-height: 520px; height: auto; border: 6px solid #8ac926; outline: 4px solid #000; box-shadow: 8px 8px 0px #000; margin-top: 14px; }
+@media (max-width: 768px) { .main-wrap { flex-direction: column; } .chat-area { min-height: 260px; height: auto; } }
 .hidden { display: none !important; }
 h2 { color: #ffbe0b; margin-bottom: 15px; text-align: center; text-shadow: 2px 2px 0px #000; letter-spacing: 1px; }
 input[type="text"], textarea, select { width: 100%; padding: 12px; border: 3px solid #ff7597; outline: 2px solid #000; background: #1a1025; color: #fff; font-size: 1rem; margin-bottom: 12px; }
