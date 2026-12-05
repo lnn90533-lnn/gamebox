@@ -1,4 +1,4 @@
-// 🤪 本地端即時繪製 12 款超魔性迷因感頭貼（零外部網址，100% 永不破圖！）
+// 🤪 本地端即時繪製 12 款保底迷因頭貼（當 avatars.jpg 尚未載入時自動補位）
 const MEME_LIST = [
   { bg: "#ffe066", face: "🐶", tag: "蛤？" },
   { bg: "#ff8787", face: "🤡", tag: "小丑" },
@@ -31,16 +31,37 @@ function makeMemeAv(item) {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
-const AVATARS = MEME_LIST.map(makeMemeAv);
-
+let AVATARS = MEME_LIST.map(makeMemeAv);
 let myId = localStorage.getItem("party_uid") || ("u_" + Math.random().toString(36).slice(2, 9));
 localStorage.setItem("party_uid", myId);
-let myAv = localStorage.getItem("party_av");
-if (!myAv || !myAv.startsWith("data:image/jpeg")) myAv = AVATARS[0];
+let myAv = localStorage.getItem("party_av") || "";
 let myName = localStorage.getItem("party_name") || "";
 var db = null;
 
-function getDb() {
+// 🖼️ 自動將同目錄下的 avatars.jpg 裁切成 9 張高清像素頭貼
+(function loadCustomSheet() {
+  const img = new Image();
+  img.onload = function() {
+    const w = img.width, h = img.height;
+    const cellW = w / 3, cellH = h / 3;
+    const padX = cellW * 0.13, padY = cellH * 0.13;
+    const cropW = cellW - padX * 2, cropH = cellH - padY * 2;
+    const sheetAvs = [];
+    for (let r = 0; r < 3; r++) {
+      for (let col = 0; col < 3; col++) {
+        const c = document.createElement("canvas");
+        c.width = 80; c.height = 80;
+        c.getContext("2d").drawImage(img, col * cellW + padX, r * cellH + padY, cropW, cropH, 0, 0, 80, 80);
+        sheetAvs.push(c.toDataURL("image/jpeg", 0.88));
+      }
+    }
+    const wasDefault = !myAv || AVATARS.includes(myAv);
+    AVATARS = sheetAvs;
+    if (wasDefault) { myAv = AVATARS[0]; localStorage.setItem("party_av", myAv); }
+    initProfileUI();
+  };
+  img.src = "avatars.jpg?v=" + Date.now();
+})();function getDb() {
   if (db) return db;
   if (typeof firebase !== "undefined") {
     try {
@@ -63,11 +84,12 @@ function initProfileUI() {
   if (inp) inp.value = myName;
   const g = document.getElementById("av-grid");
   if (!g) return;
+  if (!myAv) myAv = AVATARS[0];
   g.innerHTML = "";
   AVATARS.forEach(url => {
     const d = document.createElement("div");
     d.className = "av-opt" + (myAv === url ? " active" : "");
-    d.innerHTML = `<img src="${url}" alt="meme">`;
+    d.innerHTML = `<img src="${url}" alt="avatar">`;
     d.onclick = () => { myAv = url; localStorage.setItem("party_av", url); initProfileUI(); };
     g.appendChild(d);
   });
@@ -81,7 +103,7 @@ function uploadAv(inp) {
     img.onload = () => {
       const c = document.createElement("canvas"); c.width = 80; c.height = 80;
       c.getContext("2d").drawImage(img, 0, 0, 80, 80);
-      myAv = c.toDataURL("image/jpeg", 0.7);
+      myAv = c.toDataURL("image/jpeg", 0.75);
       localStorage.setItem("party_av", myAv); initProfileUI(); alert("自訂頭貼已套用！");
     };
     img.src = e.target.result;
@@ -100,10 +122,26 @@ function cleanDeadRooms(nodeName) {
     const rooms = s.val() || {};
     Object.keys(rooms).forEach(k => {
       const r = rooms[k];
-      const hasPlayers = r.players && Object.keys(r.players).length > 0;
+      const pList = r.players ? Object.values(r.players) : [];
+      const anyOnline = pList.some(p => p.online !== false);
       const lastTime = r.lastActive || r.createdAt || 0;
       const isZombie = lastTime > 0 && (now - lastTime > 3600000);
-      if (!hasPlayers || isZombie) database.ref(nodeName + "/" + k).remove();
+      if (pList.length === 0 || (!anyOnline && now - lastTime > 300000) || isZombie) {
+        database.ref(nodeName + "/" + k).remove();
+      }
     });
   });
+}
+
+// 🥚 預留跨遊戲使魔電子雞獎勵與隨行徽章接口
+function addPetReward(food = 3, coins = 10) {
+  const pet = JSON.parse(localStorage.getItem("party_pet") || '{"food":5,"coins":0,"stage":1,"icon":"🐣"}');
+  pet.food = (pet.food || 0) + food;
+  pet.coins = (pet.coins || 0) + coins;
+  localStorage.setItem("party_pet", JSON.stringify(pet));
+}
+
+function getCurrentPetBadge() {
+  const pet = JSON.parse(localStorage.getItem("party_pet") || '{"icon":"🐣"}');
+  return pet.icon || "🐣";
 }
