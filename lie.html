@@ -41,15 +41,18 @@
     <div id="view-lobby">
       <div class="card">
         <h2>🚀 選擇遊戲方式</h2>
-        <button class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="createRoom()">✨ 建立新房間</button>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn-primary" style="flex:1;min-width:140px;" onclick="createPublicRoom()">🌐 建立公開房間</button>
+          <button class="btn-sec" style="flex:1;min-width:140px;" onclick="createPrivateRoom()">🔒 建立私人房間</button>
+        </div>
         <div style="display:flex;gap:8px;">
-          <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="text-transform:uppercase;">
-          <button class="btn-sec" style="width:130px;" onclick="joinByCode()">加入</button>
+          <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="text-transform:uppercase;margin-bottom:0;">
+          <button class="btn-green" style="width:120px;" onclick="joinByCode()">加入</button>
         </div>
       </div>
       <div class="card">
         <h2>🌐 公開大廳（即時更新）</h2>
-        <div id="pub-list"><div style="text-align:center;color:#d8c8f0;">載入房間中...</div></div>
+        <div id="pub-list"><div style="text-align:center;color:#d8c8f0;">目前無公開房間，快自己開一間！</div></div>
       </div>
     </div>
     <div id="view-room" class="hidden">
@@ -96,8 +99,12 @@ window.onload = function() {
   if (q) { document.getElementById("in-code").value = q.toUpperCase(); joinByCode(); }
 };
 function listenPublic() {
-  db.ref(NODE).on("value", s => {
-    const list = document.getElementById("pub-list"); list.innerHTML = ""; let cnt = 0;
+  const database = getDb();
+  if (!database) return;
+  database.ref(NODE).on("value", s => {
+    const list = document.getElementById("pub-list");
+    if (!list) return;
+    list.innerHTML = ""; let cnt = 0;
     s.forEach(c => {
       const r = c.val();
       if (r && r.isPublic && r.state === "lobby" && r.players && Object.keys(r.players).length < 10) {
@@ -111,10 +118,13 @@ function listenPublic() {
   });
 }
 
-function createRoom() {
+function createPublicRoom() { _doCreateRoom(true); }
+function createPrivateRoom() { _doCreateRoom(false); }
+function _doCreateRoom(isPub) {
+  const database = getDb();
   const code = Math.random().toString(36).substr(2, 4).toUpperCase();
-  db.ref(NODE + "/" + code).set({
-    host: myId, isPublic: true, state: "lobby", round: 0, maxRounds: 10, used: [], history: [], lastActive: Date.now(),
+  database.ref(NODE + "/" + code).set({
+    host: myId, isPublic: isPub, state: "lobby", round: 0, maxRounds: 10, used: [], history: [], lastActive: Date.now(),
     players: { [myId]: { name: myName, av: myAv, score: 0, online: true } }
   }).then(() => joinRoom(code));
 }
@@ -126,7 +136,8 @@ function joinByCode() {
 }
 
 function joinRoom(code) {
-  roomRef = db.ref(NODE + "/" + code);
+  const database = getDb();
+  roomRef = database.ref(NODE + "/" + code);
   roomRef.once("value", s => {
     const r = s.val();
     if (!r) return alert("找不到此房間！");
@@ -257,7 +268,6 @@ function renderAll(r) {
   const cb = document.getElementById("chat-msgs"); cb.innerHTML = "";
   if (r.chat) Object.values(r.chat).slice(-35).forEach(m => { cb.innerHTML += `<div class="chat-msg"><b>${m.name}：</b>${m.text}</div>`; });
   cb.scrollTop = cb.scrollHeight;
-
   if (tmr) { clearInterval(tmr); tmr = null; }
   ["area-wait", "area-lie", "area-vote", "area-reveal", "area-final"].forEach(id => document.getElementById(id).classList.add("hidden"));
 
