@@ -50,60 +50,67 @@ function getDb() {
         });
       }
       db = firebase.database();
-    } catch (e) {
-      console.error("Firebase init error:", e);
-    }
+    } catch (e) { console.error("Firebase init error:", e); }
   }
   return db;
 }
 getDb();
-
-function initProfileUI() {
-  const inp = document.getElementById("in-name");
-  if (inp) inp.value = myName;
-  const g = document.getElementById("av-grid");
-  if (!g) return;
-  g.innerHTML = "";
-  AVATARS.forEach(url => {
-    const d = document.createElement("div");
-    d.className = "av-opt" + (myAv === url ? " active" : "");
-    d.innerHTML = `<img src="${url}" alt="meme">`;
-    d.onclick = () => { myAv = url; localStorage.setItem("party_av", url); initProfileUI(); };
-    g.appendChild(d);
-  });
-}
-
-function uploadAv(inp) {
-  const f = inp.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = e => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas"); c.width = 80; c.height = 80;
-      c.getContext("2d").drawImage(img, 0, 0, 80, 80);
-      myAv = c.toDataURL("image/jpeg", 0.7);
-      localStorage.setItem("party_av", myAv); initProfileUI(); alert("自訂頭貼已套用！");
-    };
-    img.src = e.target.result;
-  };
-  r.readAsDataURL(f);
-}
-
-function avHtml(av) { const src = (av && av.startsWith("data:")) ? av : AVATARS[0]; return `<img src="${src}" class="av-img">`; }
-function saveProfile() { myName = document.getElementById("in-name").value.trim(); localStorage.setItem("party_name", myName); }
-
+// 🧹 通用自動清道夫（只清除無人房、全員離線超過3分鐘、或閒置超過1小時的殭屍房）
 function cleanDeadRooms(nodeName) {
   const database = getDb();
   if (!database) return;
   const now = Date.now();
   database.ref(nodeName).once("value", s => {
-    const rooms = s.val() || {};
-    Object.keys(rooms).forEach(k => {
-      const r = rooms[k];
-      const hasPlayers = r.players && Object.keys(r.players).length > 0;
-      const lastTime = r.lastActive || r.createdAt || 0;
-      const isZombie = lastTime > 0 && (now - lastTime > 3600000);
-      if (!hasPlayers || isZombie) database.ref(nodeName + "/" + k).remove();
+    s.forEach(c => {
+      const r = c.val();
+      if (!r || !r.players || Object.keys(r.players).length === 0) {
+        c.ref.remove();
+        return;
+      }
+      const plist = Object.values(r.players);
+      const anyOnline = plist.some(p => p.online !== false);
+      const lastOff = Math.max.apply(null, plist.map(p => p.offAt || 0));
+      if (!anyOnline && lastOff > 0 && now - lastOff > 180000) {
+        c.ref.remove();
+      } else if (r.lastActive && now - r.lastActive > 3600000) {
+        c.ref.remove();
+      }
     });
   });
+}
+
+// 🛡️ 手機切回訊息/鎖屏防踢出保命機制
+let _kaRef = null, _kaUid = null, _kaData = null, _kaBound = false;
+function bindKeepAlive(roomRef, uid, payload) {
+  _kaRef = roomRef; _kaUid = uid; _kaData = payload;
+  const syncAlive = () => {
+    if (!_kaRef || !_kaUid) return;
+    const pRef = _kaRef.child("players/" + _kaUid);
+    pRef.onDisconnect().update({ online: false, offAt: Date.now() });
+    pRef.once("value", s => {
+      if (s.exists()) {
+        pRef.update({ online: true, offAt: null });
+      } else if (_kaData) {
+        pRef.set(Object.assign({}, _kaData, { online: true, offAt: null }));
+      }
+    });
+    _kaRef.update({ lastActive: Date.now() });
+  };
+  syncAlive();
+  if (_kaBound) return;
+  _kaBound = true;
+  const database = getDb();
+  if (database) {
+    database.ref(".info/connected").on("value", s => {
+      if (s.val() === true) syncAlive();
+    });
+  }
+  const wakeUp = () => {
+    if (document.visibilityState === "hidden") return;
+    if (database && database.goOnline) database.goOnline();
+    setTimeout(syncAlive, 200);
+  };
+  document.addEventListener("visibilitychange", wakeUp);
+  window.addEventListener("pageshow", wakeUp);
+  window.addEventListener("focus", wakeUp);
 }
