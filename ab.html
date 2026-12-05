@@ -50,299 +50,445 @@
     <button class="danger hidden" id="btn-leave" onclick="leaveRoom()">🚪 離開</button>
   </div>
 </header>
-<div id="live-scores" class="hidden"></div>
-<div class="main-wrap">
-  <div class="game-area" id="game-box">
-    <div id="view-lobby">
-      <div class="card">
-        <h2>🚀 選擇遊戲方式</h2>
-        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-          <button class="btn-primary" style="flex:1;min-width:140px;" onclick="createPublicRoom()">🌐 建立公開房間</button>
-          <button class="btn-sec" style="flex:1;min-width:140px;" onclick="createPrivateRoom()">🔒 建立私人房間</button>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="text-transform:uppercase;margin-bottom:0;">
-          <button class="btn-green" style="width:120px;" onclick="joinByCode()">加入</button>
-        </div>
-      </div>
-      <div class="card">
-        <h2>🌐 公開大廳（即時更新）</h2>
-        <div id="pub-list"><div style="text-align:center;color:#d8c8f0;">目前無公開房間，快自己開一間！</div></div>
-      </div>
-    </div>
-    <div id="view-room" class="hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #4a2c6b;padding-bottom:10px;margin-bottom:15px;">
-        <span style="font-size:1.1rem;font-weight:bold;">房號：<b style="color:#ffbe0b;font-size:1.3rem;" id="r-code"></b> <span id="r-type-tag" style="font-size:0.85rem;color:#ff7597;"></span></span>
-        <button class="btn-sec" style="padding:6px 12px;font-size:0.85rem;" onclick="copyInvite()">🔗 複製邀請</button>
-      </div>
-      <div id="area-wait" class="hidden"></div>
-      <div id="area-play" class="hidden"></div>
-      <div id="area-reveal" class="hidden"></div>
-      <div id="area-final" class="hidden"></div>
-    </div>
-  </div>
-  <div class="chat-area">
-    <div style="text-align:center;font-weight:bold;border-bottom:3px solid #4a2c6b;padding-bottom:8px;margin-bottom:8px;color:#ffbe0b;">💬 魔界即時聊天室</div>
-    <div id="chat-msgs" style="flex:1;overflow-y:auto;padding-right:4px;"></div>
-    <div style="display:flex;gap:6px;margin-top:8px;">
-      <input type="text" id="chat-in" placeholder="分享進度或干擾對手..." maxlength="60" onkeydown="if(event.key==='Enter')sendChat()">
-      <button class="btn-green" style="width:70px;padding:10px 0;" onclick="sendChat()">送出</button>
-    </div>
-  </div>
-</div>
-<div class="modal hidden" id="modal-rule">
+
+<div id="modal-rule" class="modal-bg hidden">
   <div class="modal-box">
-    <h2 style="text-align:center;color:#ffbe0b;margin-top:0;">📖 1A2B 破譯戰規則</h2>
-    <p>1. 每回合系統產生一組 <b>4 個不重複數字</b>（0～9）。</p>
+    <h2 style="color:#ffbe0b;margin-top:0;">📖 1A2B 規則說明</h2>
+    <p>1. 每題會產生一組 <b>4 位不重複數字（0~9）</b>的密碼。</p>
     <p>2. <b>A</b> 代表數字與位置皆正確；<b>B</b> 代表數字正確但位置錯誤。</p>
-    <p>3. 最先猜出 <b>4A0B</b> 依名次獲得高分，少於 6 步破譯額外獲得 <b>神準獎勵 +2 分</b>！</p>
-    <p>4. 點擊中間小數字按鈕可做個人排除（紅）或鎖定（綠）筆記。</p>
-    <button class="btn-primary" style="width:100%;" onclick="document.getElementById('modal-rule').classList.add('hidden')">我知道了</button>
+    <p>3. 率先破譯 <b>4A0B</b> 依名次獲得高分（第1名 1000 分，依序遞減），猜對者額外享有 <b>少步數獎勵（每少 1 步 +30 分）</b>！</p>
+    <p>4. <b>推理筆記</b>：點擊下方數字按鈕可切換「紅字刪除線（排除）」與「綠字（鎖定）」輔助推理。</p>
+    <button class="btn-primary" style="width:100%" onclick="document.getElementById('modal-rule').classList.add('hidden')">我知道了</button>
   </div>
 </div>
+
+<div class="score-bar hidden" id="score-bar"></div>
+
+<div class="main-wrap">
+  <div class="game-area">
+    <div id="view-lobby">
+      <h2 style="color:#ffbe0b;margin-top:0;">🔢 1A2B 密碼破譯大廳</h2>
+      <div class="btn-row" style="margin-bottom:14px;">
+        <button class="btn-primary" onclick="createRoom(true)">🌐 建立公開房間</button>
+        <button class="btn-sec" onclick="createRoom(false)">🔒 建立私人房間</button>
+      </div>
+      <div class="input-group">
+        <input type="text" id="join-code" placeholder="輸入4碼房號" maxlength="4" style="text-transform:uppercase;">
+        <button class="btn-green" onclick="joinByInput()">加入房間</button>
+      </div>
+      <h3 style="color:#ff7597;margin:14px 0 8px;">🔥 公開房間列表</h3>
+      <div id="public-list"><div style="color:#aaa;">搜尋中...</div></div>
+    </div>
+
+    <div id="view-wait" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>房號：<b id="disp-code" style="color:#ffbe0b;font-size:1.3rem;">----</b> <span id="disp-type" style="font-size:0.8rem;color:#ff7597;"></span></div>
+        <button class="btn-sec" onclick="copyInvite()">🔗 複製邀請</button>
+      </div>
+      <h3>👥 房間玩家 (<span id="p-count">0</span>/8)</h3>
+      <div class="player-grid" id="wait-players"></div>
+      <div id="host-ctrl" class="hidden" style="background:#1a1025;padding:12px;border:3px solid #ffbe0b;margin-bottom:12px;">
+        <div style="display:flex;gap:10px;margin-bottom:10px;">
+          <div style="flex:1;">
+            <label style="font-size:0.85rem;color:#ff7597;">總回合數</label>
+            <select id="set-rounds"><option value="3">3 回合</option><option value="5" selected>5 回合</option><option value="8">8 回合</option></select>
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:0.85rem;color:#ff7597;">每回合限時</label>
+            <select id="set-time"><option value="90">90 秒</option><option value="120" selected>120 秒</option><option value="180">180 秒</option></select>
+          </div>
+        </div>
+        <button class="btn-primary" style="width:100%" onclick="startGame()">🚀 開始破譯對決</button>
+      </div>
+      <div id="guest-wait" style="text-align:center;color:#ffbe0b;padding:10px;">等待房主設定並開始遊戲...</div>
+    </div>
+
+    <div id="view-game" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="color:#ffbe0b;font-weight:bold;">第 <span id="g-round">1</span> / <span id="g-total">5</span> 回合</span>
+        <span style="background:#ff4d6d;padding:3px 10px;border:2px solid #000;font-weight:bold;">⏱ <span id="g-timer">120</span>s</span>
+      </div>
+      <div class="status-bar" id="status-bar"></div>
+      <div id="play-panel">
+        <div class="guess-slots" id="guess-slots">
+          <div class="g-slot"></div><div class="g-slot"></div><div class="g-slot"></div><div class="g-slot"></div>
+        </div>
+        <div class="keypad" id="keypad"></div>
+        <div style="font-size:0.8rem;color:#ff7597;text-align:center;">📝 推理筆記（點擊切換 排除 / 鎖定）</div>
+        <div class="note-bar" id="note-bar"></div>
+      </div>
+      <div id="solved-panel" class="hidden" style="text-align:center;background:#1b4332;border:3px solid #8ac926;padding:14px;margin-bottom:10px;">
+        <h3 style="color:#8ac926;margin:0 0 6px;">🎉 破譯成功！</h3>
+        <div id="solved-msg" style="font-size:0.95rem;">等待其他玩家破譯或時間結束...</div>
+      </div>
+      <div class="guess-history" id="guess-history"></div>
+    </div>
+
+    <div id="view-reveal" class="hidden">
+      <h2 style="color:#ffbe0b;text-align:center;margin:0 0 6px;">🔓 本回合密碼揭曉</h2>
+      <div id="rev-ans" style="font-size:2.4rem;font-weight:900;text-align:center;color:#8ac926;letter-spacing:8px;margin-bottom:12px;">----</div>
+      <div id="rev-list"></div>
+      <div id="rev-host" class="hidden" style="margin-top:12px;">
+        <button class="btn-primary" style="width:100%" onclick="nextRound()">➡ 下一回合</button>
+      </div>
+      <div id="rev-guest" style="text-align:center;color:#ffbe0b;margin-top:10px;">等待房主進入下一回合...</div>
+    </div>
+
+    <div id="view-end" class="hidden">
+      <h2 style="color:#ffbe0b;text-align:center;margin-top:0;">🏆 最終破譯排行榜</h2>
+      <div id="end-ranks"></div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn-primary hidden" id="btn-again" onclick="resetToWait()">🔄 再玩一局</button>
+        <button class="btn-sec" onclick="leaveRoom()">🚪 離開房間</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-area">
+    <div class="chat-head">💬 魔界即時聊天室</div>
+    <div class="chat-msgs" id="chat-msgs"></div>
+    <div class="chat-input-box">
+      <input type="text" id="chat-in" placeholder="分享進度或干擾對手..." maxlength="80" onkeydown="if(event.key==='Enter')sendChat()">
+      <button onclick="sendChat()">送出</button>
+    </div>
+  </div>
+</div>
+
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-const NODE = "ab_rooms";
-if (!myName) myName = "無名特工";
-let curRoom = null, roomRef = null, roomData = null, tmr = null, curInput = [], noteState = {}, lastKey = "", manualLeave = false;
+const db = getDb();
+const roomsRef = db.ref('ab_rooms');
+cleanDeadRooms('ab_rooms');
 
-window.onload = function() {
-  cleanDeadRooms(NODE);
-  listenPublic();
-  const q = new URLSearchParams(location.search).get("room");
-  if (q) { document.getElementById("in-code").value = q.toUpperCase(); joinByCode(); }
-};
+const DEFAULT_FALLBACK_AV = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='80' height='80' viewBox='0 0 8 8'><rect width='8' height='8' fill='%232d1b42'/><rect x='2' y='1' width='4' height='1' fill='%23ff7597'/><rect x='1' y='2' width='6' height='4' fill='%23ff7597'/><rect x='2' y='3' width='1' height='1' fill='%23fff'/><rect x='5' y='3' width='1' height='1' fill='%23fff'/><rect x='3' y='5' width='2' height='1' fill='%23ffbe0b'/></svg>";
 
-function listenPublic() {
-  const database = getDb();
-  if (!database) return;
-  database.ref(NODE).on("value", s => {
-    const list = document.getElementById("pub-list");
-    if (!list) return;
-    list.innerHTML = ""; let cnt = 0;
-    s.forEach(c => {
-      const r = c.val();
-      if (r && r.isPublic && r.state === "lobby" && r.players && Object.keys(r.players).length < 8) {
-        cnt++;
-        const d = document.createElement("div"); d.className = "pub-room-item";
-        d.innerHTML = `<div><b>房號 ${c.key}</b> (${Object.keys(r.players).length}/8人)</div><button class="btn-green" style="width:90px;padding:6px;" onclick="joinRoom('${c.key}')">加入</button>`;
-        list.appendChild(d);
-      }
-    });
-    if (!cnt) list.innerHTML = `<div style="text-align:center;color:#d8c8f0;">目前無公開房間，快自己開一間！</div>`;
-  });
-}
-
-function createPublicRoom() { _doCreateRoom(true); }
-function createPrivateRoom() { _doCreateRoom(false); }
-function _doCreateRoom(isPub) {
-  const database = getDb();
-  const code = Math.random().toString(36).substr(2, 4).toUpperCase();
-  database.ref(NODE + "/" + code).set({
-    host: myId, isPublic: isPub, state: "lobby", round: 0, maxRounds: 5, timeLimit: 120, lastActive: Date.now(),
-    players: { [myId]: { name: myName, av: myAv, score: 0, online: true } }
-  }).then(() => joinRoom(code));
-}
-
-function joinByCode() {
-  const code = document.getElementById("in-code").value.trim().toUpperCase();
-  if (code.length !== 4) return alert("請輸入4碼房號！");
-  joinRoom(code);
-}
-function joinRoom(code) {
-  const database = getDb();
-  roomRef = database.ref(NODE + "/" + code);
-  roomRef.once("value", s => {
-    const r = s.val();
-    if (!r) return alert("找不到此房間！");
-    if (r.players && Object.keys(r.players).length >= 8 && !r.players[myId]) return alert("房間已滿！");
-    curRoom = code; manualLeave = false;
-    document.getElementById("view-lobby").classList.add("hidden");
-    document.getElementById("view-room").classList.remove("hidden");
-    document.getElementById("btn-leave").classList.remove("hidden");
-    document.getElementById("live-scores").classList.remove("hidden");
-    document.getElementById("r-code").innerText = code;
-    const existScore = (r.players && r.players[myId] && r.players[myId].score) || 0;
-    bindKeepAlive(roomRef, myId, { name: myName, av: myAv, score: existScore });
-    roomRef.on("value", snap => {
-      const val = snap.val();
-      if (!val) {
-        if (!manualLeave) alert("房間已解散！");
-        location.href = "ab.html";
-        return;
-      }
-      if (val.players && !val.players[val.host]) {
-        const nxt = Object.keys(val.players)[0];
-        if (nxt) roomRef.update({ host: nxt });
-      }
-      roomData = val;
-      renderAll(val);
-    });
-  });
-}
-
-function leaveRoom() {
-  manualLeave = true;
-  if (roomRef) {
-    roomRef.child("players/" + myId).remove();
-    roomRef.off();
+function getSafeProfile() {
+  var savedName = (typeof myName !== 'undefined' && myName) ? myName : (localStorage.getItem('party_name') || '');
+  savedName = String(savedName || '').trim();
+  if (!savedName || savedName === 'undefined') {
+    savedName = '魔界訪客_' + Math.floor(100 + Math.random() * 900);
+    localStorage.setItem('party_name', savedName);
   }
-  location.href = "ab.html";
+  var customAv = localStorage.getItem('party_av_custom');
+  var idx = Number(localStorage.getItem('party_av_idx') || 0);
+  var cutAv = (typeof AVATARS !== 'undefined' && Array.isArray(AVATARS) && AVATARS[idx]) ? AVATARS[idx] : '';
+  var fallbackAv = (typeof FALLBACK_LIST !== 'undefined' && Array.isArray(FALLBACK_LIST) && FALLBACK_LIST[0]) ? FALLBACK_LIST[0] : DEFAULT_FALLBACK_AV;
+  var curAv = (typeof myAv !== 'undefined' && myAv && myAv !== 'undefined') ? myAv : '';
+  var finalAv = customAv || curAv || cutAv || fallbackAv;
+  return { name: savedName, av: finalAv };
+}
+function safeAv(av) {
+  if (av && av !== 'undefined' && typeof av === 'string') return av;
+  return (typeof FALLBACK_LIST !== 'undefined' && Array.isArray(FALLBACK_LIST) && FALLBACK_LIST[0]) ? FALLBACK_LIST[0] : DEFAULT_FALLBACK_AV;
 }
 
-function copyInvite() {
-  const u = location.origin + location.pathname + "?room=" + curRoom;
-  navigator.clipboard.writeText(u);
-  alert("已複製邀請連結！\n" + u);
+function safeName(nm) {
+  if (nm && nm !== 'undefined' && String(nm).trim()) return String(nm).trim();
+  return '神秘魔族';
 }
 
-function sendChat() {
-  const inp = document.getElementById("chat-in"), txt = inp.value.trim();
-  if (!txt || !roomRef) return;
-  roomRef.child("chat").push({ name: myName, text: txt, t: Date.now() });
-  roomRef.update({ lastActive: Date.now() });
-  inp.value = "";
-}
+let roomCode = '', roomRef = null, isHost = false, curState = '', curRound = 0, timerIv = null;
+let curGuess = new Array(), noteState = {}, localGuesses = new Array();
+
 function genSecret() {
-  const d = ["0","1","2","3","4","5","6","7","8","9"];
-  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
-  return d.slice(0, 4).join("");
+  let nums = new Array(0,1,2,3,4,5,6,7,8,9);
+  for (let i = nums.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    let t = nums[i]; nums[i] = nums[j]; nums[j] = t;
+  }
+  return nums.slice(0, 4).join('');
 }
 
 function calcAB(sec, g) {
   let a = 0, b = 0;
-  for (let i = 0; i < 4; i++) { if (g[i] === sec[i]) a++; else if (sec.includes(g[i])) b++; }
-  return a + "A" + b + "B";
+  for (let i = 0; i < 4; i++) {
+    if (g[i] === sec[i]) a++;
+    else if (sec.indexOf(g[i]) !== -1) b++;
+  }
+  return { a: a, b: b };
 }
 
-function startRound() {
-  if (!roomData) return;
-  const nxt = (roomData.round || 0) + 1;
-  if (roomData.maxRounds > 0 && nxt > roomData.maxRounds) {
-    roomRef.update({ state: "final", lastActive: Date.now() });
-    return;
-  }
-  const lim = roomData.timeLimit !== undefined ? roomData.timeLimit : 120;
-  roomRef.update({
-    state: "play", round: nxt, secret: genSecret(),
-    endTime: lim > 0 ? Date.now() + lim * 1000 : 0,
-    guesses: null, solved: null, lastActive: Date.now()
+roomsRef.on('value', function(snap) {
+  let box = document.getElementById('public-list');
+  if (!box) return;
+  let data = snap.val() || {}, html = '';
+  Object.keys(data).forEach(function(k) {
+    let r = data[k];
+    if (r.isPublic && r.state === 'wait' && r.players) {
+      let cnt = Object.keys(r.players).length;
+      if (cnt > 0 && cnt < 8) {
+        html += '<div class="pub-room-card"><div><b>房號 ' + k + '</b> (' + cnt + '/8人)<br><span style="font-size:0.8rem;color:#ffbe0b;">房主：' + esc(safeName(r.hostName)) + '</span></div><button class="btn-green" onclick="joinRoom(\'' + k + '\')">加入</button></div>';
+      }
+    }
+  });
+  box.innerHTML = html || '<div style="color:#aaa;text-align:center;padding:12px;">目前沒有公開房間，自己開一間吧！</div>';
+});
+function createRoom(isPub) {
+  let prof = getSafeProfile();
+  let code = Math.random().toString(36).substring(2, 6).toUpperCase();
+  let initData = { isPublic: isPub, host: myId, hostName: prof.name, state: 'wait', totalRounds: 5, roundTime: 120, round: 0, updatedAt: firebase.database.ServerValue.TIMESTAMP, players: {} };
+  initData.players[myId] = { name: prof.name, av: prof.av, score: 0, online: true };
+  roomsRef.child(code).set(initData).then(function() { enterRoom(code); });
+}
+
+function joinByInput() {
+  let code = document.getElementById('join-code').value.trim().toUpperCase();
+  if (code.length === 4) joinRoom(code);
+}
+
+function joinRoom(code) {
+  let prof = getSafeProfile();
+  roomsRef.child(code).once('value').then(function(snap) {
+    let r = snap.val();
+    if (!r) return alert('找不到此房間！');
+    if (r.state !== 'wait' && (!r.players || !r.players[myId])) return alert('遊戲已經開始囉！');
+    let existScore = (r.players && r.players[myId]) ? (r.players[myId].score || 0) : 0;
+    roomsRef.child(code + '/players/' + myId).set({ name: prof.name, av: prof.av, score: existScore, online: true }).then(function() { enterRoom(code); });
   });
 }
+
+function enterRoom(code) {
+  roomCode = code; roomRef = roomsRef.child(code);
+  let prof = getSafeProfile();
+  bindKeepAlive(roomRef, myId, { name: prof.name, av: prof.av });
+  document.getElementById('view-lobby').classList.add('hidden');
+  document.getElementById('btn-leave').classList.remove('hidden');
+  document.getElementById('score-bar').classList.remove('hidden');
+  document.getElementById('disp-code').textContent = code;
+  history.replaceState(null, '', '?room=' + code);
+  roomRef.on('value', onRoomUpdate);
+  roomRef.child('chat').limitToLast(40).on('child_added', function(s) {
+    let m = s.val(), box = document.getElementById('chat-msgs');
+    box.innerHTML += '<div class="chat-msg"><b>' + esc(safeName(m.name)) + '：</b>' + esc(m.text) + '</div>';
+    box.scrollTop = box.scrollHeight;
+  });
+}
+function onRoomUpdate(snap) {
+  let r = snap.val();
+  if (!r || !r.players || !r.players[myId]) return leaveRoom(true);
+  let pInfo = r.players[myId];
+  if (!pInfo.name || pInfo.name === 'undefined' || !pInfo.av || pInfo.av === 'undefined') {
+    let prof = getSafeProfile();
+    roomRef.child('players/' + myId).update({ name: prof.name, av: prof.av, online: true });
+  }
+  isHost = (r.host === myId);
+  document.getElementById('disp-type').textContent = r.isPublic ? '[公開房]' : '[私人房]';
+  let pKeys = Object.keys(r.players);
+  document.getElementById('p-count').textContent = pKeys.length;
+  let sbHtml = '', wpHtml = '';
+  pKeys.forEach(function(k) {
+    let p = r.players[k];
+    let pName = safeName(p.name);
+    let pAv = safeAv(p.av);
+    sbHtml += '<div class="score-chip"><img src="' + pAv + '" onerror="this.src=\'' + DEFAULT_FALLBACK_AV + '\'"><span>' + esc(pName) + '</span><b>' + (p.score || 0) + '分</b></div>';
+    wpHtml += '<div class="player-card"><img src="' + pAv + '" onerror="this.src=\'' + DEFAULT_FALLBACK_AV + '\'"><div>' + esc(pName) + (k === r.host ? ' 👑' : '') + '</div></div>';
+  });
+  document.getElementById('score-bar').innerHTML = sbHtml;
+  document.getElementById('wait-players').innerHTML = wpHtml;
+
+  new Array('view-wait','view-game','view-reveal','view-end').forEach(function(id) { document.getElementById(id).classList.add('hidden'); });
+
+  if (r.state === 'wait') {
+    curState = 'wait'; curRound = 0;
+    document.getElementById('view-wait').classList.remove('hidden');
+    document.getElementById('host-ctrl').classList.toggle('hidden', !isHost);
+    document.getElementById('guest-wait').classList.toggle('hidden', isHost);
+  } else if (r.state === 'play') {
+    document.getElementById('view-game').classList.remove('hidden');
+    document.getElementById('g-round').textContent = r.round;
+    document.getElementById('g-total').textContent = r.totalRounds;
+    if (curState !== 'play' || curRound !== r.round) {
+      curState = 'play'; curRound = r.round;
+      curGuess = new Array(); noteState = {}; localGuesses = new Array();
+      renderGuessSlots(); renderKeypad(); renderNotes(); renderHistory();
+      startTimer(r.endTime, r);
+    }
+    let prog = r.progress || {}, stHtml = '';
+    pKeys.forEach(function(k) {
+      let pr = prog[k] || { steps: 0, solved: false };
+      let pName = safeName(r.players[k].name);
+      stHtml += '<div class="st-chip ' + (pr.solved ? 'done' : '') + '">' + esc(pName) + '：' + (pr.solved ? '✅ ' + pr.steps + '步破譯' : '猜了 ' + pr.steps + ' 步') + '</div>';
+    });
+    document.getElementById('status-bar').innerHTML = stHtml;
+    let myPr = prog[myId];
+    document.getElementById('play-panel').classList.toggle('hidden', !!(myPr && myPr.solved));
+    document.getElementById('solved-panel').classList.toggle('hidden', !(myPr && myPr.solved));
+    if (isHost && pKeys.every(function(k) { return prog[k] && prog[k].solved; })) finishRound(r);
+  } else if (r.state === 'reveal') {
+    curState = 'reveal'; clearInterval(timerIv);
+    document.getElementById('view-reveal').classList.remove('hidden');
+    document.getElementById('rev-ans').textContent = r.secret;
+    document.getElementById('rev-host').classList.toggle('hidden', !isHost);
+    document.getElementById('rev-guest').classList.toggle('hidden', isHost);
+    renderReveal(r);
+  } else if (r.state === 'end') {
+    curState = 'end'; clearInterval(timerIv);
+    document.getElementById('view-end').classList.remove('hidden');
+    document.getElementById('btn-again').classList.toggle('hidden', !isHost);
+    let sorted = pKeys.map(function(k) { return { name: safeName(r.players[k].name), av: safeAv(r.players[k].av), score: r.players[k].score || 0 }; }).sort(function(a, b) { return b.score - a.score; });
+    document.getElementById('end-ranks').innerHTML = sorted.map(function(p, i) {
+      let medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : '#' + (i + 1)));
+      return '<div class="rank-item"><div style="display:flex;align-items:center;gap:10px;"><b style="font-size:1.3rem;color:#ffbe0b;">' + medal + '</b><img src="' + p.av + '" onerror="this.src=\'' + DEFAULT_FALLBACK_AV + '\'" style="width:40px;height:40px;border:2px solid #000;"><b>' + esc(p.name) + '</b></div><b style="color:#8ac926;font-size:1.2rem;">' + p.score + ' 分</b></div>';
+    }).join('');
+  }
+}
+
+function startGame() {
+  let tr = Number(document.getElementById('set-rounds').value);
+  let rt = Number(document.getElementById('set-time').value);
+  roomRef.update({ state: 'play', totalRounds: tr, roundTime: rt, round: 1, secret: genSecret(), endTime: Date.now() + rt * 1000, progress: null, updatedAt: firebase.database.ServerValue.TIMESTAMP });
+}
+
+function startTimer(endTime, r) {
+  clearInterval(timerIv);
+  timerIv = setInterval(function() {
+    let left = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+    document.getElementById('g-timer').textContent = left;
+    if (left <= 0) { clearInterval(timerIv); if (isHost) roomRef.once('value', function(s) { if (s.val() && s.val().state === 'play') finishRound(s.val()); }); }
+  }, 300);
+}
+function renderGuessSlots() {
+  let slots = document.getElementById('guess-slots').children;
+  for (let i = 0; i < 4; i++) {
+    slots[i].textContent = curGuess[i] !== undefined ? curGuess[i] : '';
+    slots[i].classList.toggle('filled', curGuess[i] !== undefined);
+  }
+}
+
+function renderKeypad() {
+  let html = '';
+  for (let n = 0; n <= 9; n++) {
+    let dis = curGuess.indexOf(String(n)) !== -1 || curGuess.length >= 4;
+    html += '<button class="key-btn" ' + (dis ? 'disabled' : '') + ' onclick="pressNum(\'' + n + '\')">' + n + '</button>';
+  }
+  html += '<button class="key-btn" style="background:#721c24;" onclick="pressDel()">⌫</button>';
+  html += '<button class="key-btn" style="background:#2b9348;" onclick="submitGuess()">✔</button>';
+  document.getElementById('keypad').innerHTML = html;
+}
+
+function renderNotes() {
+  let html = '';
+  for (let n = 0; n <= 9; n++) {
+    let st = noteState[n] || 0;
+    let cls = st === 1 ? 'mark-no' : (st === 2 ? 'mark-yes' : '');
+    html += '<button class="note-num ' + cls + '" onclick="toggleNote(' + n + ')">' + n + '</button>';
+  }
+  document.getElementById('note-bar').innerHTML = html;
+}
+
+function toggleNote(n) { noteState[n] = ((noteState[n] || 0) + 1) % 3; renderNotes(); }
+function pressNum(n) { if (curGuess.length < 4 && curGuess.indexOf(n) === -1) { curGuess.push(n); renderGuessSlots(); renderKeypad(); } }
+function pressDel() { curGuess.pop(); renderGuessSlots(); renderKeypad(); }
 
 function submitGuess() {
-  if (curInput.length !== 4 || !roomData || roomData.state !== "play") return;
-  const g = curInput.join(""), res = calcAB(roomData.secret, g);
-  const myLogs = rGuesses(roomData, myId);
-  if (myLogs.some(x => x.g === g)) { alert("你已經猜過這組數字囉！"); curInput = []; renderAll(roomData); return; }
-  const step = myLogs.length + 1;
-  roomRef.child("guesses/" + myId).push({ g: g, res: res, step: step, t: Date.now() });
-  roomRef.update({ lastActive: Date.now() });
-  curInput = [];
-  if (res === "4A0B") {
-    const rank = roomData.solved ? Object.keys(roomData.solved).length + 1 : 1;
-    roomRef.child("solved/" + myId).set({ rank: rank, steps: step, t: Date.now() });
-    const activeCnt = Object.values(roomData.players || {}).filter(p => p.online !== false).length || 1;
-    const solvedCnt = (roomData.solved ? Object.keys(roomData.solved).length : 0) + 1;
-    if (solvedCnt >= activeCnt) setTimeout(finishRound, 600);
-  }
+  if (curGuess.length !== 4) return;
+  let gStr = curGuess.join('');
+  curGuess = new Array(); renderGuessSlots(); renderKeypad();
+  roomRef.once('value').then(function(snap) {
+    let r = snap.val();
+    if (!r || r.state !== 'play') return;
+    let res = calcAB(r.secret, gStr);
+    let step = localGuesses.length + 1;
+    let solved = (res.a === 4);
+    localGuesses.push({ g: gStr, a: res.a, b: res.b });
+    renderHistory();
+    let upd = { steps: step, solved: solved, history: localGuesses };
+    if (solved) { upd.solvedAt = firebase.database.ServerValue.TIMESTAMP; document.getElementById('solved-msg').textContent = '你只用了 ' + step + ' 步就破譯密碼！等待其他玩家...'; }
+    roomRef.child('progress/' + myId).set(upd);
+  });
+}
+function renderHistory() {
+  let box = document.getElementById('guess-history');
+  box.innerHTML = localGuesses.slice().reverse().map(function(item, idx) {
+    let num = localGuesses.length - idx;
+    let badge = item.a === 4 ? '<b style="color:#8ac926;">4A0B 🎉</b>' : '<b style="color:#ffbe0b;">' + item.a + 'A' + item.b + 'B</b>';
+    return '<div class="gh-row"><span>#' + num + ' &nbsp; <b style="letter-spacing:3px;">' + item.g + '</b></span>' + badge + '</div>';
+  }).join('') || '<div style="color:#aaa;text-align:center;padding:20px;">請輸入 4 位不重複數字開始破譯</div>';
 }
 
-function rGuesses(r, uid) { return r && r.guesses && r.guesses[uid] ? Object.values(r.guesses[uid]) : []; }
-function finishRound() {
-  roomRef.once("value", s => {
-    const r = s.val(); if (!r || r.state !== "play") return;
-    const ptsTable = new Array(10, 7, 5, 4, 3, 2, 1, 1);
-    const updates = { state: "reveal", lastActive: Date.now() };
-    if (r.solved) {
-      Object.entries(r.solved).forEach(([uid, info]) => {
-        const base = ptsTable[info.rank - 1] || 1;
-        const bonus = info.steps <= 5 ? 2 : 0;
-        const curScore = (r.players[uid] && r.players[uid].score) || 0;
-        updates["players/" + uid + "/score"] = curScore + base + bonus;
+function finishRound(r) {
+  let prog = r.progress || {}, pKeys = Object.keys(r.players || {});
+  let solvers = pKeys.filter(function(k) { return prog[k] && prog[k].solved; }).sort(function(a, b) { return (prog[a].solvedAt || 0) - (prog[b].solvedAt || 0); });
+  let basePts = new Array(1000, 750, 600, 500, 400, 350, 300, 250);
+  let updates = { state: 'reveal', updatedAt: firebase.database.ServerValue.TIMESTAMP };
+  pKeys.forEach(function(k) {
+    let rankIdx = solvers.indexOf(k), pts = 0, bonus = 0;
+    if (rankIdx !== -1) {
+      let steps = prog[k].steps || 10;
+      bonus = Math.max(0, (10 - steps) * 30);
+      pts = (basePts[rankIdx] || 200) + bonus;
+    }
+    updates['players/' + k + '/score'] = (r.players[k].score || 0) + pts;
+    updates['roundResult/' + k] = { pts: pts, bonus: bonus, rank: rankIdx + 1, steps: prog[k] ? prog[k].steps : 0, history: prog[k] ? (prog[k].history || new Array()) : new Array() };
+  });
+  roomRef.update(updates);
+}
+
+function renderReveal(r) {
+  let res = r.roundResult || {}, pKeys = Object.keys(r.players || {});
+  pKeys.sort(function(a, b) { return ((res[b] && res[b].pts) || 0) - ((res[a] && res[a].pts) || 0); });
+  document.getElementById('rev-list').innerHTML = pKeys.map(function(k) {
+    let rr = res[k] || { pts: 0, bonus: 0, rank: 0, steps: 0, history: new Array() };
+    let pName = safeName(r.players[k].name);
+    let badge = rr.rank > 0 ? '第' + rr.rank + '名（' + rr.steps + '步）' : '未破譯';
+    let bonusTag = rr.bonus > 0 ? '<div class="rev-bonus">⚡ 少步數獎勵 +' + rr.bonus + ' 分</div>' : '';
+    let trace = (rr.history || new Array()).map(function(h) { return '<span class="step-unit">' + h.g + '(' + h.a + 'A' + h.b + 'B)</span>'; }).join(' → ') || '無猜測紀錄';
+    return '<div class="ans-card"><div class="rev-head"><div><b>' + esc(pName) + '</b> <span style="color:#ff7597;font-size:0.85rem;">' + badge + '</span></div><div class="rev-score">+' + rr.pts + ' 分</div></div>' + bonusTag + '<div class="rev-trace">軌跡：' + trace + '</div></div>';
+  }).join('');
+}
+
+function nextRound() {
+  roomRef.once('value').then(function(snap) {
+    let r = snap.val();
+    if (r.round >= r.totalRounds) {
+      roomRef.update({ state: 'end', updatedAt: firebase.database.ServerValue.TIMESTAMP });
+    } else {
+      roomRef.update({ state: 'play', round: r.round + 1, secret: genSecret(), endTime: Date.now() + r.roundTime * 1000, progress: null, roundResult: null, updatedAt: firebase.database.ServerValue.TIMESTAMP });
+    }
+  });
+}
+
+function resetToWait() {
+  roomRef.once('value').then(function(snap) {
+    let r = snap.val(), upd = { state: 'wait', round: 0, progress: null, roundResult: null, updatedAt: firebase.database.ServerValue.TIMESTAMP };
+    Object.keys(r.players || {}).forEach(function(k) { upd['players/' + k + '/score'] = 0; });
+    roomRef.update(upd);
+  });
+}
+
+function copyInvite() {
+  let url = location.origin + location.pathname + '?room=' + roomCode;
+  navigator.clipboard.writeText(url).then(function() { alert('已複製房間邀請連結！\n' + url); });
+}
+
+function sendChat() {
+  let inp = document.getElementById('chat-in'), txt = inp.value.trim();
+  if (!txt || !roomRef) return;
+  let prof = getSafeProfile();
+  inp.value = '';
+  roomRef.child('chat').push({ name: prof.name, text: txt });
+}
+
+function leaveRoom(kicked) {
+  clearInterval(timerIv);
+  if (roomRef) {
+    roomRef.off();
+    if (!kicked) {
+      roomRef.child('players/' + myId).remove();
+      roomRef.once('value').then(function(s) {
+        let r = s.val();
+        if (r && (!r.players || Object.keys(r.players).length === 0)) roomRef.remove();
+        else if (r && r.host === myId) roomRef.child('host').set(Object.keys(r.players)[0]);
       });
     }
-    roomRef.update(updates);
-  });
-}
-
-function pressKey(n) { if (curInput.length < 4 && !curInput.includes(n)) { curInput.push(n); renderAll(roomData); } }
-function delKey() { curInput.pop(); renderAll(roomData); }
-function toggleNote(n) { noteState[n] = ((noteState[n] || 0) + 1) % 3; renderAll(roomData); }
-
-function renderAll(r) {
-  const isHost = r.host === myId;
-  document.getElementById("r-type-tag").innerText = r.isPublic ? "[公開房]" : "[私人房]";
-  const sb = document.getElementById("live-scores"); sb.innerHTML = "";
-  Object.entries(r.players || {}).sort((a, b) => (b[1].score || 0) - (a[1].score || 0)).forEach(([id, p]) => {
-    sb.innerHTML += `<div class="score-pill"><img src="${p.av}"><span>${p.name}</span><b>${p.score || 0}分</b></div>`;
-  });
-  const cb = document.getElementById("chat-msgs"); cb.innerHTML = "";
-  if (r.chat) Object.values(r.chat).slice(-35).forEach(m => { cb.innerHTML += `<div class="chat-msg"><b>${m.name}：</b>${m.text}</div>`; });
-  cb.scrollTop = cb.scrollHeight;
-
-  if (lastKey !== r.state + "_" + r.round) { lastKey = r.state + "_" + r.round; curInput = []; if (r.state === "play") noteState = {}; }
-  if (tmr) { clearInterval(tmr); tmr = null; }
-  ["area-wait", "area-play", "area-reveal", "area-final"].forEach(id => document.getElementById(id).classList.add("hidden"));
-
-  if (r.state === "lobby") {
-    const el = document.getElementById("area-wait"); el.classList.remove("hidden");
-    const plist = Object.entries(r.players || {}).map(([id, p]) => `<span class="score-pill"><img src="${p.av}">${p.name}${id === r.host ? " 👑" : ""}</span>`).join("");
-    el.innerHTML = `<div class="card"><h3>👥 房間玩家 (${Object.keys(r.players || {}).length}/8)</h3><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px;">${plist}</div>
-      ${isHost ? `<div style="display:flex;gap:8px;margin-bottom:10px;">
-        <select onchange="roomRef.update({maxRounds:Number(this.value)})"><option value="3" ${r.maxRounds==3?"selected":""}>3 回合</option><option value="5" ${r.maxRounds==5?"selected":""}>5 回合</option><option value="8" ${r.maxRounds==8?"selected":""}>8 回合</option><option value="10" ${r.maxRounds==10?"selected":""}>10 回合</option><option value="0" ${r.maxRounds==0?"selected":""}>♾️ 無限回合</option></select>
-        <select onchange="roomRef.update({timeLimit:Number(this.value)})"><option value="60" ${r.timeLimit==60?"selected":""}>60 秒</option><option value="90" ${r.timeLimit==90?"selected":""}>90 秒</option><option value="120" ${r.timeLimit==120?"selected":""}>120 秒</option><option value="180" ${r.timeLimit==180?"selected":""}>180 秒</option><option value="300" ${r.timeLimit==300?"selected":""}>300 秒</option><option value="0" ${r.timeLimit==0?"selected":""}>♾️ 無限時間</option></select>
-      </div>
-      <div style="display:flex;gap:8px;"><button class="btn-sec" onclick="roomRef.update({isPublic:!r.isPublic})">${r.isPublic ? "🔒 改為私人房" : "🌐 改為公開房"}</button><button class="btn-green" onclick="startRound()">▶ 開始遊戲</button></div>` : `<div style="text-align:center;color:#ffbe0b;">等待房主設定並開始遊戲...</div>`}</div>`;
-  } else if (r.state === "play") {
-    const el = document.getElementById("area-play"); el.classList.remove("hidden");
-    const myLogs = rGuesses(r, myId), iSolved = r.solved && r.solved[myId];
-    const stBar = Object.entries(r.players || {}).map(([uid, p]) => {
-      const cnt = rGuesses(r, uid).length, ok = r.solved && r.solved[uid];
-      return `<div class="st-chip ${ok ? "done" : ""}">${p.name}：${ok ? "✅第" + ok.rank + "名(" + ok.steps + "步)" : cnt + "步"}</div>`;
-    }).join("");
-    let slots = ""; for (let i = 0; i < 4; i++) slots += `<div class="g-slot ${curInput[i] !== undefined ? "filled" : ""}">${curInput[i] !== undefined ? curInput[i] : ""}</div>`;
-    let pad = "";
-    for (let n = 0; n <= 9; n++) { const s = String(n); pad += `<button class="key-btn" ${curInput.includes(s) || iSolved ? "disabled" : ""} onclick="pressKey('${s}')">${s}</button>`; }
-    pad += `<button class="key-btn" style="background:#7a1c3b;" ${iSolved ? "disabled" : ""} onclick="delKey()">⌫</button>`;
-    pad += `<button class="key-btn" style="background:#2b7a0b;" ${curInput.length !== 4 || iSolved ? "disabled" : ""} onclick="submitGuess()">送出</button>`;
-    let notes = "";
-    for (let n = 0; n <= 9; n++) { const s = String(n), st = noteState[s] || 0; notes += `<button class="note-num ${st === 1 ? "mark-no" : st === 2 ? "mark-yes" : ""}" onclick="toggleNote('${s}')">${s}</button>`; }
-    const logsHtml = myLogs.slice().reverse().map(x => `<div class="gh-row"><span>第 ${x.step} 步：<b>${x.g}</b></span><b style="color:${x.res === "4A0B" ? "#8ac926" : "#ffbe0b"}">${x.res}</b></div>`).join("") || `<div style="text-align:center;color:#9988b8;">尚未輸入猜測</div>`;
-    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>第 ${r.round}${r.maxRounds > 0 ? "/" + r.maxRounds : ""} 回合</b><span id="tm-txt" style="color:#ffbe0b;font-weight:bold;"></span></div>
-      <div class="status-bar">${stBar}</div>
-      ${iSolved ? `<div class="card" style="text-align:center;border-color:#8ac926;"><h3 style="color:#8ac926;">🎉 你已成功破譯密碼（第 ${iSolved.rank} 名，共 ${iSolved.steps} 步）！</h3><p>等待其他玩家或時間結束...</p></div>` : `<div class="guess-slots">${slots}</div><div class="keypad">${pad}</div>`}
-      <div style="text-align:center;font-size:0.8rem;color:#d8c8f0;">📝 推理筆記（點擊標記排除/鎖定）：</div><div class="note-row">${notes}</div>
-      <div class="guess-history">${logsHtml}</div>
-      ${isHost ? `<div style="display:flex;gap:8px;"><button class="btn-sec" onclick="finishRound()">⏹ 結束本回合</button>${r.maxRounds === 0 ? `<button class="btn-primary" onclick="roomRef.update({state:'final'})">🏆 結束並結算總排名</button>` : ""}</div>` : ""}`;
-    if (r.endTime > 0) {
-      const upd = () => { const left = Math.max(0, Math.ceil((r.endTime - Date.now()) / 1000)); const tEl = document.getElementById("tm-txt"); if (tEl) tEl.innerText = "⏳ " + left + "s"; if (left <= 0 && isHost) finishRound(); };
-      upd(); tmr = setInterval(upd, 500);
-    } else { document.getElementById("tm-txt").innerText = "♾️ 無限時"; }
-  } else if (r.state === "reveal") {
-    const el = document.getElementById("area-reveal"); el.classList.remove("hidden");
-    const ptsTable = new Array(10, 7, 5, 4, 3, 2, 1, 1);
-    const list = Object.entries(r.players || {}).map(([uid, p]) => {
-      const info = r.solved && r.solved[uid];
-      const base = info ? (ptsTable[info.rank - 1] || 1) : 0;
-      const bonus = info && info.steps <= 5 ? 2 : 0;
-      const logs = rGuesses(r, uid).map(x => `<span class="step-unit">${x.g}(${x.res})</span>`).join(" → ") || "無猜測紀錄";
-      return `<div class="card" style="padding:10px 12px;margin-bottom:8px;">
-        <div class="rev-head"><b style="line-height:1.4;">${info ? `第 ${info.rank} 名 ${p.name}（共 ${info.steps} 步）` : `❌ ${p.name}（未破譯）`}</b><span class="rev-score">+${base + bonus} 分</span></div>
-        ${bonus ? `<div><span class="rev-bonus">⚡ 神準獎勵 +2 分</span></div>` : ""}
-        <div class="rev-trace">🔎 軌跡：${logs}</div>
-      </div>`;
-    }).join("");
-    el.innerHTML = `<h2 style="text-align:center;">🎉 本回合密碼揭曉</h2><div class="card" style="background:#fff;color:#1a1025;text-align:center;"><h1 style="margin:0;letter-spacing:4px;">🔑 正解：<span style="color:#d90429;">${r.secret}</span></h1></div>${list}
-      ${isHost ? `<div style="display:flex;gap:8px;"><button class="btn-green" onclick="startRound()">▶ 下一回合</button>${r.maxRounds === 0 ? `<button class="btn-primary" onclick="roomRef.update({state:'final'})">🏆 結束並結算總排名</button>` : ""}</div>` : `<div style="text-align:center;color:#ffbe0b;">等待房主進入下一回合...</div>`}`;
-  } else if (r.state === "final") {
-    const el = document.getElementById("area-final"); el.classList.remove("hidden");
-    const sorted = Object.entries(r.players || {}).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
-    const ranks = sorted.map(([uid, p], idx) => `<div class="rank-item"><div><b>#${idx + 1}</b> <img src="${p.av}" style="width:28px;height:28px;vertical-align:middle;border:2px solid #000;"> <b>${p.name}</b></div><b style="color:#ffbe0b;font-size:1.2rem;">${p.score || 0} 分</b></div>`).join("");
-    el.innerHTML = `<h2 style="text-align:center;">🏆 最終破譯總排行榜</h2>${ranks}
-      ${isHost ? `<button class="btn-green" style="width:100%;margin-top:10px;" onclick="roomRef.update({state:'lobby',round:0})">🔄 再玩一局</button>` : `<div style="text-align:center;color:#ffbe0b;">等待房主重新開局...</div>`}`;
   }
+  location.href = 'ab.html';
 }
+
+window.addEventListener('DOMContentLoaded', function() {
+  let p = new URLSearchParams(location.search).get('room');
+  if (p) setTimeout(function() { joinRoom(p.toUpperCase()); }, 400);
+});
 </script>
 </body>
 </html>
