@@ -57,8 +57,7 @@
       <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="margin-bottom:0; text-transform:uppercase;">
       <button class="btn btn-sec" style="width:120px; margin-bottom:0;" onclick="joinByCode()">加入</button>
     </div>
-  </div>
-  <div class="game-area hidden" id="v-game">
+  </div><div class="game-area hidden" id="v-game">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
       <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
       <div style="display:flex; gap:6px;">
@@ -139,10 +138,9 @@
     <p>1. 系統每回合隨機產生一組 <b>4 位不重複數字（0~9）</b>。<br>2. 每次猜測後提示 <b>nAmB</b>：<b>A</b> 代表數字與位置全對，<b>B</b> 代表數字對但位置錯。<br>3. <b>計分</b>：第 1 名破譯 <b>+10分</b>、第 2 名 <b>+7分</b>、第 3 名 <b>+5分</b>、其餘破譯 <b>+3分</b>；本回合<b>最少步數破譯者額外 +2分</b>！</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">開始破譯！</button>
   </div>
-</div>
-<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+</div><script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-let roomCode = "", roomRef = null, roomData = null, tmr = null, curDigits = [], noteState = {}, lastRnd = -1;
+let roomCode = "", roomRef = null, roomData = null, tmr = null, curDigits = [], noteState = {}, lastRnd = -1, rewardedRnd = -1;
 function checkReady() {
   saveProfile();
   if (!myName) { alert("請先輸入你的大名！"); return false; }
@@ -168,10 +166,24 @@ function joinByCode() {
   if (c.length !== 4) return alert("請輸入4碼房號！"); if (!checkReady()) return;
   getDb().ref("ab_rooms/" + c).once("value", s => { if (!s.exists()) return alert("找不到此房間！"); joinRoom(c); });
 }
+function syncPresence() {
+  if (!roomRef || !myId) return;
+  const pRef = roomRef.child("players/" + myId);
+  pRef.update({ name: myName, av: myAv, online: true });
+  pRef.child("online").onDisconnect().set(false);
+  roomRef.child("lastActive").set(Date.now());
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && roomRef) syncPresence();
+});
 function joinRoom(code) {
   roomCode = code; roomRef = getDb().ref("ab_rooms/" + code);
   const pRef = roomRef.child("players/" + myId);
-  pRef.set({ name: myName, av: myAv, score: 0 }); pRef.onDisconnect().remove();
+  pRef.once("value", s => {
+    const oldScore = s.exists() ? (s.val().score || 0) : 0;
+    pRef.set({ name: myName, av: myAv, score: oldScore, online: true });
+    pRef.child("online").onDisconnect().set(false);
+  });
   roomRef.child("lastActive").set(Date.now());
   document.getElementById("v-lobby").classList.add("hidden");
   ["v-game", "v-chat", "live-scores", "btn-leave"].forEach(id => document.getElementById(id).classList.remove("hidden"));
@@ -180,7 +192,12 @@ function joinRoom(code) {
     roomData = snap.val();
     if (!roomData) { alert("房間已解散！"); location.reload(); return; }
     if (!roomData.players || Object.keys(roomData.players).length === 0) { roomRef.remove(); return; }
-    if (!roomData.players[roomData.host]) roomRef.child("host").set(Object.keys(roomData.players)[0]);
+    const pIds = Object.keys(roomData.players);
+    const onlineIds = pIds.filter(id => roomData.players[id].online !== false);
+    const hostObj = roomData.players[roomData.host];
+    if (!hostObj || (hostObj.online === false && onlineIds.length > 0)) {
+      roomRef.child("host").set(onlineIds[0] || pIds[0]);
+    }
     renderGame();
   });
 }
@@ -287,11 +304,12 @@ function finishRound() {
 }
 function renderGame() {
   const isHost = roomData.host === myId, players = roomData.players || {}, pIds = Object.keys(players);
+  const activeIds = pIds.filter(id => players[id].online !== false);
   const maxR = roomData.maxR !== undefined ? roomData.maxR : 5;
   const tLim = roomData.timeLimit !== undefined ? roomData.timeLimit : 120;
   document.getElementById("ui-pub").innerText = roomData.isPublic ? "[公開房]" : "[私人房]";
-  document.getElementById("live-scores").innerHTML = pIds.map(id => `<div class="score-chip">${avHtml(players[id].av)}<span>${players[id].name}${id === roomData.host ? "👑" : ""}</span><b style="color:#ffbe0b;">${players[id].score || 0}</b></div>`).join("");
-  document.getElementById("ui-plist").innerHTML = pIds.map(id => `<div class="player-card">${avHtml(players[id].av)}<b>${players[id].name}${id === roomData.host ? " 👑" : ""}</b></div>`).join("");
+  document.getElementById("live-scores").innerHTML = pIds.map(id => `<div class="score-chip" style="${players[id].online === false ? 'opacity:0.55;' : ''}"><img src="${(players[id].av && players[id].av.startsWith('data:')) ? players[id].av : AVATARS[0]}" class="av-img"><span>${players[id].name}${id === roomData.host ? "👑" : ""}${players[id].online === false ? "💤" : ""}</span><b style="color:#ffbe0b;">${players[id].score || 0}</b></div>`).join("");
+  document.getElementById("ui-plist").innerHTML = pIds.map(id => `<div class="player-card" style="${players[id].online === false ? 'opacity:0.55;' : ''}"><img src="${(players[id].av && players[id].av.startsWith('data:')) ? players[id].av : AVATARS[0]}" class="av-img"><b>${players[id].name}${id === roomData.host ? " 👑" : ""}${players[id].online === false ? " 💤" : ""}</b></div>`).join("");
   const cBox = document.getElementById("ui-chat");
   cBox.innerHTML = Object.values(roomData.chat || {}).slice(-30).map(m => `<div class="chat-msg"><b style="color:#ff7597;">${m.name}：</b>${m.txt}</div>`).join("");
   cBox.scrollTop = cBox.scrollHeight;
@@ -299,7 +317,7 @@ function renderGame() {
   document.getElementById("btn-force-end").classList.toggle("hidden", !(isHost && roomData.state === "play"));
   clearInterval(tmr);
   if (roomData.state === "wait") {
-    lastRnd = -1;
+    lastRnd = -1; rewardedRnd = -1;
     document.getElementById("host-cfg").classList.toggle("hidden", !isHost);
     document.getElementById("guest-cfg").classList.toggle("hidden", isHost);
     document.getElementById("sel-maxr").value = String(maxR);
@@ -313,17 +331,18 @@ function renderGame() {
     const guesses = roomData.guesses || {}, solved = roomData.solved || {};
     document.getElementById("ui-rivals").innerHTML = pIds.map(id => {
       const gArr = Object.values(guesses[id] || {});
-      if (solved[id]) return `<div class="rival-tag done">🎉 ${players[id].name}：${solved[id].steps}步破譯！</div>`;
+      const zzz = players[id].online === false ? "💤" : "";
+      if (solved[id]) return `<div class="rival-tag done">🎉 ${players[id].name}${zzz}：${solved[id].steps}步破譯！</div>`;
       const best = gArr.length ? gArr[gArr.length - 1].res : "尚未猜測";
-      return `<div class="rival-tag">🔍 ${players[id].name}：${gArr.length}步（最新 ${best}）</div>`;
+      return `<div class="rival-tag">🔍 ${players[id].name}${zzz}：${gArr.length}步（最新 ${best}）</div>`;
     }).join("");
     const myArr = Object.values(guesses[myId] || {});
     document.getElementById("ui-logs").innerHTML = myArr.length ? myArr.slice().reverse().map(g => `<div class="log-item"><span>第 ${g.step} 步：<b>${g.guess}</b></span><b style="color:${g.a===4?'#8ac926':'#ffbe0b'};">${g.res}</b></div>`).join("") : `<p style="text-align:center;color:#888;font-size:0.85rem;">尚未送出任何猜測，快輸入 4 位不重複數字！</p>`;
     const isSolved = !!solved[myId];
     document.getElementById("play-input-box").classList.toggle("hidden", isSolved);
     document.getElementById("play-solved-box").classList.toggle("hidden", !isSolved);
-    const doneCnt = pIds.filter(id => !!solved[id]).length;
-    if (isHost && doneCnt >= pIds.length && pIds.length > 0) finishRound();
+    const doneCnt = activeIds.filter(id => !!solved[id]).length;
+    if (isHost && doneCnt >= activeIds.length && activeIds.length > 0) finishRound();
     if (tLim > 0 && roomData.phaseEnd > 0) {
       tmr = setInterval(() => {
         const left = Math.max(0, Math.ceil((roomData.phaseEnd - Date.now()) / 1000)); document.getElementById("ui-t1").innerText = left + "s";
@@ -345,15 +364,19 @@ function renderGame() {
     document.getElementById("btn-end-now").classList.toggle("hidden", !(isHost && maxR === 0));
     document.getElementById("txt-next-host").classList.toggle("hidden", isHost);
   } else if (roomData.state === "end") {
+    if (rewardedRnd !== roomData.round) { rewardedRnd = roomData.round; addPetReward(3, 15); }
     const sorted = pIds.map(id => ({ id, ...players[id] })).sort((a, b) => (b.score || 0) - (a.score || 0)), medals = ["🥇", "🥈", "🥉"];
-    document.getElementById("ui-ranks").innerHTML = sorted.map((p, i) => `<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>${medals[i] || (i + 1) + "."}</b>${avHtml(p.av)}<b>${p.name}</b></div><b style="color:#ffbe0b;font-size:1.15rem;">${p.score || 0} 分</b></div>`).join("");
+    document.getElementById("ui-ranks").innerHTML = sorted.map((p, i) => `<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>${medals[i] || (i + 1) + "."}</b><img src="${(p.av && p.av.startsWith('data:')) ? p.av : AVATARS[0]}" class="av-img"><b>${p.name}</b></div><b style="color:#ffbe0b;font-size:1.15rem;">${p.score || 0} 分</b></div>`).join("");
     document.getElementById("btn-restart").classList.toggle("hidden", !isHost);
     document.getElementById("txt-end-host").classList.toggle("hidden", isHost);
   }
 }
 initProfileUI();
 const urlRoom = new URLSearchParams(location.search).get("room");
-if (urlRoom && myName) { document.getElementById("in-code").value = urlRoom.toUpperCase(); joinByCode(); }
+if (urlRoom) {
+  document.getElementById("in-code").value = urlRoom.toUpperCase();
+  if (myName) joinByCode();
+}
 </script>
 </body>
 </html>
