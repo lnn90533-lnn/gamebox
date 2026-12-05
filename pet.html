@@ -219,7 +219,7 @@
                 <span id="pet-stage-badge" class="stage-pill">🥚 蛋殼期</span>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
   <button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="renamePet()">✏️ 改名</button>
-  <button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="resetPetProgress()">🔄 重置進度</button>
+<button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="localStorage.removeItem('party_pet_state_v1');localStorage.removeItem('party_pet');location.reload();">🔄 重置進度</button>
 </div>
 
             <div id="pet-screen" class="pet-screen" onclick="patPet()">
