@@ -28,7 +28,7 @@
     }
     .pet-screen {
       position: relative;
-      height: 240px;
+      height: 260px;
       border: 4px solid #ffbe0b;
       outline: 3px solid #000;
       background: repeating-linear-gradient(
@@ -45,7 +45,8 @@
       overflow: hidden;
       user-select: none;
       cursor: pointer;
-    }.pet-screen.night-mode {
+    }
+    .pet-screen.night-mode {
       background: radial-gradient(circle at top, #2a1d4a 0%, #120b21 100%);
     }
     .pet-hud-top {
@@ -68,21 +69,44 @@
       padding: 3px 10px;
       color: #ffbe0b;
       white-space: nowrap;
-    }
-    .pet-avatar-stage {
-      font-size: 80px;
-      line-height: 1.1;
-      filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.65));
+    }.pet-sprite-stage {
+      width: 148px;
+      height: 148px;
+      border: 3px solid #ffbe0b;
+      outline: 3px solid #000;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.7);
+      background-image: url('pet_evo_sheet.jpg');
+      background-size: 200% 200%;
+      background-repeat: no-repeat;
+      image-rendering: pixelated;
       transition: transform 0.2s ease;
       z-index: 2;
     }
-    .pet-avatar-stage.bounce {
+    .pet-sprite-stage.stage-0 { background-position: 0% 0%; }
+    .pet-sprite-stage.stage-1 { background-position: 100% 0%; }
+    .pet-sprite-stage.stage-2 { background-position: 0% 100%; }
+    .pet-sprite-stage.stage-3 { background-position: 100% 100%; }
+    .pet-sprite-stage.bounce {
       animation: petBounce 1.4s infinite ease-in-out;
     }
     @keyframes petBounce {
       0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-10px) scale(1.05); }
+      50% { transform: translateY(-8px) scale(1.03); }
     }
+    .pet-dex-mini {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 6px auto;
+      border: 2px solid #ffbe0b;
+      background-image: url('pet_evo_sheet.jpg');
+      background-size: 200% 200%;
+      background-repeat: no-repeat;
+      image-rendering: pixelated;
+    }
+    .pet-dex-mini.stage-0 { background-position: 0% 0%; }
+    .pet-dex-mini.stage-1 { background-position: 100% 0%; }
+    .pet-dex-mini.stage-2 { background-position: 0% 100%; }
+    .pet-dex-mini.stage-3 { background-position: 100% 100%; }
     .pet-float-msg {
       position: absolute;
       bottom: 10px;
@@ -153,6 +177,17 @@
       background: #331c4a;
       border-color: #ffbe0b;
     }
+    .dex-stages-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .dex-stages-row .pet-dex-mini {
+      width: 34px;
+      height: 34px;
+      margin: 0;
+    }
     .stage-pill {
       display: inline-block;
       padding: 2px 8px;
@@ -191,7 +226,7 @@
                 <span id="pet-wallet-hud" class="pet-badge-pill">🍖 飼料: 0 | 💰 金幣: 0</span>
                 <span id="pet-carry-hud" class="pet-badge-pill">✨ 隨行中</span>
               </div>
-              <div id="pet-avatar" class="pet-avatar-stage bounce">🥚</div>
+              <div id="pet-avatar" class="pet-sprite-stage stage-0 bounce" role="img" aria-label="使魔外觀"></div>
               <div id="poop-layer" class="poop-layer" title="點擊清理便便"></div>
               <div id="pet-msg" class="pet-float-msg">戳戳蛋殼，聽聽魔界心跳聲吧！</div>
             </div>
@@ -204,8 +239,9 @@
               <div class="stat-row">
                 <div class="stat-label"><span>💖 心情值</span><span id="val-mood">80 / 100</span></div>
                 <div class="stat-bar-bg"><div id="bar-mood" class="stat-bar-fill bar-mood" style="width:80%;"></div></div>
-              </div><div class="stat-row">
-                <div class="stat-label"><span>⭐ 成長值</span><span id="val-exp">0 / 25</span></div>
+              </div>
+              <div class="stat-row">
+                <div class="stat-label"><span>⭐ 成長值</span><span id="val-exp">0 / 60</span></div>
                 <div class="stat-bar-bg"><div id="bar-exp" class="stat-bar-fill bar-exp" style="width:0%;"></div></div>
               </div>
             </div>
@@ -217,13 +253,11 @@
               <button type="button" class="btn btn-sec" style="margin-bottom:0;" onclick="buyFeast()">🍽️ 魔界大餐 (30金幣)</button>
             </div>
           </div>
-        </div>
-
-        <div>
+        </div><div>
           <div class="pet-card">
             <h3 style="margin:0 0 8px 0;color:#ffbe0b;">🧬 魔界使魔蛋圖鑑與進化</h3>
             <p style="font-size:12px;color:#e0d4f5;margin:0 0 12px 0;line-height:1.5;">
-              成長值達標自動進化：蛋殼（🥚）➔ 幼年期（🐣）➔ 成長期（👾）➔ 究極魔王完全體（👑）。
+              成長值達標自動進化：蛋（60）➔ 幼年期（160）➔ 成長期（320）➔ 究極魔王完全體。
             </p>
             <div id="egg-dex-list" class="egg-grid"></div>
           </div>
@@ -242,8 +276,8 @@
         <ul style="padding-left:18px;margin:0;font-size:13px;line-height:1.75;color:#e0d4f5;">
           <li>玩「限時瞎掰王」或「1A2B」可獲得飼料與金幣。</li>
           <li>每次開啟頁面會依離開時間自動計算狀態與便便。</li>
+          <li>摸摸冷卻 10 秒、每日最多 15 次摸摸會加成長值，之後只加心情。</li>
           <li>點擊畫面上的「💩」也可以直接清理便便拿金幣！</li>
-          <li>選擇「設為隨行」後，各遊戲房間都會顯示你的小使魔徽章。</li>
         </ul>
       </div>
     </div>
@@ -252,22 +286,27 @@
   <script>
     document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');
   </script>
-  <script>const PET_STORAGE_KEY = 'party_pet_state_v1';
+  <script>
+    const PET_STORAGE_KEY = 'party_pet_state_v1';
     const WALLET_STORAGE_KEY = 'party_pet_wallet_v1';
-    const STAGE_NAMES = ['蛋殼期', '幼年期', '成長期', '究極完全體'];
-    const STAGE_EXP_GOALS = [25, 60, 120, 999];
+    const STAGE_NAMES = ['蛋', '幼年期', '成長期', '究極魔王完全體'];
+    const STAGE_EXP_GOALS = [60, 160, 320, 999];
+    const PAT_COOLDOWN_MS = 10000;
+    const DAILY_PAT_EXP_CAP = 15;
     const EGG_CATALOG = [
-      { id: 'spotted', name: '魔界小斑點', defaultPetName: '魔界小斑點', cost: 0, stages: ['🥚', '🐣', '👾', '👑'] },
-      { id: 'flame', name: '炎獄火精靈', defaultPetName: '小炎', cost: 50, stages: ['🥚', '🔥', '😈', '🔱'] },
-      { id: 'star', name: '星夢獨角獸', defaultPetName: '星夢', cost: 100, stages: ['🥚', '✨', '🦄', '🌟'] },
-      { id: 'slime', name: '布丁史萊姆', defaultPetName: '布丁', cost: 100, stages: ['🥚', '🍮', '🐸', '👑'] }
+      { id: 'spotted', name: '魔界小斑點', defaultPetName: '魔界小斑點', cost: 0, badgeIcons: ['🥚', '🐣', '👾', '👑'] },
+      { id: 'flame', name: '炎獄火精靈', defaultPetName: '小炎', cost: 50, badgeIcons: ['🥚', '🔥', '😈', '🔱'] },
+      { id: 'star', name: '星夢獨角獸', defaultPetName: '星夢', cost: 100, badgeIcons: ['🥚', '✨', '🦄', '🌟'] },
+      { id: 'slime', name: '布丁史萊姆', defaultPetName: '布丁', cost: 100, badgeIcons: ['🥚', '🍮', '🐸', '👑'] }
     ];
 
     let walletState = { food: 5, coins: 40, lastDaily: '' };
     let petState = null;
     let lastPatAt = 0;
 
-    function loadWallet() {
+    function getTodayKey() {
+      return new Date().toISOString().slice(0, 10);
+    }function loadWallet() {
       try {
         const raw = localStorage.getItem(WALLET_STORAGE_KEY);
         if (!raw) return { food: 5, coins: 40, lastDaily: '' };
@@ -295,6 +334,8 @@
         hunger: 80,
         mood: 80,
         poop: 0,
+        patDate: getTodayKey(),
+        patExpCount: 0,
         lastTick: Date.now(),
         logs: new Array('使魔蛋誕生在魔界大廳！')
       };
@@ -302,11 +343,14 @@
 
     function loadPetState() {
       const baseEgg = EGG_CATALOG[0];
+      const today = getTodayKey();
       try {
         const raw = localStorage.getItem(PET_STORAGE_KEY);
         if (!raw) return createDefaultPet(baseEgg);
         const parsed = JSON.parse(raw);
         const eggObj = EGG_CATALOG.find(function(x) { return x.id === parsed.eggId; }) || baseEgg;
+        const patDate = typeof parsed.patDate === 'string' ? parsed.patDate : today;
+        const patExpCount = patDate === today && typeof parsed.patExpCount === 'number' ? parsed.patExpCount : 0;
         return {
           eggId: eggObj.id,
           name: parsed.name || eggObj.defaultPetName,
@@ -315,21 +359,23 @@
           hunger: typeof parsed.hunger === 'number' ? parsed.hunger : 80,
           mood: typeof parsed.mood === 'number' ? parsed.mood : 80,
           poop: typeof parsed.poop === 'number' ? parsed.poop : 0,
+          patDate: patDate,
+          patExpCount: patExpCount,
           lastTick: typeof parsed.lastTick === 'number' ? parsed.lastTick : Date.now(),
           logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 12) : new Array('歡迎回到魔界使魔小屋！')
         };
       } catch (e) {
         return createDefaultPet(baseEgg);
       }
-    }function addPetLog(text) {
+    }
+
+    function addPetLog(text) {
       const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
       petState.logs.unshift('[' + nowStr + '] ' + text);
       if (petState.logs.length > 12) {
         petState.logs = petState.logs.slice(0, 12);
       }
-    }
-
-    function applyTimeElapsed() {
+    }function applyTimeElapsed() {
       const now = Date.now();
       const elapsedMs = Math.max(0, now - petState.lastTick);
       const hours = elapsedMs / 3600000;
@@ -363,7 +409,7 @@
 
     function syncPartyPetBadge() {
       const eggObj = EGG_CATALOG.find(function(x) { return x.id === petState.eggId; }) || EGG_CATALOG[0];
-      const icon = eggObj.stages[petState.stage] || eggObj.stages[0];
+      const icon = eggObj.badgeIcons[petState.stage] || eggObj.badgeIcons[0];
       const badgeText = icon + ' ' + petState.name;
       localStorage.setItem('party_pet', badgeText);
       return badgeText;
@@ -376,34 +422,48 @@
       localStorage.setItem(PET_STORAGE_KEY, JSON.stringify(petState));
       saveWallet();
       renderPetUI(badgeText);
-    }function feedPet() {
+    }
+
+    function feedPet() {
       if (walletState.food <= 0) {
         setFloatMsg('🍖 飼料用完啦！快去玩遊戲或每日打卡領飼料～');
         return;
       }
       walletState.food -= 1;
-      petState.hunger = Math.min(100, petState.hunger + 25);
-      petState.mood = Math.min(100, petState.mood + 6);
-      petState.exp += 10;
+      petState.hunger = Math.min(100, petState.hunger + 22);
+      petState.mood = Math.min(100, petState.mood + 5);
+      petState.exp += 8;
       if (Math.random() < 0.35 && petState.poop < 4) {
         petState.poop += 1;
       }
-      addPetLog('餵食了 1 份飼料，成長值 +10');
+      addPetLog('餵食了 1 份飼料，飽足 +22、成長值 +8');
       setFloatMsg('嚼嚼嚼～好香的魔界飼料！');
       saveAll();
     }
 
     function patPet() {
       const now = Date.now();
-      if (now - lastPatAt < 1500) {
-        setFloatMsg('別戳太快，使魔會頭暈暈喔～');
+      const remainSec = Math.ceil((PAT_COOLDOWN_MS - (now - lastPatAt)) / 1000);
+      if (now - lastPatAt < PAT_COOLDOWN_MS) {
+        setFloatMsg('使魔正在回味剛剛的摸摸，再等 ' + remainSec + ' 秒吧～');
         return;
       }
       lastPatAt = now;
-      petState.mood = Math.min(100, petState.mood + 8);
-      petState.exp += 4;
-      addPetLog('摸摸互動，心情 +8、成長值 +4');
-      setFloatMsg('咕嚕咕嚕～好舒服的摸摸！');
+      const today = getTodayKey();
+      if (petState.patDate !== today) {
+        petState.patDate = today;
+        petState.patExpCount = 0;
+      }
+      petState.mood = Math.min(100, petState.mood + 5);
+      if (petState.patExpCount < DAILY_PAT_EXP_CAP) {
+        petState.patExpCount += 1;
+        petState.exp += 2;
+        addPetLog('摸摸互動（今日第 ' + petState.patExpCount + '/' + DAILY_PAT_EXP_CAP + ' 次），心情 +5、成長值 +2');
+        setFloatMsg('咕嚕咕嚕～好舒服的摸摸！（成長值 +2）');
+      } else {
+        addPetLog('摸摸互動（今日成長次數已滿），心情 +5');
+        setFloatMsg('💖 好開心！今日摸摸成長已達上限，餵食可以繼續長大喔！');
+      }
       saveAll();
     }
 
@@ -416,8 +476,9 @@
       petState.poop = 0;
       const bonusCoins = cleared * 5;
       walletState.coins += bonusCoins;
-      petState.mood = Math.min(100, petState.mood + cleared * 5);
-      addPetLog('清理了 ' + cleared + ' 坨便便，獲得 ' + bonusCoins + ' 金幣');
+      petState.mood = Math.min(100, petState.mood + cleared * 4);
+      petState.exp += cleared * 3;
+      addPetLog('清理了 ' + cleared + ' 坨便便，獲得 ' + bonusCoins + ' 金幣、成長值 +' + (cleared * 3));
       setFloatMsg('🧹 清理乾淨！獲得 ' + bonusCoins + ' 魔界金幣！');
       saveAll();
     }
@@ -429,15 +490,15 @@
       }
       walletState.coins -= 30;
       petState.hunger = 100;
-      petState.mood = Math.min(100, petState.mood + 20);
-      petState.exp += 22;
-      addPetLog('享用魔界大餐（-30金幣），飽足全滿、成長值 +22');
-      setFloatMsg('宴 魔界豪華大餐！飽足度直接衝上 100！');
+      petState.mood = Math.min(100, petState.mood + 18);
+      petState.exp += 18;
+      addPetLog('享用魔界大餐（-30金幣），飽足全滿、成長值 +18');
+      setFloatMsg('🍽️ 魔界豪華大餐！飽足度直接衝上 100！');
       saveAll();
     }
 
     function claimDailyReward() {
-      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayKey = getTodayKey();
       if (walletState.lastDaily === todayKey) {
         setFloatMsg('📅 今天已經簽到過囉！明天再來領獎勵～');
         return;
@@ -507,12 +568,15 @@
 
     function renderPetUI(badgeText) {
       const eggObj = EGG_CATALOG.find(function(x) { return x.id === petState.eggId; }) || EGG_CATALOG[0];
-      const icon = eggObj.stages[petState.stage] || eggObj.stages[0];
+      const icon = eggObj.badgeIcons[petState.stage] || eggObj.badgeIcons[0];
       const goal = STAGE_EXP_GOALS[petState.stage] || 999;
 
       document.getElementById('pet-name-display').textContent = petState.name;
       document.getElementById('pet-stage-badge').textContent = icon + ' ' + STAGE_NAMES[petState.stage];
-      document.getElementById('pet-avatar').textContent = icon;
+
+      const avatarEl = document.getElementById('pet-avatar');
+      avatarEl.className = 'pet-sprite-stage stage-' + petState.stage + ' bounce';
+
       document.getElementById('pet-wallet-hud').textContent = '🍖 飼料: ' + walletState.food + ' | 💰 金幣: ' + walletState.coins;
       document.getElementById('pet-carry-hud').textContent = '✨ 隨行: ' + badgeText;
 
@@ -553,8 +617,11 @@
         const card = document.createElement('div');
         card.className = 'egg-item' + (isCurrent ? ' active' : '');
         const btnText = isCurrent ? '✔ 隨行中' : (isUnlocked ? '切換此蛋' : '解鎖 (' + item.cost + '金幣)');
+        const previewHtml = item.id === 'spotted'
+          ? '<div class="dex-stages-row"><div class="pet-dex-mini stage-0"></div><div class="pet-dex-mini stage-1"></div><div class="pet-dex-mini stage-2"></div><div class="pet-dex-mini stage-3"></div></div>'
+          : '<div style="font-size:26px;margin-bottom:4px;">' + item.badgeIcons.join(' ') + '</div>';
         card.innerHTML =
-          '<div style="font-size:28px;">' + item.stages.join(' ') + '</div>' +
+          previewHtml +
           '<div style="font-weight:bold;margin:4px 0;">' + item.name + '</div>' +
           '<button type="button" class="' + (isCurrent ? 'btn-green' : 'btn-sec') + '" style="padding:4px 8px;font-size:12px;width:100%;" onclick="handleEggAction(\'' + item.id + '\')">' + btnText + '</button>';
         dexEl.appendChild(card);
