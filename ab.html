@@ -140,7 +140,6 @@
   </div>
 </div><script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-let roomCode = "", roomRef = null, roomData = null, tmr = null, curDigits = [], noteState = {}, lastRnd = -1, rewardedRnd = -1;
 let roomCode = "", roomRef = null, roomData = null, tmr = null, curDigits = [], noteState = {}, lastRnd = -1, rewardedRnd = -1, joinedOnce = false;
 function checkReady() {
   saveProfile();
@@ -164,7 +163,9 @@ function createRoom(isPublic) {
   getDb().ref("ab_rooms/" + code).set({
     host: myId, isPublic: isPublic, state: "wait", round: 0, maxR: 5, timeLimit: 120,
     players: initPlayers, createdAt: now, lastActive: now
-  }).then(() => joinRoom(code));
+  }).then(() => joinRoom(code)).catch(err => {
+    alert("建立房間失敗：" + (err && err.message ? err.message : err));
+  });
 }
 function joinByCode() {
   const c = document.getElementById("in-code").value.trim().toUpperCase();
