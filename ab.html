@@ -57,8 +57,8 @@
       <div class="card">
         <h2>🚀 選擇遊戲方式</h2>
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-          <button class="btn-primary" style="flex:1;min-width:140px;" onclick="createRoom(true)">🌐 建立公開房間</button>
-          <button class="btn-sec" style="flex:1;min-width:140px;" onclick="createRoom(false)">🔒 建立私人房間</button>
+          <button class="btn-primary" style="flex:1;min-width:140px;" onclick="createPublicRoom()">🌐 建立公開房間</button>
+          <button class="btn-sec" style="flex:1;min-width:140px;" onclick="createPrivateRoom()">🔒 建立私人房間</button>
         </div>
         <div style="display:flex;gap:8px;">
           <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="text-transform:uppercase;margin-bottom:0;">
@@ -133,11 +133,13 @@ function listenPublic() {
   });
 }
 
-function createRoom(isPub) {
+function createPublicRoom() { _doCreateRoom(true); }
+function createPrivateRoom() { _doCreateRoom(false); }
+function _doCreateRoom(isPub) {
   const database = getDb();
   const code = Math.random().toString(36).substr(2, 4).toUpperCase();
   database.ref(NODE + "/" + code).set({
-    host: myId, isPublic: isPub !== false, state: "lobby", round: 0, maxRounds: 5, timeLimit: 120, lastActive: Date.now(),
+    host: myId, isPublic: isPub, state: "lobby", round: 0, maxRounds: 5, timeLimit: 120, lastActive: Date.now(),
     players: { [myId]: { name: myName, av: myAv, score: 0, online: true } }
   }).then(() => joinRoom(code));
 }
