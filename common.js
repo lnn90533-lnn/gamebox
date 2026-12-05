@@ -1,4 +1,4 @@
-// 👾 9款自製魔界像素小怪物頭貼（自動裁切 avatars.png 九宮格 + 零破圖保底）
+// 👾 9款自製魔界像素小怪物頭貼（自動裁切 avatars.jpg 九宮格 + 零破圖保底）
 const FALLBACK_LIST = [
   { bg: "#ff7597", face: "😈", tag: "小惡魔" },
   { bg: "#9d4edd", face: "🐱", tag: "黑貓皇" },
@@ -57,7 +57,7 @@ function loadCustomGridAvatars() {
     }
     if (typeof renderAvatars === "function") renderAvatars();
   };
-  img.src = "avatars.png?v=" + Date.now();
+  img.src = "avatars.jpg?v=" + Date.now();
 }
 loadCustomGridAvatars();
 var db = null;
