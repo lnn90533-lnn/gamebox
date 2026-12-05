@@ -255,14 +255,7 @@
             </div>
           </div>
         </div><div>
-          <div class="pet-card">
-            <h3 style="margin:0 0 8px 0;color:#ffbe0b;">🧬 魔界使魔蛋圖鑑與進化</h3>
-            <p style="font-size:12px;color:#e0d4f5;margin:0 0 12px 0;line-height:1.5;">
-              成長值達標自動進化：蛋（60）➔ 幼年期（160）➔ 成長期（320）➔ 究極魔王完全體。
-            </p>
-            <div id="egg-dex-list" class="egg-grid"></div>
-          </div>
-
+         
           <div class="pet-card">
             <h3 style="margin:0 0 8px 0;color:#ffbe0b;">📜 養成日誌</h3>
             <div id="pet-log" style="font-size:12px;line-height:1.65;color:#e0d4f5;max-height:140px;overflow-y:auto;"></div>
@@ -281,8 +274,15 @@
           <li>點擊畫面上的「💩」也可以直接清理便便拿金幣！</li>
         </ul>
       </div>
+       <div class="pet-card">
+            <h3 style="margin:0 0 8px 0;color:#ffbe0b;">🧬 魔界使魔蛋圖鑑與進化</h3>
+            <p style="font-size:12px;color:#e0d4f5;margin:0 0 12px 0;line-height:1.5;">
+              成長值達標自動進化：蛋（60）➔ 幼年期（160）➔ 成長期（320）➔ 究極魔王完全體。
+            </p>
+            <div id="egg-dex-list" class="egg-grid"></div>
+          </div>
+
     </div>
-  </div>
 
   <script>
     document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');
@@ -307,11 +307,13 @@
 
     function getTodayKey() {
       return new Date().toISOString().slice(0, 10);
-    function resetPetProgress() {
-  const ok = confirm('確定要清除目前使魔的養成進度並重新從「蛋」開始嗎？');
-  if (!ok) return;
+   function resetPetProgress() {
   localStorage.removeItem(PET_STORAGE_KEY);
-  location.reload();
+  localStorage.removeItem('party_pet');
+  petState = createDefaultPet(EGG_CATALOG[0]);
+  lastPatAt = 0;
+  saveAll();
+  setFloatMsg('🥚 已重置回魔界小斑點蛋！重新開始養成吧～');
 }
     }
     function loadWallet() {
