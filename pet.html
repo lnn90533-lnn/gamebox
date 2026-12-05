@@ -217,9 +217,10 @@
               <div>
                 <span id="pet-name-display" style="font-size:20px;font-weight:900;color:#ffbe0b;">魔界小斑點</span>
                 <span id="pet-stage-badge" class="stage-pill">🥚 蛋殼期</span>
-              </div>
-              <button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="renamePet()">✏️ 改名</button>
-            </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+  <button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="renamePet()">✏️ 改名</button>
+  <button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="resetPetProgress()">🔄 重置進度</button>
+</div>
 
             <div id="pet-screen" class="pet-screen" onclick="patPet()">
               <div class="pet-hud-top">
@@ -306,7 +307,14 @@
 
     function getTodayKey() {
       return new Date().toISOString().slice(0, 10);
-    }function loadWallet() {
+    function resetPetProgress() {
+  const ok = confirm('確定要清除目前使魔的養成進度並重新從「蛋」開始嗎？');
+  if (!ok) return;
+  localStorage.removeItem(PET_STORAGE_KEY);
+  location.reload();
+}
+    }
+    function loadWallet() {
       try {
         const raw = localStorage.getItem(WALLET_STORAGE_KEY);
         if (!raw) return { food: 5, coins: 40, lastDaily: '' };
