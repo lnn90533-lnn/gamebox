@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💣 魔界炸彈接龍 - 魔界像素派對</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+@keyframes shake { 0%,100% { transform:rotate(-6deg); } 50% { transform:rotate(6deg) scale(1.08); } }
+.bomb { text-align:center; font-size:4.5rem; animation:shake 0.5s infinite; filter:drop-shadow(4px 4px 0 #000); }
+.topic { text-align:center; font-size:1.35rem; font-weight:900; color:#ffbe0b; text-shadow:2px 2px 0 #000; margin:6px 0 10px; }
+.hearts { letter-spacing:2px; }
+.last-ans { text-align:center; background:#1a1025; border:3px solid #ff7597; padding:8px; margin:10px 0; word-break:break-word; }
+.boom { text-align:center; font-size:4rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">💣 魔界炸彈接龍</div>
+  <div class="header-btns">
+    <a href="index.html">🏠 大廳</a>
+    <button onclick="document.getElementById('m-rule').classList.remove('hidden')">📖 規則</button>
+    <button class="danger hidden" id="btn-leave" onclick="R.leave()">🚪 離開</button>
+  </div>
+</header>
+<div id="live-scores" class="hidden"></div>
+<div class="main-wrap">
+  <div class="game-area" id="v-lobby">
+    <h2>選擇你的像素拆彈員頭貼</h2>
+    <div class="av-grid" id="av-grid"></div>
+    <label class="btn btn-sec" style="text-align:center; display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
+    <input type="text" id="in-name" placeholder="輸入你的大名..." maxlength="10" oninput="saveProfile()">
+    <button class="btn btn-primary" onclick="R.quickMatch()">🎲 隨機配對（公開房）</button>
+    <button class="btn btn-green" onclick="R.createRoom(false)">🏠 建立私人房間</button>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="margin-bottom:0; text-transform:uppercase;">
+      <button class="btn btn-sec" style="width:120px; margin-bottom:0;" onclick="R.joinByCode()">加入</button>
+    </div>
+  </div>
+  <div class="game-area hidden" id="v-game">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+      <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
+      <div style="display:flex; gap:6px;"><button class="btn btn-sec btn-sm" onclick="R.copyInvite()">🔗 複製邀請</button></div>
+    </div>
+    <div id="area-wait" style="text-align:center;">
+      <p style="margin-bottom:10px;">2～8 人。炸彈隨機倒數，拿到炸彈的人要在時間內答出題目的詞語並傳給下一位！</p>
+      <div class="player-list" id="ui-plist"></div>
+      <div id="host-cfg" class="hidden" style="margin:10px 0;">
+        <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:4px;">❤️ 每人生命數：</label>
+        <select id="sel-lives" onchange="updateCfg()"><option value="1">1 條命（一爆即死）</option><option value="2" selected>2 條命</option><option value="3">3 條命</option></select>
+      </div>
+      <p id="guest-cfg" style="color:#ffbe0b; font-size:0.95rem; margin-bottom:10px;"></p>
+      <button class="btn btn-green hidden" id="btn-start" onclick="startGame()">▶ 點燃引信！</button>
+      <p id="txt-wait-host" style="color:#ccc; font-size:0.9rem;">等待房主開始遊戲...</p>
+    </div>
+    <div id="area-play" class="hidden">
+      <div class="topic" id="ui-topic">題目</div>
+      <div class="bomb">💣</div>
+      <div id="ui-holder" style="text-align:center; font-weight:bold; margin:6px 0 10px;"></div>
+      <div id="box-me" class="hidden">
+        <input type="text" id="in-ans" placeholder="符合題目的詞語（1～12 字，不可重複）..." maxlength="12" onkeydown="if(event.key==='Enter')passBomb()">
+        <button class="btn btn-danger" onclick="passBomb()">💣 快傳出去！</button>
+      </div>
+      <div id="ui-lastans" class="last-ans hidden"></div>
+      <button class="btn btn-sec hidden" id="btn-flag" onclick="flagAns()">🚩 這個答案不算！（質疑）</button>
+      <p id="ui-msg" style="text-align:center; color:#ff7597; font-size:0.85rem; min-height:1.2em;"></p>
+      <div style="color:#ffbe0b; font-size:0.85rem;">本題已用過的詞：</div>
+      <div class="called-strip" id="ui-used" style="display:flex; flex-wrap:wrap; gap:4px; margin:6px 0;"></div>
+    </div>
+    <div id="area-boom" class="hidden">
+      <div class="boom">💥</div>
+      <div class="q-box" id="ui-boominfo" style="text-align:center;"></div>
+      <p style="text-align:center; color:#ccc;">下一顆炸彈倒數：<b id="ui-t">5</b> 秒</p>
+    </div>
+    <div id="area-end" class="hidden">
+      <h2 id="ui-winner">🏆 結算</h2>
+      <div id="ui-ranks" style="margin-bottom:15px;"></div>
+      <button class="btn btn-primary hidden" id="btn-restart" onclick="resetLobby()">🔄 再來一局（回設定）</button>
+      <p id="txt-end-host" style="text-align:center; color:#ccc; font-size:0.9rem;">等待房主決定是否再來一局...</p>
+    </div>
+  </div>
+  <div class="chat-area hidden" id="v-chat">
+    <h2 style="font-size:1.1rem; margin-bottom:10px;">💬 魔界即時聊天室</h2>
+    <div class="chat-log" id="ui-chat"></div>
+    <div class="chat-input-row">
+      <input type="text" id="in-chat" placeholder="嘴砲或催促對手..." maxlength="40" onkeydown="if(event.key==='Enter')R.sendChat()">
+      <button class="btn btn-green" onclick="R.sendChat()">送出</button>
+    </div>
+  </div>
+</div>
+<div class="modal hidden" id="m-rule">
+  <div class="modal-box">
+    <h2>📖 魔界炸彈接龍規則</h2>
+    <p>1. 畫面會出現一個題目（例如「紅色的食物」），炸彈隨機倒數 15～35 秒，沒人知道什麼時候爆！<br>2. 拿到炸彈的人要<b>輸入一個符合題目、且本題沒人說過的詞</b>，送出後炸彈會隨機傳給別人。<br>3. 覺得答案亂掰？按 🚩 質疑，超過半數人質疑就判定無效，炸彈退回去！<br>4. 炸彈爆炸時，手上有炸彈的人<b>扣 1 條命</b>，命用完淘汰，最後倖存者獲勝（+5 分，第二名 +3，第三名 +2，其餘 +1）。</p>
+    <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">我知道了</button>
+  </div>
+</div>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const TOPICS = [
+  "紅色的食物", "兩個字的動物", "夜市小吃", "台灣的縣市", "會飛的東西", "冰箱裡會有的東西", "手搖飲料的口味", "水果",
+  "國家名稱", "運動項目", "學校科目", "交通工具", "會發出聲音的東西", "廚房用品", "會讓人睡不著的事", "出現在生日派對的東西",
+  "圓形的東西", "冬天會做的事", "夏天才有的東西", "帶有「水」字的詞", "帶有「火」字的詞", "三個字的食物", "辦公室常見的物品", "會讓人尖叫的東西",
+  "海邊會看到的東西", "便利商店會賣的東西", "出現在廁所的東西", "魔界會出現的東西", "洗澡時會用的東西", "長得像三角形的東西", "黃色的東西", "毛茸茸的東西",
+  "早餐店的餐點", "你會怕的東西", "手機裡的 App", "電影或動畫的名字"
+];
+const R = createPartyRoom({
+  node: "bomb_rooms", maxPlayers: 8, lateJoin: false,
+  initRoom: function () { return { lives: 2 }; },
+  chipValue: function (p) { return (p.lives || 0) > 0 ? "❤️".repeat(p.lives) : (p.lives === undefined ? "" : "💀"); },
+  onData: renderGame, onTick: onTick
+});
+function updateCfg() { if (R.isHost()) R.update({ lives: parseInt(byId("sel-lives").value, 10) || 2 }); }
+function aliveIds(d) { const pl = d.players || {}; return Object.keys(pl).filter(function (id) { return (pl[id].lives || 0) > 0; }); }
+function startGame() {
+  const d = R.data; if (!R.isHost() || !d) return;
+  const ids = Object.keys(d.players || {}); if (ids.length < 2) return alert("至少需要 2 人才能開始！");
+  const u = { round: (d.round || 0) + 1, outOrder: "", winner: null, usedT: null };
+  ids.forEach(function (id) { u["players/" + id + "/lives"] = d.lives || 2; });
+  R.update(u);
+  setTimeout(function () { newBomb(); }, 400);
+}
+function newBomb() {
+  const d = R.data; if (!R.isHost() || !d) return;
+  const alive = aliveIds(d), onl = R.onlineIds().filter(function (id) { return alive.indexOf(id) >= 0; });
+  if (alive.length < 2) return endGame();
+  const usedT = d.usedT || {};
+  let pool = TOPICS.map(function (_, i) { return i; }).filter(function (i) { return !usedT[i]; });
+  if (pool.length === 0) pool = TOPICS.map(function (_, i) { return i; });
+  const ti = pick(pool), holder = pick(onl.length ? onl : alive);
+  R.update({ state: "play", topic: TOPICS[ti], ["usedT/" + ti]: true, holder: holder, prev: "", used: null, flags: null, lastAns: null, msg: "", boomAt: serverNow() + 15000 + Math.floor(Math.random() * 20000) });
+}
+function passBomb() {
+  const d = R.data; if (!d || d.state !== "play" || d.holder !== myId) return;
+  const txt = byId("in-ans").value.trim(); if (!txt) return;
+  const key = fbKey(txt);
+  if ((d.used || {})[key]) { setText("ui-msg", "「" + txt + "」已經有人說過了！換一個～"); return; }
+  const alive = aliveIds(d).filter(function (id) { return id !== myId; }), onl = R.onlineIds().filter(function (id) { return alive.indexOf(id) >= 0; });
+  const target = pick(onl.length ? onl : alive); if (!target) return;
+  byId("in-ans").value = ""; setText("ui-msg", "");
+  R.update({ ["used/" + key]: txt, lastAns: { uid: myId, name: myName, txt: txt, key: key }, holder: target, prev: myId, flags: null, msg: "" });
+}
+function flagAns() {
+  const d = R.data; if (!d || d.state !== "play" || !d.lastAns || d.lastAns.uid === myId) return;
+  if (aliveIds(d).indexOf(myId) < 0) return;
+  R.ref.child("flags/" + myId).set(true);
+}
+function explode() {
+  const d = R.data; if (!R.isHost() || !d || d.state !== "play") return;
+  const pl = d.players || {}, h = d.holder, u = { state: "boom", phaseEnd: serverNow() + 5000 };
+  const left = Math.max(0, ((pl[h] || {}).lives || 1) - 1);
+  u["players/" + h + "/lives"] = left;
+  u.boomInfo = { uid: h, name: pl[h] ? pl[h].name : "玩家", left: left };
+  if (left === 0) u.outOrder = ((d.outOrder ? d.outOrder + "," : "") + h);
+  R.update(u);
+}
+function endGame() {
+  const d = R.data; if (!R.isHost() || !d) return;
+  const pl = d.players || {}, out = csv(d.outOrder), alive = aliveIds(d);
+  const rank = alive.concat(out.slice().reverse().filter(function (id) { return alive.indexOf(id) < 0; }));
+  const pts = new Array(5, 3, 2), u = { state: "end", winner: alive[0] || "" };
+  rank.forEach(function (id, i) { if (pl[id]) u["players/" + id + "/score"] = (pl[id].score || 0) + (pts[i] || 1); });
+  u.rank = rank.join(",");
+  R.update(u);
+}
+function resetLobby() {
+  const d = R.data; if (!R.isHost() || !d) return;
+  const u = { state: "wait", used: null, flags: null, lastAns: null, boomInfo: null, rank: null };
+  Object.keys(d.players || {}).forEach(function (id) { u["players/" + id + "/lives"] = null; });
+  R.update(u);
+}
+function onTick(d) {
+  if (!R.isHost() || d.state !== "play") return;
+  const pl = d.players || {}, h = pl[d.holder];
+  if (!h || (h.online === false && serverNow() - (h.lastSeen || 0) > 8000)) {
+    const cand = aliveIds(d).filter(function (id) { return id !== d.holder && pl[id].online !== false; });
+    if (cand.length) R.update({ holder: pick(cand), flags: null });
+  }
+}
+function renderGame(d) {
+  const isHost = R.isHost(), pl = d.players || {}, st = d.state;
+  show("area-wait", st === "wait"); show("area-play", st === "play"); show("area-boom", st === "boom"); show("area-end", st === "end");
+  if (st === "wait") {
+    show("host-cfg", isHost); show("guest-cfg", !isHost); show("btn-start", isHost); show("txt-wait-host", !isHost);
+    byId("sel-lives").value = String(d.lives || 2);
+    setText("guest-cfg", "❤️ 每人 " + (d.lives || 2) + " 條命");
+  } else if (st === "play") {
+    const alive = aliveIds(d), holder = pl[d.holder], isMe = d.holder === myId;
+    setText("ui-topic", "題目：" + (d.topic || ""));
+    setText("ui-holder", isMe ? "🔥 炸彈在你手上！快答！" : "💣 炸彈在 " + (holder ? holder.name : "?") + " 手上...");
+    show("box-me", isMe);
+    const la = d.lastAns, canFlag = !!la && la.uid !== myId && alive.indexOf(myId) >= 0;
+    show("ui-lastans", !!la); if (la) byId("ui-lastans").innerHTML = "上一個答案：<b style='color:#ffbe0b;'>" + esc(la.txt) + "</b>（" + esc(la.name) + "）";
+    show("btn-flag", canFlag && !(d.flags || {})[myId]);
+    setText("ui-msg", d.msg || "");
+    byId("ui-used").innerHTML = Object.values(d.used || {}).map(function (x) { return "<span style='background:#3c2259;border:2px solid #000;padding:2px 6px;font-size:0.8rem;'>" + esc(x) + "</span>"; }).join("") || "<span style='color:#888;font-size:0.8rem;'>（還沒有人回答）</span>";
+    if (isHost && la) {
+      const others = alive.filter(function (id) { return id !== la.uid; }), need = Math.max(1, Math.ceil(others.length / 2)), fc = Object.keys(d.flags || {}).filter(function (id) { return id !== la.uid; }).length;
+      if (fc >= need) { R.update({ ["used/" + la.key]: null, lastAns: null, flags: null, holder: la.uid, msg: "🚩 「" + la.txt + "」被大家質疑，不算！炸彈退回給 " + la.name }); return; }
+    }
+    R.timer(d.boomAt, function (left) { if (left <= 0 && R.isHost()) explode(); });
+  } else if (st === "boom") {
+    const b = d.boomInfo || {};
+    byId("ui-boominfo").innerHTML = "<b>" + esc(b.name) + "</b> 被炸到了！<br>" + (b.left > 0 ? "剩餘生命：" + "❤️".repeat(b.left) : "💀 淘汰出局！");
+    R.timer(d.phaseEnd, function (left) { setText("ui-t", left); if (left <= 0 && R.isHost()) newBomb(); });
+  } else if (st === "end") {
+    const w = d.winner, rank = csv(d.rank), medals = ["🥇", "🥈", "🥉"];
+    setText("ui-winner", w && pl[w] ? "🏆 " + pl[w].name + " 是最後的倖存者！（+5 分）" : "🏆 遊戲結束");
+    byId("ui-ranks").innerHTML = rank.filter(function (id) { return pl[id]; }).map(function (id, i) {
+      return '<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>' + (medals[i] || (i + 1) + ".") + "</b>" + avHtml(pl[id].av) + "<b>" + esc(pl[id].name) + '</b></div><b style="color:#ffbe0b;">累計 ' + (pl[id].score || 0) + " 分</b></div>";
+    }).join("");
+    show("btn-restart", isHost); show("txt-end-host", !isHost);
+  }
+}
+initProfileUI();
+R.autoStart();
+</script>
+</body>
+</html>
