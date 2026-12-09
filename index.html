@@ -6,12 +6,14 @@
 <title>👾 魔界像素派對遊戲大廳</title>
 <script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
 <style>
-.hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 10px; }
-.game-card { background: #1a1025; border: 4px solid #ff7597; outline: 3px solid #000; box-shadow: 5px 5px 0px #000; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; transition: 0.1s; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 10px; }
+.game-card { background: #1a1025; border: 4px solid #ff7597; outline: 3px solid #000; box-shadow: 5px 5px 0px #000; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; transition: 0.1s; }
 .game-card:hover:not(.disabled) { transform: translate(-2px, -2px); border-color: #ffbe0b; box-shadow: 7px 7px 0px #ffbe0b; }
-.game-card.disabled { border-color: #4a2c6b; opacity: 0.7; }
-.game-title { font-size: 1.2rem; font-weight: 900; color: #ffbe0b; text-shadow: 2px 2px 0px #000; margin-bottom: 8px; }
-.game-desc { font-size: 0.9rem; color: #e0d4f5; line-height: 1.5; margin-bottom: 16px; }
+.game-card.disabled { border-color: #4a2c6b; opacity: 0.72; }
+.game-title { font-size: 1.15rem; font-weight: 900; color: #ffbe0b; text-shadow: 2px 2px 0px #000; margin-bottom: 6px; }
+.game-desc { font-size: 0.88rem; color: #e0d4f5; line-height: 1.45; margin-bottom: 14px; }
+.pet-banner { background: #1a1025; border: 3px solid #8ac926; box-shadow: 4px 4px 0px #000; padding: 10px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pet-status-tag { background: #2b1a40; border: 2px solid #ffbe0b; color: #ffbe0b; padding: 2px 8px; font-size: 0.82rem; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -27,10 +29,16 @@
     <div class="av-grid" id="av-grid"></div>
     <label class="btn btn-sec" style="text-align:center; display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
     <input type="text" id="in-name" placeholder="輸入你的大名（全站通用）..." maxlength="10" oninput="saveProfile()">
-    <hr style="border:0; border-top:3px dashed #4a2c6b; margin:16px 0;">
-    <div id="resume" class="tip-box hidden"></div>
-    <h2>Step 2. 選擇要遊玩的派對遊戲</h2>
-    <div class="hub-grid">
+    <div class="pet-banner">
+      <div style="font-size:0.9rem;">
+        🥚 <b>魔界使魔電子雞</b>：遊戲拿前三名賺飼料與金幣，解鎖專屬寵物蛋！
+        <span id="hub-pet-badge" class="pet-status-tag">隨行：🥚 魔界小斑點</span>
+        <span id="hub-pet-wallet" style="color:#ffd166; font-size:0.82rem; margin-left:4px;">🍖 0 | 💰 0</span>
+      </div>
+      <a href="pet.html" class="btn btn-green" style="margin-bottom:0; padding:6px 12px; font-size:0.85rem; text-decoration:none;">🥚 進入使魔小屋</a>
+    </div>
+    <hr style="border:0; border-top:3px dashed #4a2c6b; margin:14px 0;">
+    <h2>Step 2. 選擇要遊玩的派對遊戲（8 合 1）</h2><div class="hub-grid">
       <div class="game-card">
         <div>
           <div class="game-title">🎭 限時瞎掰王</div>
@@ -44,46 +52,45 @@
           <div class="game-desc">多人即時競速猜 4 位不重複密碼，看誰用最少步數先喊出 4A0B！</div>
         </div>
         <button class="btn btn-primary" style="margin-bottom:0;" onclick="goGame('ab.html')">▶ 立即遊玩</button>
-      </div>
-      <div class="game-card">
+      </div><div class="game-card disabled">
         <div>
           <div class="game-title">🐢 線上多人海龜湯</div>
-          <div class="game-desc">湯主看湯底，對提問標記「是 / 不是 / 無關 / 猜中」！支援自訂題目。</div>
+          <div class="game-desc">湯主看湯底，對提問標記「是 / 不是 / 無關 / 猜中」！</div>
         </div>
-        <button class="btn btn-green" style="margin-bottom:0;" onclick="goGame('turtle.html')">▶ 立即遊玩</button>
+        <button class="btn" style="margin-bottom:0; background:#3c2259; color:#aaa;" disabled>🚧 施工中</button>
       </div>
       <div class="game-card">
         <div>
           <div class="game-title">🕵️ 誰是臥底</div>
-          <div class="game-desc">平民與臥底拿到相似的詞，輪流形容、投票揪出內鬼！</div>
+          <div class="game-desc">拿相似詞彙輪流形容、抓出臥底與白板，匿名投票處決！</div>
         </div>
-        <button class="btn btn-primary" style="margin-bottom:0;" onclick="goGame('spy.html')">▶ 立即遊玩</button>
+        <button class="btn btn-green" style="margin-bottom:0;" onclick="goGame('spy.html')">▶ 立即遊玩</button>
       </div>
-      <div class="game-card">
+      <div class="game-card disabled">
         <div>
           <div class="game-title">🎱 魔界瘋狂賓果王</div>
-          <div class="game-desc">自己排盤、輪流喊號，還有換格道具，搶先喊 BINGO！</div>
+          <div class="game-desc">5×5 自訂排盤＋輪流喊號＋惡搞道具，搶先連線噴愛心！</div>
         </div>
-        <button class="btn btn-green" style="margin-bottom:0;" onclick="goGame('bingo.html')">▶ 立即遊玩</button>
+        <button class="btn" style="margin-bottom:0; background:#3c2259; color:#aaa;" disabled>🚧 施工中</button>
       </div>
-      <div class="game-card">
+      <div class="game-card disabled">
         <div>
           <div class="game-title">💣 魔界炸彈接龍</div>
-          <div class="game-desc">炸彈隨機倒數，快答出題目詞語把炸彈傳出去！</div>
+          <div class="game-desc">冒火引信隨機倒數，依題目搶答不重複詞彙並傳炸彈！</div>
         </div>
-        <button class="btn btn-primary" style="margin-bottom:0;" onclick="goGame('bomb.html')">▶ 立即遊玩</button>
+        <button class="btn" style="margin-bottom:0; background:#3c2259; color:#aaa;" disabled>🚧 施工中</button>
       </div>
-      <div class="game-card">
+      <div class="game-card disabled">
         <div>
           <div class="game-title">🔨 荒謬拍賣會</div>
-          <div class="game-desc">用有限資金競標最奇葩的神秘拍賣品，真實價值最後才揭曉！</div>
+          <div class="game-desc">用有限魔界金幣競標奇葩物品與互坑詛咒道具！</div>
         </div>
-        <button class="btn btn-green" style="margin-bottom:0;" onclick="goGame('auction.html')">▶ 立即遊玩</button>
+        <button class="btn" style="margin-bottom:0; background:#3c2259; color:#aaa;" disabled>🚧 施工中</button>
       </div>
       <div class="game-card disabled">
         <div>
           <div class="game-title">🎲 像素大富翁</div>
-          <div class="game-desc">環形棋盤、派對事件格、連動小遊戲，終極壓軸大作！</div>
+          <div class="game-desc">環形棋盤擲骰走格買地，踩事件格觸發迷你小遊戲搶金幣！</div>
         </div>
         <button class="btn" style="margin-bottom:0; background:#3c2259; color:#aaa;" disabled>🚧 施工中</button>
       </div>
@@ -93,22 +100,27 @@
 <div class="modal hidden" id="m-help">
   <div class="modal-box">
     <h2>📖 大廳說明</h2>
-    <p>1. 在大廳設定好你的專屬像素頭貼與暱稱。<br>2. 點擊任一開放中的派對遊戲即可進入大廳配對。<br>3. 手機切到別的 App 或螢幕休眠不會被踢出房間，回來會自動歸隊。<br>4. 房間閒置超過 1 小時或無人時會自動清除。</p>
+    <p>1. 在大廳設定好你的專屬像素頭貼與暱稱（預設使用 avatars.jpg 九宮格頭貼）。<br>2. 手機跳出回訊息或鎖屏不會被踢出房間，切回網頁會自動重連。<br>3. 房間無人或閒置過久時會由系統自動清理。</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-help').classList.add('hidden')">我知道了</button>
   </div>
 </div>
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-const SAVED = [["rooms","lie.html","🎭 瞎掰王"],["ab_rooms","ab.html","🔢 1A2B"],["turtle_rooms","turtle.html","🐢 海龜湯"],["spy_rooms","spy.html","🕵️ 誰是臥底"],["bingo_rooms","bingo.html","🎱 賓果"],["bomb_rooms","bomb.html","💣 炸彈接龍"],["auction_rooms","auction.html","🔨 拍賣會"]];
-function showResume() {
-  const found = SAVED.filter(function (x) { return localStorage.getItem("party_room_" + x[0]); });
-  if (!found.length) return;
-  const box = document.getElementById("resume"); box.classList.remove("hidden");
-  box.innerHTML = "↩️ 你還在這些房間裡：" + found.map(function (x) { return '<button class="btn btn-sec btn-sm" style="margin:4px;" onclick="location.href=\'' + x[1] + '\'">' + x[2] + "（" + localStorage.getItem("party_room_" + x[0]) + "）</button>"; }).join("");
-}
 function goGame(url) { saveProfile(); if (!myName) return alert("請先在上方輸入你的大名！"); location.href = url; }
+function syncHubPetStatus() {
+  const badgeEl = document.getElementById('hub-pet-badge');
+  const walletEl = document.getElementById('hub-pet-wallet');
+  const petBadge = (typeof getCurrentPetBadge === 'function' && getCurrentPetBadge()) || localStorage.getItem('party_pet') || '🥚 魔界小斑點';
+  if (badgeEl) badgeEl.textContent = '隨行：' + petBadge;
+  try {
+    const raw = localStorage.getItem('party_pet_wallet_v1');
+    const w = raw ? JSON.parse(raw) : { food: 5, coins: 40 };
+    if (walletEl) walletEl.textContent = '🍖 ' + (w.food || 0) + ' | 💰 ' + (w.coins || 0);
+  } catch (e) {}
+}
 initProfileUI();
-showResume();
+syncHubPetStatus();
+window.addEventListener('pageshow', syncHubPetStatus);
 </script>
 </body>
 </html>
