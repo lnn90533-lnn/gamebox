@@ -111,7 +111,12 @@ function uploadAv(inp) {
   r.readAsDataURL(f);
 }
 
-function avHtml(av) { const src = (av && av.startsWith("data:")) ? av : AVATARS[0]; return `<img src="${src}" class="av-img">`; }
+// 玩家輸入的文字顯示前一律跳脫，避免被當成 HTML 執行
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function safeAv(av) { return /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+\/=]+$/.test(av || "") ? av : AVATARS[0]; }
+function avHtml(av) { const src = safeAv(av); return `<img src="${src}" class="av-img">`; }
 function saveProfile() { myName = document.getElementById("in-name").value.trim(); localStorage.setItem("party_name", myName); }
 
 function cleanDeadRooms(nodeName) {
@@ -133,15 +138,42 @@ function cleanDeadRooms(nodeName) {
   });
 }
 
-// 🥚 預留跨遊戲使魔電子雞獎勵與隨行徽章接口
-function addPetReward(food = 3, coins = 10) {
-  const pet = JSON.parse(localStorage.getItem("party_pet") || '{"food":5,"coins":0,"stage":1,"icon":"🐣"}');
-  pet.food = (pet.food || 0) + food;
-  pet.coins = (pet.coins || 0) + coins;
-  localStorage.setItem("party_pet", JSON.stringify(pet));
+// 🥚 跨遊戲使魔電子雞獎勵與隨行徽章（與 pet.html 共用同一個錢包）
+const PET_WALLET_KEY = "party_pet_wallet_v1";
+
+function addToPetWallet(food, coins) {
+  let w = null;
+  try { w = JSON.parse(localStorage.getItem(PET_WALLET_KEY)); } catch (e) {}
+  w = w || {};
+  w.food = (typeof w.food === "number" ? w.food : 5) + food;
+  w.coins = (typeof w.coins === "number" ? w.coins : 40) + coins;
+  w.lastDaily = w.lastDaily || "";
+  localStorage.setItem(PET_WALLET_KEY, JSON.stringify(w));
+}
+
+// 舊版把獎勵存在 party_pet（JSON），搬進錢包一次
+(function migrateOldPetReward() {
+  const raw = localStorage.getItem("party_pet");
+  if (!raw || raw.charAt(0) !== "{") return;
+  try {
+    const old = JSON.parse(raw);
+    addToPetWallet(Math.max(0, (old.food || 0) - 5), Math.max(0, old.coins || 0));
+  } catch (e) {}
+  localStorage.removeItem("party_pet");
+})();
+
+// gameKey 用來記錄這一局領過沒有，重新整理或重進房間不會重複領
+function addPetReward(food = 3, coins = 10, gameKey = "") {
+  let done = [];
+  try { done = JSON.parse(localStorage.getItem("party_rewarded_v1")) || []; } catch (e) {}
+  if (gameKey) {
+    if (done.includes(gameKey)) return;
+    done.push(gameKey);
+    localStorage.setItem("party_rewarded_v1", JSON.stringify(done.slice(-50)));
+  }
+  addToPetWallet(food, coins);
 }
 
 function getCurrentPetBadge() {
-  const pet = JSON.parse(localStorage.getItem("party_pet") || '{"icon":"🐣"}');
-  return pet.icon || "🐣";
+  return localStorage.getItem("party_pet") || "🥚 魔界小斑點";
 }
