@@ -89,6 +89,7 @@
     <div id="area-end" class="hidden">
       <h2>🏆 最終派對結算排行榜</h2>
       <div id="ui-ranks" style="margin-bottom:15px;"></div>
+      <p id="ui-reward" style="text-align:center; color:#8ac926; font-weight:bold; margin-bottom:12px;"></p>
       <h2 style="font-size:1.1rem; margin-top:16px;">📜 本局每題戰況總覽</h2>
       <div id="ui-history" style="max-height:360px; overflow-y:auto; margin-bottom:15px;"></div>
       <button class="btn btn-primary hidden" id="btn-restart" onclick="resetLobby()">🔄 再來一局（回設定）</button>
@@ -107,13 +108,13 @@
 <div class="modal hidden" id="m-rule">
   <div class="modal-box">
     <h2>📖 限時瞎掰王規則</h2>
-    <p>1. 系統出冷知識題目，45 秒內可隨時修改並送出你的「假答案」。<br>2. 20 秒內選出哪一個才是「真正答案」（時間內可隨時點選改選）。<br>3. <b>猜中真相 +2 分</b>；<b>每騙到 1 人選你的假答案 +1 分</b>！</p>
+    <p>1. 系統出冷知識題目，45 秒內可隨時修改並送出你的「假答案」。<br>2. 20 秒內選出哪一個才是「真正答案」（時間內可隨時點選改選）。<br>3. <b>猜中真相 +2 分</b>；<b>每騙到 1 人選你的假答案 +1 分</b>！<br>4. <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分同名次，0 分不給。一人房有得分可拿 <b>🍖1 💰5</b>，每天最多 3 次。</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">開始騙人！</button>
   </div>
 </div><script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="questions.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-let roomCode = "", roomRef = null, roomData = null, tmr = null, lastRnd = -1, rewardedRnd = -1, joinedOnce = false;
+let roomCode = "", roomRef = null, roomData = null, tmr = null, lastRnd = -1, joinedOnce = false;
 function checkReady() {
   saveProfile();
   if (!myName) { alert("請先輸入你的大名！"); return false; }
@@ -280,7 +281,7 @@ function renderGame() {
   ["wait", "write", "vote", "reveal", "end"].forEach(s => document.getElementById("area-" + s).classList.toggle("hidden", roomData.state !== s));
   clearInterval(tmr);
   if (roomData.state === "wait") {
-    lastRnd = -1; rewardedRnd = -1;
+    lastRnd = -1;
     document.getElementById("host-cfg").classList.toggle("hidden", !isHost);
     document.getElementById("guest-cfg").classList.toggle("hidden", isHost);
     document.getElementById("sel-maxq").value = String(maxQ);
@@ -329,7 +330,7 @@ function renderGame() {
     document.getElementById("btn-next").classList.toggle("hidden", !isHost);
     document.getElementById("txt-next-host").classList.toggle("hidden", isHost);
   } else if (roomData.state === "end") {
-    if (rewardedRnd !== roomData.round) { rewardedRnd = roomData.round; addPetReward(3, 15, "rooms/" + roomCode + "/" + (roomData.gameId || roomData.createdAt)); }
+    document.getElementById("ui-reward").innerText = claimReward(players, myId, "rooms/" + roomCode + "/" + (roomData.gameId || roomData.createdAt));
     const sorted = pIds.map(id => ({ id, ...players[id] })).sort((a, b) => (b.score || 0) - (a.score || 0));
     const medals = ["🥇", "🥈", "🥉"];
     document.getElementById("ui-ranks").innerHTML = sorted.map((p, i) => `<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>${medals[i] || (i + 1) + "."}</b>${avHtml(p.av)}<b>${esc(p.name)}</b></div><b style="color:#ffbe0b;font-size:1.15rem;">${esc(p.score || 0)} 分</b></div>`).join("");
