@@ -141,7 +141,11 @@ function createRoom(isPublic) {
 function joinByCode() {
   const c = document.getElementById("in-code").value.trim().toUpperCase();
   if (c.length !== 4) return alert("請輸入4碼房號！"); if (!checkReady()) return;
-  getDb().ref("rooms/" + c).once("value", s => { if (!s.exists()) return alert("找不到此房間！"); joinRoom(c); });
+  getDb().ref("rooms/" + c).once("value", s => { if (!s.exists()) return alert("找不到此房間！");
+    const ps = s.val().players || {};
+    if (!ps[myId] && Object.keys(ps).length >= 8) return alert("房間已滿（上限 8 人）！");
+    joinRoom(c);
+  });
 }
 function syncPresence() {
   if (!roomRef || !myId) return;
@@ -153,12 +157,17 @@ function syncPresence() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && roomRef) syncPresence();
 });
+let connRef = null;
+function watchConnection() {
+  connRef = getDb().ref(".info/connected");
+  connRef.on("value", s => { if (s.val() === true && joinedOnce) syncPresence(); });
+}
 function joinRoom(code) {
   roomCode = code; roomRef = getDb().ref("rooms/" + code); joinedOnce = false;
   const pRef = roomRef.child("players/" + myId);
   pRef.once("value", s => {
     const oldScore = s.exists() ? (s.val().score || 0) : 0;
-    pRef.set({ name: myName, av: myAv, score: oldScore, online: true }).then(() => { joinedOnce = true; });
+    pRef.set({ name: myName, av: myAv, score: oldScore, online: true }).then(() => { joinedOnce = true; watchConnection(); });
     pRef.child("online").onDisconnect().set(false);
   });
   roomRef.child("lastActive").set(Date.now());
@@ -167,7 +176,14 @@ function joinRoom(code) {
   document.getElementById("ui-code").innerText = code;
   roomRef.on("value", snap => {
     roomData = snap.val();
-    if (!roomData) { if (joinedOnce) { alert("房間已解散！"); location.reload(); } return; }
+    if (!roomData || !roomData.state) {
+      if (joinedOnce) {
+        roomRef.off(); if (connRef) connRef.off();
+        if (roomData) roomRef.remove(); // 清掉斷線重連留下的空殼房間
+        alert("房間已解散！"); location.reload();
+      }
+      return;
+    }
     const pIds = Object.keys(roomData.players || {});
     if (pIds.length === 0) {
       if (joinedOnce && Date.now() - (roomData.createdAt || 0) > 4000) roomRef.remove();
@@ -183,7 +199,7 @@ function joinRoom(code) {
 }
 function leaveRoom() {
   if (roomRef) {
-    roomRef.off();
+    roomRef.off(); if (connRef) connRef.off();
     roomRef.child("players/" + myId).remove().then(() => {
       roomRef.child("players").once("value", s => { if (!s.exists()) roomRef.remove(); location.reload(); });
     });
@@ -201,7 +217,7 @@ function startRound() {
   let pool = QUESTIONS.map((_, i) => i).filter(i => !used.includes(i));
   if (pool.length === 0) { pool = QUESTIONS.map((_, i) => i); used.length = 0; }
   const qIdx = pool[Math.floor(Math.random() * pool.length)]; used.push(qIdx);
-  roomRef.update({ state: "write", round: (roomData.round || 0) + 1, qIdx: qIdx, usedQ: used, lies: null, votes: null, phaseEnd: Date.now() + 45000, lastActive: Date.now() });
+  roomRef.update({ state: "write", round: (roomData.round || 0) + 1, gameId: roomData.round ? (roomData.gameId || roomData.createdAt) : Date.now(), qIdx: qIdx, usedQ: used, lies: null, votes: null, phaseEnd: Date.now() + 45000, lastActive: Date.now() });
 }
 function nextStep() {
   if (!roomData || roomData.host !== myId) return;
@@ -256,10 +272,10 @@ function renderGame() {
   const isHost = roomData.host === myId, players = roomData.players || {}, pIds = Object.keys(players), maxQ = roomData.maxQ || 20;
   const activeIds = pIds.filter(id => players[id].online !== false);
   document.getElementById("ui-pub").innerText = roomData.isPublic ? "[公開房]" : "[私人房]";
-  document.getElementById("live-scores").innerHTML = pIds.map(id => `<div class="score-chip" style="${players[id].online === false ? 'opacity:0.55;' : ''}">${avHtml(players[id].av)}<span>${players[id].name}${id === roomData.host ? "👑" : ""}${players[id].online === false ? "💤" : ""}</span><b style="color:#ffbe0b;">${players[id].score || 0}</b></div>`).join("");
-  document.getElementById("ui-plist").innerHTML = pIds.map(id => `<div class="player-card" style="${players[id].online === false ? 'opacity:0.55;' : ''}">${avHtml(players[id].av)}<b>${players[id].name}${id === roomData.host ? " 👑" : ""}${players[id].online === false ? " 💤" : ""}</b></div>`).join("");
+  document.getElementById("live-scores").innerHTML = pIds.map(id => `<div class="score-chip" style="${players[id].online === false ? 'opacity:0.55;' : ''}">${avHtml(players[id].av)}<span>${esc(players[id].name)}${id === roomData.host ? "👑" : ""}${players[id].online === false ? "💤" : ""}</span><b style="color:#ffbe0b;">${esc(players[id].score || 0)}</b></div>`).join("");
+  document.getElementById("ui-plist").innerHTML = pIds.map(id => `<div class="player-card" style="${players[id].online === false ? 'opacity:0.55;' : ''}">${avHtml(players[id].av)}<b>${esc(players[id].name)}${id === roomData.host ? " 👑" : ""}${players[id].online === false ? " 💤" : ""}</b></div>`).join("");
   const cBox = document.getElementById("ui-chat");
-  cBox.innerHTML = Object.values(roomData.chat || {}).slice(-30).map(m => `<div class="chat-msg"><b style="color:#ff7597;">${m.name}：</b>${m.txt}</div>`).join("");
+  cBox.innerHTML = Object.values(roomData.chat || {}).slice(-30).map(m => `<div class="chat-msg"><b style="color:#ff7597;">${esc(m.name)}：</b>${esc(m.txt)}</div>`).join("");
   cBox.scrollTop = cBox.scrollHeight;
   ["wait", "write", "vote", "reveal", "end"].forEach(s => document.getElementById("area-" + s).classList.toggle("hidden", roomData.state !== s));
   clearInterval(tmr);
@@ -293,7 +309,7 @@ function renderGame() {
     document.getElementById("vote-lock").classList.toggle("hidden", !votes[myId]);
     let opts = [{ id: "TRUTH", txt: q.a }]; Object.keys(lies).forEach(uid => opts.push({ id: uid, txt: lies[uid] }));
     opts.sort((a, b) => hashOrder(roomCode + roomData.round + a.id + a.txt) - hashOrder(roomCode + roomData.round + b.id + b.txt));
-    document.getElementById("ui-opts").innerHTML = opts.map(o => `<button class="opt-btn ${votes[myId] === o.id ? "voted" : ""}" ${o.id === myId ? "disabled" : ""} onclick="castVote('${o.id}')">${o.txt}${o.id === myId ? " <small style='color:#ffbe0b;'>(你的瞎掰)</small>" : ""}</button>`).join("");
+    document.getElementById("ui-opts").innerHTML = opts.map(o => `<button class="opt-btn ${votes[myId] === o.id ? "voted" : ""}" ${o.id === myId ? "disabled" : ""} data-id="${esc(o.id)}" onclick="castVote(this.dataset.id)">${esc(o.txt)}${o.id === myId ? " <small style='color:#ffbe0b;'>(你的瞎掰)</small>" : ""}</button>`).join("");
     if (isHost && vCnt >= activeIds.length && activeIds.length > 0) calcScoresAndReveal();
     tmr = setInterval(() => {
       const left = Math.max(0, Math.ceil((roomData.phaseEnd - Date.now()) / 1000)); document.getElementById("ui-t2").innerText = left;
@@ -301,10 +317,10 @@ function renderGame() {
     }, 500);
   } else if (roomData.state === "reveal") {
     const q = QUESTIONS[roomData.qIdx] || { a: "", ex: "" }, lies = roomData.lies || {}, votes = roomData.votes || {};
-    let html = `<div class="opt-btn correct" style="cursor:default;">✅ 正確答案：${q.a}</div>`;
+    let html = `<div class="opt-btn correct" style="cursor:default;">✅ 正確答案：${esc(q.a)}</div>`;
     Object.keys(lies).forEach(uid => {
       const fooled = Object.keys(votes).filter(v => votes[v] === uid).map(v => players[v]?.name || "路人");
-      html += `<div class="opt-btn" style="cursor:default;"><b>${lies[uid]}</b> <small style="color:#ffbe0b;">(${players[uid]?.name || "玩家"} 編造)</small><div style="font-size:0.85rem; color:#ff7597; margin-top:4px;">騙到：${fooled.length ? fooled.join("、") : "沒人上當"}</div></div>`;
+      html += `<div class="opt-btn" style="cursor:default;"><b>${esc(lies[uid])}</b> <small style="color:#ffbe0b;">(${esc(players[uid]?.name || "玩家")} 編造)</small><div style="font-size:0.85rem; color:#ff7597; margin-top:4px;">騙到：${fooled.length ? esc(fooled.join("、")) : "沒人上當"}</div></div>`;
     });
     document.getElementById("ui-revs").innerHTML = html;
     document.getElementById("ui-exp").innerHTML = `<b style="color:#8ac926;">💡 冷知識科普詳解：</b><br>${q.ex || q.exp || "（本題尚無補充詳解）"}`;
@@ -313,14 +329,14 @@ function renderGame() {
     document.getElementById("btn-next").classList.toggle("hidden", !isHost);
     document.getElementById("txt-next-host").classList.toggle("hidden", isHost);
   } else if (roomData.state === "end") {
-    if (rewardedRnd !== roomData.round) { rewardedRnd = roomData.round; addPetReward(3, 15); }
+    if (rewardedRnd !== roomData.round) { rewardedRnd = roomData.round; addPetReward(3, 15, "rooms/" + roomCode + "/" + (roomData.gameId || roomData.createdAt)); }
     const sorted = pIds.map(id => ({ id, ...players[id] })).sort((a, b) => (b.score || 0) - (a.score || 0));
     const medals = ["🥇", "🥈", "🥉"];
-    document.getElementById("ui-ranks").innerHTML = sorted.map((p, i) => `<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>${medals[i] || (i + 1) + "."}</b>${avHtml(p.av)}<b>${p.name}</b></div><b style="color:#ffbe0b;font-size:1.15rem;">${p.score || 0} 分</b></div>`).join("");
+    document.getElementById("ui-ranks").innerHTML = sorted.map((p, i) => `<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>${medals[i] || (i + 1) + "."}</b>${avHtml(p.av)}<b>${esc(p.name)}</b></div><b style="color:#ffbe0b;font-size:1.15rem;">${esc(p.score || 0)} 分</b></div>`).join("");
     const hist = Object.values(roomData.history || {}).sort((a, b) => a.round - b.round);
     document.getElementById("ui-history").innerHTML = hist.map(h => {
-      const rows = Object.values(h.records || {}).map(r => `<div style="font-size:0.85rem; margin-top:4px; padding-left:6px; border-left:3px solid ${r.isRight ? "#8ac926" : "#ff7597"};"><b>${r.name}</b>：編了「${r.lie}」｜選了「${r.pickText}」${r.isRight ? " ✅" : " ❌"}</div>`).join("");
-      return `<div style="background:#1a1025; border:3px solid #4a2c6b; padding:10px; margin-bottom:10px;"><div style="color:#ffbe0b; font-weight:bold;">第 ${h.round} 題：${h.q}</div><div style="color:#8ac926; font-size:0.9rem; margin-top:4px;">🎯 正確答案：${h.a}</div>${rows}</div>`;
+      const rows = Object.values(h.records || {}).map(r => `<div style="font-size:0.85rem; margin-top:4px; padding-left:6px; border-left:3px solid ${r.isRight ? "#8ac926" : "#ff7597"};"><b>${esc(r.name)}</b>：編了「${esc(r.lie)}」｜選了「${esc(r.pickText)}」${r.isRight ? " ✅" : " ❌"}</div>`).join("");
+      return `<div style="background:#1a1025; border:3px solid #4a2c6b; padding:10px; margin-bottom:10px;"><div style="color:#ffbe0b; font-weight:bold;">第 ${esc(h.round)} 題：${esc(h.q)}</div><div style="color:#8ac926; font-size:0.9rem; margin-top:4px;">🎯 正確答案：${esc(h.a)}</div>${rows}</div>`;
     }).join("") || "<p style='text-align:center;color:#aaa;'>尚無作答紀錄</p>";
     document.getElementById("btn-restart").classList.toggle("hidden", !isHost);
     document.getElementById("txt-end-host").classList.toggle("hidden", isHost);
