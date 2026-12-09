@@ -161,33 +161,23 @@
       gap: 10px;
       margin-top: 12px;
     }
-    .egg-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
+    .egg-grid { display: flex; flex-direction: column; gap: 10px; }
     .egg-item {
       background: #251638;
-      border: 3px solid #ff7597;
+      border: 3px solid #4a2c6b;
       padding: 10px;
-      text-align: center;
       box-shadow: 3px 3px 0px #000;
     }
-    .egg-item.active {
-      background: #331c4a;
-      border-color: #ffbe0b;
-    }
-    .dex-stages-row {
-      display: flex;
-      justify-content: center;
-      gap: 4px;
-      margin-bottom: 6px;
-    }
-    .dex-stages-row .pet-dex-mini {
-      width: 34px;
-      height: 34px;
-      margin: 0;
-    }
+    .egg-item.active { background: #3d2358; border-color: #ffbe0b; }
+    .egg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .egg-head button { padding: 6px 10px; font-size: 12px; font-weight: bold; border: 2px solid #000; cursor: pointer; white-space: nowrap; }
+    .egg-head button:disabled { cursor: default; }
+    .egg-status { font-size: 12px; color: #bba9d9; margin-top: 2px; }
+    .dex-stages-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+    .dex-stage { padding: 4px 0; border: 2px solid transparent; font-size: 11px; color: #bba9d9; }
+    .dex-stage.now { border-color: #ffbe0b; background: #1a1025; color: #ffbe0b; font-weight: bold; }
+    .dex-icon { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .dex-stages-row .pet-dex-mini { width: 40px; height: 40px; margin: 0; border: 0; }
     .stage-pill {
       display: inline-block;
       padding: 2px 8px;
@@ -197,7 +187,9 @@
       color: #ffbe0b;
       border: 2px solid #ff7597;
       margin-left: 6px;
-    }</style>
+    }
+    .game-area { justify-content: flex-start; }
+    .pet-card { margin-bottom: 16px; }</style>
 </head>
 <body>
   <header>
@@ -227,7 +219,6 @@
             <div id="pet-screen" class="pet-screen" onclick="patPet()">
               <div class="pet-hud-top">
                 <span id="pet-wallet-hud" class="pet-badge-pill">🍖 飼料: 0 | 💰 金幣: 0</span>
-                <span id="pet-carry-hud" class="pet-badge-pill">✨ 隨行中</span>
               </div>
               <div id="pet-avatar" class="pet-sprite-stage stage-0 bounce" role="img" aria-label="使魔外觀"></div>
               <div id="poop-layer" class="poop-layer" title="點擊清理便便"></div>
@@ -259,6 +250,11 @@
         </div><div>
          
           <div class="pet-card">
+            <h3 style="margin:0 0 6px 0;color:#ffbe0b;">🧬 我的使魔蛋</h3>
+            <p style="font-size:12px;color:#e0d4f5;margin:0 0 10px 0;line-height:1.5;">亮框是目前的階段。換蛋不會清除進度。</p>
+            <div id="egg-dex-list" class="egg-grid"></div>
+          </div>
+          <div class="pet-card">
             <h3 style="margin:0 0 8px 0;color:#ffbe0b;">📜 養成日誌</h3>
             <div id="pet-log" style="font-size:12px;line-height:1.65;color:#e0d4f5;max-height:140px;overflow-y:auto;"></div>
           </div>
@@ -270,19 +266,12 @@
       <div class="pet-card" style="margin-bottom:0;">
         <h3 style="margin:0 0 10px 0;color:#ffbe0b;">💡 使魔養成小撇步</h3>
         <ul style="padding-left:18px;margin:0;font-size:13px;line-height:1.75;color:#e0d4f5;">
-          <li>玩「限時瞎掰王」或「1A2B」可獲得飼料與金幣。</li>
+          <li>派對遊戲拿到前三名可獲得飼料與金幣（一人房每天 3 次小獎勵）。</li>
           <li>每次開啟頁面會依離開時間自動計算狀態與便便。</li>
           <li>摸摸冷卻 10 秒、每日最多 15 次摸摸會加成長值，之後只加心情。</li>
           <li>點擊畫面上的「💩」也可以直接清理便便拿金幣！</li>
         </ul>
       </div>
-       <div class="pet-card">
-            <h3 style="margin:0 0 8px 0;color:#ffbe0b;">🧬 魔界使魔蛋圖鑑與進化</h3>
-            <p style="font-size:12px;color:#e0d4f5;margin:0 0 12px 0;line-height:1.5;">
-              成長值達標自動進化：蛋（60）➔ 幼年期（160）➔ 成長期（320）➔ 究極魔王完全體。
-            </p>
-            <div id="egg-dex-list" class="egg-grid"></div>
-          </div>
     </div>
     </div>
 
@@ -624,7 +613,6 @@
       avatarEl.className = 'pet-sprite-stage stage-' + petState.stage + ' bounce';
 
       document.getElementById('pet-wallet-hud').textContent = '🍖 飼料: ' + walletState.food + ' | 💰 金幣: ' + walletState.coins;
-      document.getElementById('pet-carry-hud').textContent = '✨ 隨行: ' + badgeText;
 
       document.getElementById('val-hunger').textContent = Math.round(petState.hunger) + ' / 100';
       document.getElementById('bar-hunger').style.width = petState.hunger + '%';
@@ -662,14 +650,20 @@
         const isCurrent = petState.eggId === item.id;
         const card = document.createElement('div');
         card.className = 'egg-item' + (isCurrent ? ' active' : '');
-        const btnText = isCurrent ? '✔ 隨行中' : (isUnlocked ? '切換此蛋' : '解鎖 (' + item.cost + '金幣)');
-        const previewHtml = item.id === 'spotted'
-          ? '<div class="dex-stages-row"><div class="pet-dex-mini stage-0"></div><div class="pet-dex-mini stage-1"></div><div class="pet-dex-mini stage-2"></div><div class="pet-dex-mini stage-3"></div></div>'
-          : '<div style="font-size:26px;margin-bottom:4px;">' + item.badgeIcons.join(' ') + '</div>';
+        const kept = isCurrent ? petState : petState.eggs[item.id];
+        const nowStage = isUnlocked ? (kept ? kept.stage : 0) : -1;
+        const stagesHtml = ['蛋', '幼年', '成長', '究極'].map(function(label, i) {
+          const pic = item.id === 'spotted'
+            ? '<div class="pet-dex-mini stage-' + i + '"></div>'
+            : item.badgeIcons[i];
+          return '<div class="dex-stage' + (i === nowStage ? ' now' : '') + '"><div class="dex-icon">' + pic + '</div>' + label + '</div>';
+        }).join('');
+        const status = !isUnlocked ? '🔒 尚未解鎖' : '目前：' + STAGE_NAMES[nowStage];
+        const btnText = isCurrent ? '✔ 隨行中' : (isUnlocked ? '帶牠出門' : '解鎖 💰' + item.cost);
         card.innerHTML =
-          previewHtml +
-          '<div style="font-weight:bold;margin:4px 0;">' + item.name + '</div>' +
-          '<button type="button" class="' + (isCurrent ? 'btn-green' : 'btn-sec') + '" style="padding:4px 8px;font-size:12px;width:100%;" onclick="handleEggAction(\'' + item.id + '\')">' + btnText + '</button>';
+          '<div class="egg-head"><div><b>' + item.name + '</b><div class="egg-status">' + status + '</div></div>' +
+          '<button type="button" class="' + (isCurrent ? 'btn-green' : 'btn-sec') + '"' + (isCurrent ? ' disabled' : '') + ' onclick="handleEggAction(\'' + item.id + '\')">' + btnText + '</button></div>' +
+          '<div class="dex-stages-row">' + stagesHtml + '</div>';
         dexEl.appendChild(card);
       });
 
