@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🕵️ 誰是臥底 - 魔界像素派對</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+@media (max-width: 500px) {
+  header { padding: 10px 10px; }
+  .logo { font-size: 1.05rem; letter-spacing: 0; white-space: nowrap; }
+  .header-btns button, .header-btns a { padding: 5px 8px; font-size: 0.78rem; margin-left: 4px; }
+}
+.rank-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #1a1025; border: 3px solid #ff7597; padding: 10px 14px; margin-bottom: 8px; }
+.say-row { background: #1a1025; border-left: 4px solid #ffbe0b; padding: 6px 10px; margin-bottom: 6px; word-break: break-all; }
+.say-log { max-height: 220px; overflow-y: auto; margin-bottom: 12px; }
+.word-box { text-align: center; }
+.word-box b { color: #e63946; font-size: 1.6rem; }
+.note { text-align: center; color: #ccc; font-size: 0.9rem; margin: 8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🕵️ 誰是臥底</div>
+  <div class="header-btns">
+    <a href="index.html">🏠 大廳</a>
+    <button onclick="document.getElementById('m-rule').classList.remove('hidden')">📖 規則</button>
+    <button class="danger hidden" id="btn-leave" onclick="leaveRoom()">🚪 離開</button>
+  </div>
+</header>
+<div id="live-scores" class="hidden"></div>
+<div class="main-wrap">
+  <div class="game-area" id="v-lobby">
+    <h2>選擇你的像素特務頭貼</h2>
+    <div class="av-grid" id="av-grid"></div>
+    <label class="btn btn-sec" style="text-align:center; display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
+    <input type="text" id="in-name" placeholder="輸入你的大名..." maxlength="10" oninput="saveProfile()">
+    <button class="btn btn-primary" onclick="quickMatch()">🎲 隨機配對（公開房）</button>
+    <button class="btn btn-green" onclick="createRoom(false)">🏠 建立私人房間</button>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="margin-bottom:0; text-transform:uppercase;">
+      <button class="btn btn-sec" style="width:120px; margin-bottom:0;" onclick="joinByCode()">加入</button>
+    </div>
+  </div>
+  <div class="game-area hidden" id="v-game">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+      <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
+      <button class="btn btn-sec" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="copyInvite()">🔗 複製邀請</button>
+    </div>
+
+    <div id="area-wait" style="text-align:center;">
+      <p style="margin-bottom:10px;">等待玩家加入中（需要 3～8 人）...</p>
+      <div class="player-list" id="ui-plist"></div>
+      <div id="host-cfg" class="hidden">
+        <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:6px;">🎯 本場局數：</label>
+        <select id="sel-maxm" onchange="updateCfg()">
+          <option value="1">1 局</option>
+          <option value="3">3 局（標準）</option>
+          <option value="5">5 局</option>
+        </select>
+        <label style="display:block; margin-bottom:12px;"><input type="checkbox" id="chk-blank" onchange="updateCfg()"> 加入白板（5 人以上才生效）</label>
+      </div>
+      <p id="guest-cfg" style="color:#ffbe0b; margin-bottom:10px;"></p>
+      <button class="btn btn-green hidden" id="btn-start" onclick="startMatch()">▶ 開始遊戲</button>
+      <p id="txt-wait-host" class="note">等待房主開始遊戲...</p>
+    </div>
+
+    <div id="area-play" class="hidden">
+      <div class="timer">⏳ <span id="ui-time">--</span></div>
+      <div style="text-align:center; color:#ffbe0b; margin-bottom:8px;" id="ui-title"></div>
+      <div class="q-box word-box" id="ui-word"></div>
+      <div class="say-log" id="ui-says"></div>
+
+      <div id="box-say" class="hidden">
+        <input type="text" id="in-say" placeholder="用一句話形容你的詞（不能直接講出來）" maxlength="30" onkeydown="if(event.key==='Enter')submitSay()">
+        <button class="btn btn-primary" onclick="submitSay()">🗣️ 送出發言</button>
+      </div>
+      <div id="box-vote" class="hidden"><div id="ui-votes"></div></div>
+      <div id="box-guess" class="hidden">
+        <input type="text" id="in-guess" placeholder="猜平民的詞是什麼" maxlength="10">
+        <button class="btn btn-primary" onclick="submitGuess()">🎯 送出猜測（只有一次）</button>
+      </div>
+      <div id="box-out" class="hidden">
+        <div class="q-box" style="text-align:center;" id="ui-out"></div>
+        <button class="btn btn-green hidden" id="btn-continue" onclick="continueMatch()">▶ 下一輪發言</button>
+      </div>
+      <p class="note" id="ui-status"></p>
+    </div>
+
+    <div id="area-over" class="hidden">
+      <h2 id="ui-winner"></h2>
+      <div class="q-box" style="text-align:center;" id="ui-words"></div>
+      <div id="ui-roles"></div>
+      <button class="btn btn-green hidden" id="btn-next" onclick="nextStep()">▶ 下一局</button>
+      <p class="note" id="txt-next-host">等待房主繼續...</p>
+    </div>
+
+    <div id="area-end" class="hidden">
+      <h2>🏆 最終排行榜</h2>
+      <div id="ui-ranks" style="margin-bottom:15px;"></div>
+      <p id="ui-reward" style="text-align:center; color:#8ac926; font-weight:bold; margin-bottom:12px;"></p>
+      <button class="btn btn-primary hidden" id="btn-restart" onclick="resetLobby()">🔄 再來一場（回設定）</button>
+      <p class="note" id="txt-end-host">等待房主決定是否再來一場...</p>
+    </div>
+  </div>
+  <div class="chat-area hidden" id="v-chat">
+    <h2 style="font-size:1.1rem; margin-bottom:10px;">💬 魔界即時聊天室</h2>
+    <div class="chat-log" id="ui-chat"></div>
+    <div class="chat-input-row">
+      <input type="text" id="in-chat" placeholder="討論誰最可疑..." maxlength="40" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn btn-green" onclick="sendChat()">送出</button>
+    </div>
+  </div>
+</div>
+<div class="modal hidden" id="m-rule">
+  <div class="modal-box" style="max-height:90vh; overflow-y:auto;">
+    <h2>📖 誰是臥底規則</h2>
+    <p>1. 平民拿到同一個詞，臥底拿到相近的詞；你不會知道自己是不是臥底。白板拿不到詞。<br>
+    2. 照順序用一句話形容自己的詞（60 秒），不能直接講出詞。<br>
+    3. 全部講完後匿名投票（45 秒），最高票出局。平票沒人出局，連續兩次平票就從平票者中抽一人。<br>
+    4. 白板出局時有一次機會猜平民的詞，猜中就單獨獲勝。<br>
+    5. 臥底與白板全部出局＝平民贏；平民只剩 1 人，或臥底方人數比平民多＝臥底方贏。<br>
+    <b>計分</b>：平民贏每位平民 +3；臥底方贏每位臥底／白板 +6；白板猜中 +8；平民每次投中臥底方 +1（該局結束才加）。<br>
+    <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分同名次，0 分不給。</p>
+    <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">開始臥底！</button>
+  </div>
+</div>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="spy_words.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+let roomCode = "", roomRef = null, roomData = null, joinedOnce = false, clockOffset = 0, lastTurnKey = "";
+function checkReady() {
+  saveProfile();
+  if (!myName) { alert("請先輸入你的大名！"); return false; }
+  if (!getDb()) { alert("連線元件尚未載入，請重新整理網頁！"); return false; }
+  return true;
+}
+function quickMatch() {
+  if (!checkReady()) return; cleanDeadRooms("spy_rooms");
+  getDb().ref("spy_rooms").orderByChild("isPublic").equalTo(true).once("value", s => {
+    const rooms = s.val() || {}, valid = Object.keys(rooms).filter(k => rooms[k].state === "wait" && Object.keys(rooms[k].players || {}).length < 8);
+    if (valid.length > 0) joinRoom(valid[0]); else createRoom(true);
+  });
+}
+function createRoom(isPublic) {
+  if (!checkReady()) return;
+  const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const now = Date.now();
+  const initPlayers = {};
+  initPlayers[myId] = { name: myName, av: myAv, score: 0, online: true };
+  getDb().ref("spy_rooms/" + code).set({
+    host: myId, isPublic: isPublic, state: "wait", round: 0, maxM: 3, useBlank: false,
+    players: initPlayers, createdAt: now, lastActive: now
+  }).then(() => joinRoom(code)).catch(err => alert("建立房間失敗：" + (err && err.message ? err.message : err)));
+}
+function joinByCode() {
+  const c = document.getElementById("in-code").value.trim().toUpperCase();
+  if (c.length !== 4) return alert("請輸入4碼房號！"); if (!checkReady()) return;
+  getDb().ref("spy_rooms/" + c).once("value", s => { if (!s.exists()) return alert("找不到此房間！");
+    const ps = s.val().players || {};
+    if (!ps[myId] && Object.keys(ps).length >= 8) return alert("房間已滿（上限 8 人）！");
+    joinRoom(c);
+  });
+}
+function syncPresence() {
+  if (!roomRef || !myId) return;
+  const pRef = roomRef.child("players/" + myId);
+  pRef.update({ name: myName, av: myAv, online: true });
+  pRef.child("online").onDisconnect().set(false);
+  roomRef.child("lastActive").set(Date.now());
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && roomRef) syncPresence();
+});
+let connRef = null;
+function watchConnection() {
+  connRef = getDb().ref(".info/connected");
+  connRef.on("value", s => { if (s.val() === true && joinedOnce) syncPresence(); });
+}
+function joinRoom(code) {
+  roomCode = code; roomRef = getDb().ref("spy_rooms/" + code); joinedOnce = false;
+  const pRef = roomRef.child("players/" + myId);
+  pRef.once("value", s => {
+    const oldScore = s.exists() ? (s.val().score || 0) : 0;
+    pRef.set({ name: myName, av: myAv, score: oldScore, online: true }).then(() => { joinedOnce = true; watchConnection(); });
+    pRef.child("online").onDisconnect().set(false);
+  });
+  roomRef.child("lastActive").set(Date.now());
+  document.getElementById("v-lobby").classList.add("hidden");
+  ["v-game", "v-chat", "live-scores", "btn-leave"].forEach(id => document.getElementById(id).classList.remove("hidden"));
+  document.getElementById("ui-code").innerText = code;
+  roomRef.on("value", snap => {
+    roomData = snap.val();
+    if (!roomData || !roomData.state) {
+      if (joinedOnce) {
+        roomRef.off(); if (connRef) connRef.off();
+        if (roomData) roomRef.remove(); // 清掉斷線重連留下的空殼房間
+        alert("房間已解散！"); location.reload();
+      }
+      return;
+    }
+    const pIds = Object.keys(roomData.players || {});
+    if (pIds.length === 0) {
+      if (joinedOnce && Date.now() - (roomData.createdAt || 0) > 4000) roomRef.remove();
+      return;
+    }
+    const onlineIds = pIds.filter(id => roomData.players[id].online !== false);
+    const hostObj = roomData.players[roomData.host];
+    if (!hostObj || (hostObj.online === false && onlineIds.length > 0)) {
+      roomRef.child("host").set(onlineIds[0] || pIds[0]);
+    }
+    renderGame();
+  });
+}
+function leaveRoom() {
+  if (roomRef) {
+    roomRef.off(); if (connRef) connRef.off();
+    roomRef.child("players/" + myId).remove().then(() => {
+      roomRef.child("players").once("value", s => { if (!s.exists()) roomRef.remove(); location.reload(); });
+    });
+  } else location.reload();
+}
+function copyInvite() { const u = location.origin + location.pathname + "?room=" + roomCode; navigator.clipboard.writeText(u).then(() => alert("已複製邀請網址：" + u)); }
+function sendChat() {
+  const inp = document.getElementById("in-chat"), txt = inp.value.trim(); if (!txt || !roomRef) return;
+  inp.value = ""; roomRef.child("lastActive").set(Date.now()); roomRef.child("chat").push({ name: myName, txt: txt });
+}
+
+const SAY_MS = 60000, VOTE_MS = 45000, GUESS_MS = 30000;
+const ROLE_NAME = { civ: "平民", spy: "臥底", blank: "白板" };
+const now = () => Date.now() + clockOffset;
+
+function nameOf(id) { return (roomData.players[id] && roomData.players[id].name) || (roomData.names && roomData.names[id]) || "玩家"; }
+function aliveIds() { return (roomData.order || []).filter(id => roomData.players[id] && !(roomData.dead || {})[id]); }
+function isOnline(id) { return roomData.players[id] && roomData.players[id].online !== false; }
+function roleOf(id) { return roomData.roles && roomData.roles[id]; }
+function currentSpeaker() { return (roomData.queue || [])[roomData.turn || 0]; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function update(o) { o.lastActive = Date.now(); return roomRef.update(o); }
+
+function updateCfg() {
+  if (!roomData || roomData.host !== myId) return;
+  update({ maxM: parseInt(document.getElementById("sel-maxm").value, 10) || 3, useBlank: document.getElementById("chk-blank").checked });
+}
+
+// ---------- 房主負責推進遊戲 ----------
+function startMatch() {
+  if (!roomData || roomData.host !== myId) return;
+  const ids = Object.keys(roomData.players).filter(isOnline);
+  if (ids.length < 3) return alert("至少要 3 人才能開始！");
+  const used = roomData.usedW || [];
+  let pool = SPY_WORDS.map((_, i) => i).filter(i => !used.includes(i));
+  if (!pool.length) { pool = SPY_WORDS.map((_, i) => i); used.length = 0; }
+  const wi = pool[Math.floor(Math.random() * pool.length)];
+  const words = shuffle(SPY_WORDS[wi].slice());
+  const mixed = shuffle(ids.slice()), roles = {}, names = {};
+  const spies = ids.length >= 7 ? 2 : 1, blanks = roomData.useBlank && ids.length >= 5 ? 1 : 0;
+  mixed.forEach((id, i) => { roles[id] = i < spies ? "spy" : (i < spies + blanks ? "blank" : "civ"); names[id] = nameOf(id); });
+  const order = shuffle(ids.slice());
+  while (roles[order[0]] === "blank") order.push(order.shift()); // 白板不會第一個發言
+  const round = (roomData.round || 0) + 1;
+  update({
+    state: "say", round, gameId: round > 1 ? roomData.gameId : Date.now(), usedW: used.concat(wi),
+    civWord: words[0], spyWord: words[1], roles, names, order, queue: order, turn: 0, cycle: 1, ties: 0,
+    dead: null, said: null, votes: null, bonus: null, out: null, guess: null, winner: null, gains: null,
+    phaseEnd: now() + SAY_MS
+  });
+}
+
+function startVote() { update({ state: "vote", votes: null, phaseEnd: now() + VOTE_MS }); }
+
+function startSayCycle(extra) {
+  const alive = aliveIds();
+  update(Object.assign({ state: "say", queue: alive, turn: 0, cycle: (roomData.cycle || 1) + 1, votes: null, out: null, guess: null, phaseEnd: now() + SAY_MS }, extra || {}));
+}
+
+function checkWinner(dead) {
+  const alive = (roomData.order || []).filter(id => roomData.players[id] && !dead[id]);
+  const bad = alive.filter(id => roleOf(id) !== "civ").length, civ = alive.length - bad;
+  if (bad === 0) return "civ";
+  if (civ <= 1 || bad > civ) return "bad";
+  return null;
+}
+
+function finishMatch(winner) {
+  const updates = { state: "over", winner }, bonus = roomData.bonus || {}, gains = {};
+  (roomData.order || []).forEach(id => {
+    if (!roomData.players[id]) return;
+    const role = roleOf(id);
+    let pts = bonus[id] || 0;
+    if (winner === "civ" && role === "civ") pts += 3;
+    if (winner === "bad" && role !== "civ") pts += 6;
+    if (winner === "blank" && role === "blank") pts += 8;
+    gains[id] = pts;
+    updates["players/" + id + "/score"] = (roomData.players[id].score || 0) + pts;
+  });
+  updates.gains = gains;
+  update(updates);
+}
+
+function countVotes() {
+  const alive = aliveIds(), votes = roomData.votes || {}, tally = {};
+  const bonus = Object.assign({}, roomData.bonus || {});
+  alive.forEach(v => {
+    const t = votes[v];
+    if (!t || !alive.includes(t)) return;
+    tally[t] = (tally[t] || 0) + 1;
+    if (roleOf(v) === "civ" && roleOf(t) !== "civ") bonus[v] = (bonus[v] || 0) + 1;
+  });
+  const max = Math.max(0, ...Object.values(tally));
+  let top = Object.keys(tally).filter(id => tally[id] === max);
+  let ties = roomData.ties || 0;
+  if (top.length !== 1) {
+    ties++;
+    if (ties < 2) return update({ state: "out", out: { id: "", tally }, ties, bonus });
+    if (!top.length) top = alive;
+    top = [top[Math.floor(Math.random() * top.length)]];
+  }
+  const id = top[0], dead = Object.assign({}, roomData.dead || {}, { [id]: true });
+  const base = { out: { id, tally }, dead, ties: 0, bonus };
+  if (roleOf(id) === "blank") return update(Object.assign(base, { state: "guess", guess: null, phaseEnd: now() + GUESS_MS }));
+  update(Object.assign(base, { state: "out" }));
+}
+
+function continueMatch() {
+  if (!roomData || roomData.host !== myId || roomData.state !== "out") return;
+  const w = checkWinner(roomData.dead || {});
+  if (w) finishMatch(w); else startSayCycle();
+}
+
+// 只在計時器裡推進，避免寫入時重複觸發
+function hostTick() {
+  if (!roomData || roomData.host !== myId || !joinedOnce) return;
+  const st = roomData.state, timeUp = now() >= (roomData.phaseEnd || 0);
+  if (!["say", "vote", "guess"].includes(st)) return;
+  const w = st !== "guess" && checkWinner(roomData.dead || {}); // 有人中途離開
+  if (w) return finishMatch(w);
+  if (st === "say") {
+    const id = currentSpeaker();
+    if (!id) return startVote();
+    const gone = !roomData.players[id], key = "c" + roomData.cycle + "_" + id;
+    const said = (roomData.said || {})[key];
+    if (gone || said || timeUp) {
+      const o = { turn: (roomData.turn || 0) + 1, phaseEnd: now() + SAY_MS };
+      if (!said && !gone) o["said/" + key] = { id, txt: "（超時未發言）", n: roomData.turn || 0, c: roomData.cycle };
+      update(o);
+    }
+  } else if (st === "vote") {
+    const voters = aliveIds().filter(isOnline), votes = roomData.votes || {};
+    if (timeUp || (voters.length && voters.every(id => votes[id]))) countVotes();
+  } else if (st === "guess") {
+    if (roomData.guess != null || timeUp || !roomData.players[roomData.out.id]) {
+      if (String(roomData.guess || "").trim() === roomData.civWord) finishMatch("blank");
+      else update({ state: "out" });
+    }
+  }
+}
+
+function nextStep() {
+  if (!roomData || roomData.host !== myId) return;
+  if (roomData.round >= (roomData.maxM || 3)) update({ state: "end" });
+  else startMatch();
+}
+
+function resetLobby() {
+  if (!roomData || roomData.host !== myId) return;
+  const o = { state: "wait", round: 0 };
+  Object.keys(roomData.players).forEach(id => { o["players/" + id + "/score"] = 0; });
+  update(o);
+}
+
+// ---------- 玩家操作 ----------
+function submitSay() {
+  const txt = document.getElementById("in-say").value.trim();
+  if (!txt || roomData.state !== "say" || currentSpeaker() !== myId) return;
+  const word = roleOf(myId) === "spy" ? roomData.spyWord : (roleOf(myId) === "civ" ? roomData.civWord : "");
+  if (word && txt.replace(/\s/g, "").toUpperCase().includes(word.toUpperCase())) return alert("不能直接講出你的詞！");
+  document.getElementById("in-say").value = "";
+  update({ ["said/c" + roomData.cycle + "_" + myId]: { id: myId, txt, n: roomData.turn || 0, c: roomData.cycle } });
+}
+function castVote(tid) {
+  if (roomData.state !== "vote" || tid === myId || !aliveIds().includes(myId)) return;
+  update({ ["votes/" + myId]: tid });
+}
+function submitGuess() {
+  const txt = document.getElementById("in-guess").value.trim();
+  if (!txt || roomData.state !== "guess" || roomData.out.id !== myId || roomData.guess != null) return;
+  update({ guess: txt });
+}
+
+// ---------- 畫面 ----------
+function show(id, on) { document.getElementById(id).classList.toggle("hidden", !on); }
+function setText(id, t) { document.getElementById(id).innerText = t; }
+
+function renderGame() {
+  const isHost = roomData.host === myId, players = roomData.players || {}, pIds = Object.keys(players), st = roomData.state;
+  const dead = roomData.dead || {}, playing = ["say", "vote", "guess", "out"].includes(st);
+  setText("ui-pub", roomData.isPublic ? "[公開房]" : "[私人房]");
+  const tag = id => (id === roomData.host ? "👑" : "") + (players[id].online === false ? "💤" : "") + (playing && dead[id] ? "💀" : "");
+  document.getElementById("live-scores").innerHTML = pIds.map(id => `<div class="score-chip" style="${players[id].online === false ? 'opacity:0.55;' : ''}">${avHtml(players[id].av)}<span>${esc(players[id].name)}${tag(id)}</span><b style="color:#ffbe0b;">${esc(players[id].score || 0)}</b></div>`).join("");
+  document.getElementById("ui-plist").innerHTML = pIds.map(id => `<div class="player-card">${avHtml(players[id].av)}<b>${esc(players[id].name)}${tag(id)}</b></div>`).join("");
+  const cBox = document.getElementById("ui-chat");
+  cBox.innerHTML = Object.values(roomData.chat || {}).slice(-30).map(m => `<div class="chat-msg"><b style="color:#ff7597;">${esc(m.name)}：</b>${esc(m.txt)}</div>`).join("");
+  cBox.scrollTop = cBox.scrollHeight;
+
+  show("area-wait", st === "wait"); show("area-play", playing); show("area-over", st === "over"); show("area-end", st === "end");
+
+  if (st === "wait") {
+    show("host-cfg", isHost); show("guest-cfg", !isHost); show("btn-start", isHost); show("txt-wait-host", !isHost);
+    document.getElementById("sel-maxm").value = String(roomData.maxM || 3);
+    document.getElementById("chk-blank").checked = !!roomData.useBlank;
+    setText("guest-cfg", "🎯 共 " + (roomData.maxM || 3) + " 局｜白板：" + (roomData.useBlank ? "有" : "無"));
+  } else if (playing) {
+    const role = roleOf(myId), alive = aliveIds(), amAlive = alive.includes(myId);
+    setText("ui-title", "第 " + roomData.round + " / " + (roomData.maxM || 3) + " 局｜第 " + roomData.cycle + " 輪｜" + ({ say: "輪流發言", vote: "匿名投票", guess: "白板猜詞", out: "投票結果" })[st]);
+    document.getElementById("ui-word").innerHTML = !role ? "👀 觀戰中，下一局加入" :
+      (role === "blank" ? "你是 <b>白板</b><br><small>聽別人的形容，假裝你也有詞</small>" : "你的詞：<b>" + esc(role === "spy" ? roomData.spyWord : roomData.civWord) + "</b>");
+    const says = Object.values(roomData.said || {}).sort((a, b) => a.c - b.c || a.n - b.n);
+    const log = document.getElementById("ui-says");
+    log.innerHTML = says.map(s => `<div class="say-row"><small style="color:#ff7597;">第 ${esc(s.c)} 輪</small> <b>${esc(nameOf(s.id))}</b>：${esc(s.txt)}</div>`).join("") || '<p class="note">還沒有人發言</p>';
+    log.scrollTop = log.scrollHeight;
+
+    const turnKey = roomData.gameId + "_" + roomData.round + "_" + roomData.cycle + "_" + st;
+    if (turnKey !== lastTurnKey) { lastTurnKey = turnKey; document.getElementById("in-say").value = ""; document.getElementById("in-guess").value = ""; }
+
+    const speaker = currentSpeaker(), myTurn = st === "say" && speaker === myId;
+    show("box-say", myTurn); show("box-vote", st === "vote"); show("box-out", st === "out");
+    show("box-guess", st === "guess" && roomData.out.id === myId && roomData.guess == null);
+    show("ui-time", true);
+    let status = "";
+    if (st === "say") status = myTurn ? "輪到你發言了！" : (speaker ? "等待 " + nameOf(speaker) + " 發言..." : "準備投票...");
+    if (st === "vote") {
+      const votes = roomData.votes || {};
+      status = "已投票 " + alive.filter(id => votes[id]).length + "/" + alive.length + (amAlive ? "（時間內可改票）" : "（你不能投票）");
+      document.getElementById("ui-votes").innerHTML = alive.map(id => `<button class="opt-btn ${votes[myId] === id ? "voted" : ""}" ${id === myId || !amAlive ? "disabled" : ""} data-id="${esc(id)}" onclick="castVote(this.dataset.id)">${esc(nameOf(id))}${id === myId ? "（你）" : ""}</button>`).join("");
+    }
+    if (st === "guess") status = nameOf(roomData.out.id) + " 是白板！正在猜平民的詞...";
+    if (st === "out") {
+      const out = roomData.out || {}, tally = out.tally || {};
+      const counts = Object.keys(tally).map(id => esc(nameOf(id)) + " " + esc(tally[id]) + " 票").join("、") || "沒有人投票";
+      document.getElementById("ui-out").innerHTML = (out.id ? `💀 <b>${esc(nameOf(out.id))}</b> 出局！身分是 <b>${ROLE_NAME[roleOf(out.id)]}</b>` : "⚖️ 平票，沒有人出局") + `<br><small>${counts}</small>`;
+      const w = checkWinner(dead);
+      show("btn-continue", isHost);
+      setText("btn-continue", w ? "🏁 看本局結果" : "▶ 下一輪發言");
+      status = isHost ? "" : "等待房主繼續...";
+    }
+    setText("ui-status", status);
+  } else if (st === "over") {
+    const w = roomData.winner, gains = roomData.gains || {};
+    setText("ui-winner", w === "civ" ? "🎉 平民獲勝！" : (w === "blank" ? "🃏 白板猜中，單獨獲勝！" : "🕵️ 臥底方獲勝！"));
+    setText("ui-words", "平民詞：" + roomData.civWord + "　｜　臥底詞：" + roomData.spyWord);
+    document.getElementById("ui-roles").innerHTML = (roomData.order || []).map(id => `<div class="rank-row"><span>${esc(nameOf(id))}（${ROLE_NAME[roleOf(id)]}）</span><b style="color:#8ac926;">+${esc(gains[id] || 0)} 分</b></div>`).join("");
+    show("btn-next", isHost); show("txt-next-host", !isHost);
+    setText("btn-next", roomData.round >= (roomData.maxM || 3) ? "🏆 查看最終排名" : "▶ 下一局");
+  } else if (st === "end") {
+    const sorted = pIds.map(id => players[id]).sort((a, b) => (b.score || 0) - (a.score || 0));
+    document.getElementById("ui-ranks").innerHTML = sorted.map(p => {
+      const rank = 1 + sorted.filter(o => (o.score || 0) > (p.score || 0)).length;
+      return `<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>${["🥇", "🥈", "🥉"][rank - 1] || rank + "."}</b>${avHtml(p.av)}<b>${esc(p.name)}</b></div><b style="color:#ffbe0b;">${esc(p.score || 0)} 分</b></div>`;
+    }).join("");
+    setText("ui-reward", claimReward(players, myId, "spy_rooms/" + roomCode + "/" + roomData.gameId));
+    show("btn-restart", isHost); show("txt-end-host", !isHost);
+  }
+}
+
+setInterval(() => {
+  if (!roomData) return;
+  if (["say", "vote", "guess"].includes(roomData.state)) setText("ui-time", Math.max(0, Math.ceil((roomData.phaseEnd - now()) / 1000)) + "s");
+  else if (roomData.state === "out") setText("ui-time", "--");
+  hostTick();
+}, 500);
+
+if (getDb()) getDb().ref(".info/serverTimeOffset").on("value", s => { clockOffset = Number(s.val()) || 0; });
+initProfileUI();
+const urlRoom = new URLSearchParams(location.search).get("room");
+if (urlRoom) {
+  document.getElementById("in-code").value = urlRoom.toUpperCase();
+  if (myName) joinByCode();
+}
+</script>
+</body>
+</html>
