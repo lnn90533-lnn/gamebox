@@ -31,7 +31,7 @@
     <input type="text" id="in-name" placeholder="輸入你的大名（全站通用）..." maxlength="10" oninput="saveProfile()">
     <div class="pet-banner">
       <div style="font-size:0.9rem;">
-        🥚 <b>魔界使魔電子雞</b>：玩遊戲賺飼料與蛋殼碎片，解鎖專屬寵物蛋！
+        🥚 <b>魔界使魔電子雞</b>：玩遊戲賺飼料與金幣，解鎖專屬寵物蛋！
         <span id="hub-pet-badge" class="pet-status-tag">隨行：🥚 魔界小斑點</span>
         <span id="hub-pet-wallet" style="color:#ffd166; font-size:0.82rem; margin-left:4px;">🍖 0 | 💰 0</span>
       </div>
@@ -120,6 +120,7 @@ function syncHubPetStatus() {
 }
 initProfileUI();
 syncHubPetStatus();
+window.addEventListener('pageshow', syncHubPetStatus);
 </script>
 </body>
 </html>
