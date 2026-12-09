@@ -217,10 +217,12 @@
               <div>
                 <span id="pet-name-display" style="font-size:20px;font-weight:900;color:#ffbe0b;">魔界小斑點</span>
                 <span id="pet-stage-badge" class="stage-pill">🥚 蛋殼期</span>
+              </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
   <button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="renamePet()">✏️ 改名</button>
-<button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="localStorage.removeItem('party_pet_state_v1');localStorage.removeItem('party_pet');location.reload();">🔄 重置進度</button>
+<button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="resetPetProgress()">🔄 重置進度</button>
 </div>
+            </div>
 
             <div id="pet-screen" class="pet-screen" onclick="patPet()">
               <div class="pet-hud-top">
@@ -294,6 +296,7 @@
     const STAGE_EXP_GOALS = [60, 160, 320, 999];
     const PAT_COOLDOWN_MS = 10000;
     const DAILY_PAT_EXP_CAP = 15;
+    const POOP_INTERVAL_MS = 1.5 * 3600000;
     const EGG_CATALOG = [
       { id: 'spotted', name: '魔界小斑點', defaultPetName: '魔界小斑點', cost: 0, badgeIcons: ['🥚', '🐣', '👾', '👑'] },
       { id: 'flame', name: '炎獄火精靈', defaultPetName: '小炎', cost: 50, badgeIcons: ['🥚', '🔥', '😈', '🔱'] },
@@ -305,17 +308,29 @@
     let petState = null;
     let lastPatAt = 0;
 
+    // 用裝置當地時間，晚上 12 點換日
     function getTodayKey() {
-      return new Date().toISOString().slice(0, 10);
-   function resetPetProgress() {
-  localStorage.removeItem(PET_STORAGE_KEY);
-  localStorage.removeItem('party_pet');
-  petState = createDefaultPet(EGG_CATALOG[0]);
-  lastPatAt = 0;
-  saveAll();
-  setFloatMsg('🥚 已重置回魔界小斑點蛋！重新開始養成吧～');
-}
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
+
+    function resetPetProgress() {
+      if (!confirm('確定要重置嗎？所有使魔蛋的名字與成長進度都會清除，無法復原。\n（飼料、金幣與已解鎖的蛋會保留）')) return;
+      localStorage.removeItem(PET_STORAGE_KEY);
+      localStorage.removeItem('party_pet');
+      petState = createDefaultPet(EGG_CATALOG[0]);
+      lastPatAt = 0;
+      saveAll();
+      setFloatMsg('🥚 已重置回魔界小斑點蛋！重新開始養成吧～');
+    }
+
+    // 動作前重新讀取，避免蓋掉其他分頁剛領到的獎勵
+    function refreshState() {
+      walletState = loadWallet();
+      petState = loadPetState();
+      applyTimeElapsed();
+    }
+
     function loadWallet() {
       try {
         const raw = localStorage.getItem(WALLET_STORAGE_KEY);
@@ -347,6 +362,8 @@
         patDate: getTodayKey(),
         patExpCount: 0,
         lastTick: Date.now(),
+        poopMs: 0,
+        eggs: {},
         logs: new Array('使魔蛋誕生在魔界大廳！')
       };
     }
@@ -372,6 +389,8 @@
           patDate: patDate,
           patExpCount: patExpCount,
           lastTick: typeof parsed.lastTick === 'number' ? parsed.lastTick : Date.now(),
+          poopMs: typeof parsed.poopMs === 'number' ? parsed.poopMs : 0,
+          eggs: parsed.eggs && typeof parsed.eggs === 'object' ? parsed.eggs : {},
           logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 12) : new Array('歡迎回到魔界使魔小屋！')
         };
       } catch (e) {
@@ -385,25 +404,29 @@
       if (petState.logs.length > 12) {
         petState.logs = petState.logs.slice(0, 12);
       }
-    }function applyTimeElapsed() {
+    }
+    function applyTimeElapsed() {
       const now = Date.now();
       const elapsedMs = Math.max(0, now - petState.lastTick);
       const hours = elapsedMs / 3600000;
-      if (hours >= 0.05) {
-        const hungerDrop = Math.round(hours * 8);
-        const poopPenalty = petState.poop * 2;
-        const moodDrop = Math.round(hours * (6 + poopPenalty));
-        petState.hunger = Math.max(0, petState.hunger - hungerDrop);
-        petState.mood = Math.max(0, petState.mood - moodDrop);
-        const newPoops = Math.min(4, Math.floor(hours / 1.5));
-        if (newPoops > 0) {
-          petState.poop = Math.min(4, petState.poop + newPoops);
-        }
-        if (hungerDrop > 0 || moodDrop > 0 || newPoops > 0) {
-          addPetLog('經過 ' + hours.toFixed(1) + ' 小時，飽足-' + hungerDrop + '、心情-' + moodDrop);
-        }
+      const hungerDrop = hours * 8;
+      const moodDrop = hours * (6 + petState.poop * 2);
+      petState.hunger = Math.max(0, petState.hunger - hungerDrop);
+      petState.mood = Math.max(0, petState.mood - moodDrop);
+      // 便便時間累積計算，每滿 1.5 小時一坨
+      petState.poopMs += elapsedMs;
+      const newPoops = Math.floor(petState.poopMs / POOP_INTERVAL_MS);
+      petState.poopMs %= POOP_INTERVAL_MS;
+      petState.poop = Math.min(4, petState.poop + newPoops);
+      if (Math.round(hungerDrop) > 0) {
+        addPetLogIfAway(hours, hungerDrop, moodDrop);
       }
       petState.lastTick = now;
+    }
+
+    function addPetLogIfAway(hours, hungerDrop, moodDrop) {
+      if (hours < 0.1) return;
+      addPetLog('經過 ' + hours.toFixed(1) + ' 小時，飽足-' + Math.round(hungerDrop) + '、心情-' + Math.round(moodDrop));
     }
 
     function checkEvolution() {
@@ -426,7 +449,6 @@
     }
 
     function saveAll() {
-      petState.lastTick = Date.now();
       checkEvolution();
       const badgeText = syncPartyPetBadge();
       localStorage.setItem(PET_STORAGE_KEY, JSON.stringify(petState));
@@ -435,6 +457,7 @@
     }
 
     function feedPet() {
+      refreshState();
       if (walletState.food <= 0) {
         setFloatMsg('🍖 飼料用完啦！快去玩遊戲或每日打卡領飼料～');
         return;
@@ -459,6 +482,7 @@
         return;
       }
       lastPatAt = now;
+      refreshState();
       const today = getTodayKey();
       if (petState.patDate !== today) {
         petState.patDate = today;
@@ -478,6 +502,7 @@
     }
 
     function cleanPoop() {
+      refreshState();
       if (petState.poop <= 0) {
         setFloatMsg('✨ 地板亮晶晶，沒有便便可以清囉！');
         return;
@@ -494,6 +519,7 @@
     }
 
     function buyFeast() {
+      refreshState();
       if (walletState.coins < 30) {
         setFloatMsg('💰 魔界金幣不足 30 枚，先去玩遊戲賺金幣吧！');
         return;
@@ -508,6 +534,7 @@
     }
 
     function claimDailyReward() {
+      refreshState();
       const todayKey = getTodayKey();
       if (walletState.lastDaily === todayKey) {
         setFloatMsg('📅 今天已經簽到過囉！明天再來領獎勵～');
@@ -526,6 +553,7 @@
       if (!nextName) return;
       const trimmed = nextName.trim().slice(0, 10);
       if (!trimmed) return;
+      refreshState();
       petState.name = trimmed;
       addPetLog('使魔改名為「' + trimmed + '」');
       setFloatMsg('✨ 新名字「' + trimmed + '」真好聽！');
@@ -550,6 +578,11 @@
     function handleEggAction(eggId) {
       const eggObj = EGG_CATALOG.find(function(x) { return x.id === eggId; });
       if (!eggObj) return;
+      refreshState();
+      if (eggId === petState.eggId) {
+        setFloatMsg('✔ ' + petState.name + ' 已經在你身邊囉！');
+        return;
+      }
       const unlocked = getUnlockedEggs();
       if (unlocked.indexOf(eggId) === -1) {
         if (walletState.coins < eggObj.cost) {
@@ -562,12 +595,15 @@
         addPetLog('解鎖了新寵物蛋：「' + eggObj.name + '」');
         setFloatMsg('🎉 成功解鎖「' + eggObj.name + '」！');
       }
+      // 每顆蛋各自保留名字、階段與成長值
+      petState.eggs[petState.eggId] = { name: petState.name, stage: petState.stage, exp: petState.exp };
+      const kept = petState.eggs[eggId];
       petState.eggId = eggId;
-      petState.name = eggObj.defaultPetName;
-      petState.stage = 0;
-      petState.exp = 0;
+      petState.name = kept ? kept.name : eggObj.defaultPetName;
+      petState.stage = kept ? kept.stage : 0;
+      petState.exp = kept ? kept.exp : 0;
       addPetLog('切換隨行使魔為「' + eggObj.name + '」');
-      setFloatMsg('🥚 歡迎新夥伴「' + eggObj.name + '」！');
+      setFloatMsg((kept ? '🎒 ' + petState.name + ' 回到你身邊！' : '🥚 歡迎新夥伴「' + eggObj.name + '」！'));
       saveAll();
     }
 
@@ -590,9 +626,9 @@
       document.getElementById('pet-wallet-hud').textContent = '🍖 飼料: ' + walletState.food + ' | 💰 金幣: ' + walletState.coins;
       document.getElementById('pet-carry-hud').textContent = '✨ 隨行: ' + badgeText;
 
-      document.getElementById('val-hunger').textContent = petState.hunger + ' / 100';
+      document.getElementById('val-hunger').textContent = Math.round(petState.hunger) + ' / 100';
       document.getElementById('bar-hunger').style.width = petState.hunger + '%';
-      document.getElementById('val-mood').textContent = petState.mood + ' / 100';
+      document.getElementById('val-mood').textContent = Math.round(petState.mood) + ' / 100';
       document.getElementById('bar-mood').style.width = petState.mood + '%';
       document.getElementById('val-exp').textContent = petState.exp + ' / ' + goal;
       const expPct = Math.min(100, Math.round((petState.exp / goal) * 100));
@@ -639,7 +675,7 @@
 
       const logEl = document.getElementById('pet-log');
       logEl.innerHTML = petState.logs.map(function(line) {
-        return '<div>' + line + '</div>';
+        return '<div>' + esc(line) + '</div>';
       }).join('');
     }
 
@@ -649,6 +685,14 @@
       applyTimeElapsed();
       saveAll();
     })();
+
+    // 頁面開著也會持續計算狀態；切回頁面時立即更新
+    function tickPet() { refreshState(); saveAll(); }
+    setInterval(tickPet, 60000);
+    window.addEventListener('pageshow', tickPet);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible') tickPet();
+    });
   </script>
 </body>
 </html>
