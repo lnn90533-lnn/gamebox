@@ -119,6 +119,7 @@
     <div id="area-end" class="hidden">
       <h2>🏆 密碼破譯王最終排行榜</h2>
       <div id="ui-ranks" style="margin-bottom:15px;"></div>
+      <p id="ui-reward" style="text-align:center; color:#8ac926; font-weight:bold; margin-bottom:12px;"></p>
       <button class="btn btn-primary hidden" id="btn-restart" onclick="resetLobby()">🔄 再來一局（回設定）</button>
       <p id="txt-end-host" style="text-align:center; color:#ccc; font-size:0.9rem;">等待房主決定是否再來一局...</p>
     </div>
@@ -135,12 +136,12 @@
 <div class="modal hidden" id="m-rule">
   <div class="modal-box">
     <h2>📖 1A2B 密碼破譯戰規則</h2>
-    <p>1. 系統每回合隨機產生一組 <b>4 位不重複數字（0~9）</b>。<br>2. 每次猜測後提示 <b>nAmB</b>：<b>A</b> 代表數字與位置全對，<b>B</b> 代表數字對但位置錯。<br>3. <b>計分</b>：第 1 名破譯 <b>+10分</b>、第 2 名 <b>+7分</b>、第 3 名 <b>+5分</b>、其餘破譯 <b>+3分</b>；本回合<b>最少步數破譯者額外 +2分</b>！</p>
+    <p>1. 系統每回合隨機產生一組 <b>4 位不重複數字（0~9）</b>。<br>2. 每次猜測後提示 <b>nAmB</b>：<b>A</b> 代表數字與位置全對，<b>B</b> 代表數字對但位置錯。<br>3. <b>計分</b>：第 1 名破譯 <b>+10分</b>、第 2 名 <b>+7分</b>、第 3 名 <b>+5分</b>、其餘破譯 <b>+3分</b>；本回合<b>最少步數破譯者額外 +2分</b>！<br>4. <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分同名次，0 分不給。一人房有得分可拿 <b>🍖1 💰5</b>，每天最多 3 次。</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">開始破譯！</button>
   </div>
 </div><script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-let roomCode = "", roomRef = null, roomData = null, tmr = null, curDigits = [], noteState = {}, lastRnd = -1, rewardedRnd = -1, joinedOnce = false;
+let roomCode = "", roomRef = null, roomData = null, tmr = null, curDigits = [], noteState = {}, lastRnd = -1, joinedOnce = false;
 function checkReady() {
   saveProfile();
   if (!myName) { alert("請先輸入你的大名！"); return false; }
@@ -342,7 +343,7 @@ function renderGame() {
   document.getElementById("btn-force-end").classList.toggle("hidden", !(isHost && roomData.state === "play"));
   clearInterval(tmr);
   if (roomData.state === "wait") {
-    lastRnd = -1; rewardedRnd = -1;
+    lastRnd = -1;
     document.getElementById("host-cfg").classList.toggle("hidden", !isHost);
     document.getElementById("guest-cfg").classList.toggle("hidden", isHost);
     document.getElementById("sel-maxr").value = String(maxR);
@@ -389,7 +390,7 @@ function renderGame() {
     document.getElementById("btn-end-now").classList.toggle("hidden", !(isHost && maxR === 0));
     document.getElementById("txt-next-host").classList.toggle("hidden", isHost);
   } else if (roomData.state === "end") {
-    if (rewardedRnd !== roomData.round) { rewardedRnd = roomData.round; addPetReward(3, 15, "ab_rooms/" + roomCode + "/" + (roomData.gameId || roomData.createdAt)); }
+    document.getElementById("ui-reward").innerText = claimReward(players, myId, "ab_rooms/" + roomCode + "/" + (roomData.gameId || roomData.createdAt));
     const sorted = pIds.map(id => ({ id, ...players[id] })).sort((a, b) => (b.score || 0) - (a.score || 0)), medals = ["🥇", "🥈", "🥉"];
     document.getElementById("ui-ranks").innerHTML = sorted.map((p, i) => `<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>${medals[i] || (i + 1) + "."}</b><img src="${safeAv(p.av)}" class="av-img"><b>${esc(p.name)}</b></div><b style="color:#ffbe0b;font-size:1.15rem;">${esc(p.score || 0)} 分</b></div>`).join("");
     document.getElementById("btn-restart").classList.toggle("hidden", !isHost);
