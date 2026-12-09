@@ -162,16 +162,50 @@ function addToPetWallet(food, coins) {
   localStorage.removeItem("party_pet");
 })();
 
-// gameKey 用來記錄這一局領過沒有，重新整理或重進房間不會重複領
-function addPetReward(food = 3, coins = 10, gameKey = "") {
-  let done = [];
-  try { done = JSON.parse(localStorage.getItem("party_rewarded_v1")) || []; } catch (e) {}
-  if (gameKey) {
-    if (done.includes(gameKey)) return;
-    done.push(gameKey);
-    localStorage.setItem("party_rewarded_v1", JSON.stringify(done.slice(-50)));
+// 名次獎勵：只有前三名有；同分同名次；0 分不給
+const RANK_REWARDS = [{ food: 5, coins: 30 }, { food: 3, coins: 20 }, { food: 2, coins: 10 }];
+const SOLO_REWARD = { food: 1, coins: 5 };
+const SOLO_DAILY_LIMIT = 3;
+
+function readJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+}
+
+// 回傳要顯示在結算畫面的文字。同一局只結算一次，重新整理不會重複領
+function claimReward(players, uid, gameKey) {
+  const done = readJson("party_reward_result_v1", {});
+  if (done[gameKey]) return done[gameKey];
+  const me = players[uid];
+  if (!me) return "";
+  const ids = Object.keys(players), score = me.score || 0;
+  let msg;
+  if (score <= 0) {
+    msg = "本局沒有得分，沒有獎勵，下次加油！";
+  } else if (ids.length === 1) {
+    const d = new Date(), today = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    let solo = readJson("party_solo_reward_v1", {});
+    if (solo.date !== today) solo = { date: today, count: 0 };
+    if (solo.count >= SOLO_DAILY_LIMIT) {
+      msg = "今天的單人獎勵 " + SOLO_DAILY_LIMIT + " 次已領完，明天再來！";
+    } else {
+      solo.count++;
+      localStorage.setItem("party_solo_reward_v1", JSON.stringify(solo));
+      addToPetWallet(SOLO_REWARD.food, SOLO_REWARD.coins);
+      msg = "🎁 單人獎勵：🍖 " + SOLO_REWARD.food + "、💰 " + SOLO_REWARD.coins + "（今天第 " + solo.count + "/" + SOLO_DAILY_LIMIT + " 次）";
+    }
+  } else {
+    const rank = 1 + ids.filter(id => (players[id].score || 0) > score).length;
+    const r = RANK_REWARDS[rank - 1];
+    if (r) {
+      addToPetWallet(r.food, r.coins);
+      msg = "🎁 第 " + rank + " 名獎勵：🍖 " + r.food + "、💰 " + r.coins;
+    } else {
+      msg = "第 " + rank + " 名，前三名才有獎勵，下次加油！";
+    }
   }
-  addToPetWallet(food, coins);
+  done[gameKey] = msg;
+  localStorage.setItem("party_reward_result_v1", JSON.stringify(Object.fromEntries(Object.entries(done).slice(-50))));
+  return msg;
 }
 
 function getCurrentPetBadge() {
