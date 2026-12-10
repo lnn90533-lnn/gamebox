@@ -12,269 +12,179 @@
 </script>
 <script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
 <style>
-.bingo-grid { display:grid; gap:5px; margin:10px auto; max-width:360px; }
-.bcell { aspect-ratio:1/1; background:#1a1025; color:#fff; border:3px solid #6b5b9e; box-shadow:3px 3px 0 #000; font-size:1.05rem; font-weight:900; cursor:pointer; padding:0; }
-.bcell.marked { background:#ffbe0b; color:#000; border-color:#000; }
-.bcell.sel { outline:4px solid #ff7597; transform:translate(-1px,-1px); }
-.big-num { text-align:center; font-size:3rem; font-weight:900; color:#ffbe0b; text-shadow:3px 3px 0 #000; }
-.called-strip { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; margin:8px 0; }
-.called-strip span { background:#3c2259; border:2px solid #000; padding:2px 6px; font-size:0.8rem; }
-.pick-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:8px 0; }
-.pick-grid button { padding:8px 0; background:#3c2259; color:#fff; border:3px solid #000; font-weight:bold; cursor:pointer; }
-.pick-grid button:disabled { opacity:0.25; cursor:not-allowed; }
-@keyframes bingoPop { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
-.bingo-btn { animation:bingoPop 0.7s infinite; font-size:1.3rem; }
+.bingo { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; max-width:360px; margin:0 auto 12px; width:100%; }
+.cell { aspect-ratio:1; font-size:1.2rem; font-weight:900; background:#3c2259; color:#fff; border:3px solid #000; box-shadow:2px 2px 0 #000; cursor:pointer; }
+.cell.hit { background:#ff7597; }
+.cell.can { border-color:#ffbe0b; }
+.items { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:10px; }
+.items .btn { width:auto; margin:0; padding:8px 10px; font-size:0.9rem; }
+.heart { position:fixed; bottom:-40px; font-size:28px; pointer-events:none; z-index:300; animation:fly 2.5s ease-in forwards; }
+@keyframes fly { to { transform:translateY(-110vh) rotate(30deg); opacity:0; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">🎱 魔界賓果王</div>
-  <div class="header-btns">
-    <a href="index.html">🏠 大廳</a>
-    <button onclick="document.getElementById('m-rule').classList.remove('hidden')">📖 規則</button>
-    <button class="danger hidden" id="btn-leave" onclick="R.leave()">🚪 離開</button>
-  </div>
-</header>
-<div id="live-scores" class="hidden"></div>
-<div class="main-wrap">
-  <div class="game-area" id="v-lobby">
-    <h2>選擇你的像素賓果頭貼</h2>
-    <div class="av-grid" id="av-grid"></div>
-    <label class="btn btn-sec" style="text-align:center; display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
-    <input type="text" id="in-name" placeholder="輸入你的大名..." maxlength="10" oninput="saveProfile()">
-    <button class="btn btn-primary" onclick="R.quickMatch()">🎲 隨機配對（公開房）</button>
-    <button class="btn btn-green" onclick="R.createRoom(false)">🏠 建立私人房間</button>
-    <div style="display:flex; gap:8px;">
-      <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="margin-bottom:0; text-transform:uppercase;">
-      <button class="btn btn-sec" style="width:120px; margin-bottom:0;" onclick="R.joinByCode()">加入</button>
-    </div>
-  </div>
-  <div class="game-area hidden" id="v-game">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-      <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
-      <div style="display:flex; gap:6px;"><button class="btn btn-sec btn-sm" onclick="R.copyInvite()">🔗 複製邀請</button></div>
-    </div>
-    <div id="area-wait" style="text-align:center;">
-      <p style="margin-bottom:10px;">2～8 人。每人一張自己排的賓果盤，先連成指定線數的人按下 BINGO 獲勝！</p>
-      <div class="player-list" id="ui-plist"></div>
-      <div id="host-cfg" class="hidden" style="margin:10px 0;">
-        <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:4px;">🎱 盤面大小：</label>
-        <select id="sel-size" onchange="updateCfg()"><option value="5" selected>5×5（1～25）</option><option value="6">6×6（1～36）</option></select>
-        <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:4px;">📏 獲勝需連成幾條線：</label>
-        <select id="sel-lines" onchange="updateCfg()"><option value="1">1 條線（極速）</option><option value="3" selected>3 條線（標準）</option><option value="5">5 條線（持久戰）</option></select>
-        <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:4px;">🎙️ 喊號方式：</label>
-        <select id="sel-mode" onchange="updateCfg()"><option value="auto" selected>系統每 4 秒自動開球</option><option value="turn">玩家輪流當喊號官（心機模式）</option></select>
-        <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:4px;">🔮 魔界道具：</label>
-        <select id="sel-tools" onchange="updateCfg()"><option value="1" selected>開啟（每人 1 次「換格」）</option><option value="0">關閉</option></select>
-      </div>
-      <p id="guest-cfg" style="color:#ffbe0b; font-size:0.95rem; margin-bottom:10px;"></p>
-      <button class="btn btn-green hidden" id="btn-start" onclick="startGame()">▶ 開始排盤！</button>
-      <p id="txt-wait-host" style="color:#ccc; font-size:0.9rem;">等待房主開始遊戲...</p>
-    </div>
-    <div id="area-board" class="hidden">
-      <div class="timer" id="ui-timer-box">⏳ <span id="ui-t">40</span>s</div>
-      <div id="ui-phase-title" style="text-align:center; color:#ffbe0b; font-weight:bold; margin-bottom:4px;"></div>
-      <div id="box-play-top" class="hidden">
-        <div class="big-num" id="ui-last">--</div>
-        <div id="ui-lastby" style="text-align:center; font-size:0.85rem; color:#ccc;"></div>
-      </div>
-      <div class="bingo-grid" id="ui-board"></div>
-      <div id="ui-lines" style="text-align:center; margin-bottom:8px; font-weight:bold;"></div>
-      <div id="box-setup" class="hidden">
-        <div class="tip-box">👆 先點一格、再點另一格，就能<b>交換位置</b>！排好後按「準備好了」。</div>
-        <button class="btn btn-sec" onclick="reroll()">🎲 重新隨機排盤</button>
-        <button class="btn btn-green" id="btn-ready" onclick="setReady()">✅ 準備好了</button>
-        <p id="ui-readycnt" style="text-align:center; font-size:0.85rem; color:#ccc;"></p>
-      </div>
-      <div id="box-play" class="hidden">
-        <button class="btn btn-primary bingo-btn hidden" id="btn-bingo" onclick="claimBingo()">🎉 BINGO！</button>
-        <button class="btn btn-sec hidden" id="btn-tool" onclick="toggleTool()">🔀 魔界換格（剩 1 次）</button>
-        <div id="box-pick" class="hidden"><div id="ui-pickmsg" style="text-align:center; color:#ffbe0b; font-weight:bold;"></div><div class="pick-grid" id="ui-pick"></div></div>
-        <div style="color:#ffbe0b; font-size:0.85rem; margin-top:6px;">已開出號碼：</div>
-        <div class="called-strip" id="ui-called"></div>
-      </div>
-    </div>
-    <div id="area-end" class="hidden">
-      <h2 id="ui-winner">🏆 結算</h2>
-      <div id="ui-ranks" style="margin-bottom:15px;"></div>
-      <button class="btn btn-primary hidden" id="btn-restart" onclick="resetLobby()">🔄 再來一局（回設定）</button>
-      <p id="txt-end-host" style="text-align:center; color:#ccc; font-size:0.9rem;">等待房主決定是否再來一局...</p>
-    </div>
-  </div>
-  <div class="chat-area hidden" id="v-chat">
-    <h2 style="font-size:1.1rem; margin-bottom:10px;">💬 魔界即時聊天室</h2>
-    <div class="chat-log" id="ui-chat"></div>
-    <div class="chat-input-row">
-      <input type="text" id="in-chat" placeholder="嘴砲或乾擾對手..." maxlength="40" onkeydown="if(event.key==='Enter')R.sendChat()">
-      <button class="btn btn-green" onclick="R.sendChat()">送出</button>
-    </div>
-  </div>
-</div>
-<div class="modal hidden" id="m-rule">
-  <div class="modal-box">
-    <h2>📖 魔界瘋狂賓果王規則</h2>
-    <p>1. 排盤階段 40 秒：點兩格就能<b>交換位置</b>，也可一鍵重新隨機。<br>2. 開局後由<b>系統自動開球</b>，或選擇<b>玩家輪流喊號</b>（可以故意喊對自己有利的號碼！）。<br>3. 開出的號碼會自動標記。連成房主設定的線數後，<b>搶先按下 🎉 BINGO！</b>的人獲勝 +5 分。<br>4. 🔮 魔界道具：每人一次「換格」，可交換自己盤面上兩個<b>尚未開出</b>的號碼。<br>5. 開局後無法中途加入；斷線回來會自動歸隊。</p>
-    <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">我知道了</button>
-  </div>
-</div>
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-let sel = -1, toolArmed = false, confettiDone = -1;
-const R = createPartyRoom({
-  node: "bingo_rooms", maxPlayers: 8, lateJoin: false,
-  initRoom: function () { return { size: 5, lines: 3, mode: "auto", tools: 1 }; },
-  onData: renderGame
-});
-function updateCfg() {
-  if (!R.isHost()) return;
-  R.update({ size: parseInt(byId("sel-size").value, 10) || 5, lines: parseInt(byId("sel-lines").value, 10) || 3, mode: byId("sel-mode").value, tools: parseInt(byId("sel-tools").value, 10) });
-}
-function makeBoard(n) { const a = []; for (let i = 1; i <= n * n; i++) a.push(i); return shuffle(a).join(","); }
-function nums(s) { return csv(s).map(Number); }
-function calledSet(d) { const o = {}; nums(d.called).forEach(function (x) { o[x] = true; }); return o; }
-function countLines(arr, called, n) {
-  let c = 0, i, j, ok;
-  for (i = 0; i < n; i++) { ok = true; for (j = 0; j < n; j++) if (!called[arr[i * n + j]]) ok = false; if (ok) c++; }
-  for (j = 0; j < n; j++) { ok = true; for (i = 0; i < n; i++) if (!called[arr[i * n + j]]) ok = false; if (ok) c++; }
-  ok = true; for (i = 0; i < n; i++) if (!called[arr[i * n + i]]) ok = false; if (ok) c++;
-  ok = true; for (i = 0; i < n; i++) if (!called[arr[i * n + (n - 1 - i)]]) ok = false; if (ok) c++;
-  return c;
-}
-function startGame() {
-  const d = R.data; if (!R.isHost() || !d) return;
-  const ids = Object.keys(d.players || {}); if (ids.length < 2) return alert("至少需要 2 人才能開始！");
-  const boards = {}; ids.forEach(function (id) { boards[id] = makeBoard(d.size || 5); });
-  R.update({ state: "setup", round: (d.round || 0) + 1, boards: boards, ready: null, called: "", lastNum: null, lastBy: "", winner: null, toolUsed: null,
-    order: shuffle(ids).join(","), turn: 0, phaseEnd: serverNow() + 40000 });
-}
-function beginPlay() {
-  const d = R.data; if (!R.isHost() || !d || d.state !== "setup") return;
-  R.update({ state: "play", called: "", nextDraw: serverNow() + 3500, turn: 0, turnEnd: serverNow() + 15000 });
-}
-function reroll() { const d = R.data; if (!d || d.state !== "setup" || (d.ready || {})[myId]) return; R.ref.child("boards/" + myId).set(makeBoard(d.size || 5)); sel = -1; }
-function setReady() { const d = R.data; if (!d || d.state !== "setup") return; R.ref.child("ready/" + myId).set(true); R.touch(); }
-function swapCells(d, a, b) {
-  const arr = nums((d.boards || {})[myId]); const t = arr[a]; arr[a] = arr[b]; arr[b] = t;
-  R.ref.child("boards/" + myId).set(arr.join(","));
-}
-function clickCell(i) {
-  const d = R.data; if (!d) return;
-  const called = calledSet(d), arr = nums((d.boards || {})[myId]);
-  if (d.state === "setup") {
-    if ((d.ready || {})[myId]) return;
-    if (sel < 0) { sel = i; renderGame(d); return; }
-    if (sel !== i) swapCells(d, sel, i);
-    sel = -1; return;
-  }
-  if (d.state === "play" && toolArmed) {
-    if (called[arr[i]]) return alert("只能交換「還沒開出」的號碼！");
-    if (sel < 0) { sel = i; renderGame(d); return; }
-    if (sel === i) { sel = -1; renderGame(d); return; }
-    swapCells(d, sel, i); R.ref.child("toolUsed/" + myId).set(true);
-    sel = -1; toolArmed = false;
+const ITEMS = {
+  fog: { name: "🙈 迷霧", tip: "對手 12 秒看不到數字", target: true },
+  wind: { name: "🔀 大風吹", tip: "打亂對手還沒中的格子", target: true },
+  skip: { name: "🚫 禁言", tip: "對手下次輪到時跳過", target: true },
+  free: { name: "💖 愛心格", tip: "自己隨機多中一格", target: false }
+};
+const SETUP_MS = 60000, TURN_MS = 20000;
+const LINES = [];
+for (let i = 0; i < 5; i++) { LINES.push([0, 1, 2, 3, 4].map(j => i * 5 + j)); LINES.push([0, 1, 2, 3, 4].map(j => j * 5 + i)); }
+LINES.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+const range = Array.from({ length: 25 }, (_, i) => i + 1);
+
+const isHit = (g, uid, n) => g.called.includes(n) || (g.free[uid] || []).includes(n);
+const lineCount = (g, uid) => LINES.filter(l => l.every(i => isHit(g, uid, g.cards[uid][i]))).length;
+
+function settle(g, env) {
+  g.order.forEach(id => { g.scores[id] = lineCount(g, id) * 10; });
+  const winners = g.order.filter(id => env.present(id) && lineCount(g, id) >= g.goal);
+  if (winners.length || g.called.length >= 25) {
+    winners.forEach(id => { g.scores[id] += 50; });
+    g.winners = winners; g.over = true;
   }
 }
-function toggleTool() { toolArmed = !toolArmed; sel = -1; renderGame(R.data); }
-function callNum(n) {
-  const d = R.data; if (!d || d.state !== "play") return;
-  const called = calledSet(d); if (called[n]) return;
-  const all = nums(d.called); all.push(n);
-  const u = { called: all.join(","), lastNum: n, lastBy: (d.mode === "turn" ? ((d.players || {})[csv(d.order)[d.turn || 0]] || {}).name : "系統") || "系統", nextDraw: serverNow() + 4000 };
-  if (d.mode === "turn") {
-    const order = csv(d.order), pl = d.players || {};
-    let t = (d.turn || 0) + 1;
-    for (let k = 0; k < order.length; k++) { const id = order[t % order.length]; if (pl[id] && pl[id].online !== false) break; t++; }
-    u.turn = t % order.length; u.turnEnd = serverNow() + 15000;
+function nextTurn(g, env) {
+  for (let n = 0; n < g.order.length * 2; n++) {
+    g.turn = (g.turn + 1) % g.order.length;
+    const id = g.order[g.turn];
+    if (!env.present(id)) continue;
+    if (g.skipped[id]) { delete g.skipped[id]; pushLog(g, env.name(id) + " 被禁言，跳過一次"); continue; }
+    break;
   }
-  if (all.length >= (d.size || 5) * (d.size || 5)) { u.state = "end"; u.winner = ""; }
-  R.update(u);
+  g.used = false; g.deadline = env.now() + TURN_MS;
 }
-function randomUncalled(d) {
-  const called = calledSet(d), n = (d.size || 5) * (d.size || 5), pool = [];
-  for (let i = 1; i <= n; i++) if (!called[i]) pool.push(i);
-  return pool.length ? pick(pool) : 0;
+function startCalling(g, env) {
+  g.order.forEach(id => { if (!g.ready[id]) g.cards[id] = shuffled(range); });
+  g.phase = "call"; g.turn = -1; nextTurn(g, env);
 }
-function claimBingo() {
-  const d = R.data; if (!d || d.state !== "play") return;
-  const n = d.size || 5, lines = countLines(nums((d.boards || {})[myId]), calledSet(d), n);
-  if (lines < (d.lines || 3)) return alert("還沒連成足夠的線喔！（目前 " + lines + " 條）");
-  R.ref.child("winner").transaction(function (cur) { return cur ? undefined : myId; }, function (err, ok) {
-    if (!ok) return;
-    const dd = R.data, pl = dd.players || {}, u = { state: "end" };
-    Object.keys(pl).forEach(function (id) { u["players/" + id + "/score"] = (pl[id].score || 0) + (id === myId ? 5 : 0); });
-    R.update(u);
-  });
+function call(g, env, n) {
+  g.called.push(n);
+  pushLog(g, env.name(g.order[g.turn]) + " 喊了 " + n);
+  settle(g, env);
+  if (!g.over) nextTurn(g, env);
 }
-function resetLobby() { const d = R.data; if (R.isHost() && d) R.update({ state: "wait", boards: null, ready: null, called: "", winner: null, toolUsed: null, lastNum: null }); }
-function confetti() {
-  const em = ["💖", "🍓", "🌼", "👾", "⭐"];
-  for (let i = 0; i < 36; i++) {
-    const s = document.createElement("span"); s.className = "fall"; s.textContent = pick(em);
-    s.style.left = Math.random() * 100 + "vw"; s.style.animationDuration = (2 + Math.random() * 2.5) + "s"; s.style.animationDelay = (Math.random() * 1.2) + "s";
-    document.body.appendChild(s); setTimeout(function () { s.remove(); }, 6000);
-  }
-}
-function drawBoard(d) {
-  const n = d.size || 5, arr = nums((d.boards || {})[myId]), called = calledSet(d), g = byId("ui-board");
-  g.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
-  g.innerHTML = arr.map(function (v, i) { return '<button class="bcell' + (called[v] ? " marked" : "") + (sel === i ? " sel" : "") + '" onclick="clickCell(' + i + ')">' + v + "</button>"; }).join("");
-  return countLines(arr, called, n);
-}
-function renderGame(d) {
-  const isHost = R.isHost(), pl = d.players || {}, pIds = Object.keys(pl), onl = R.onlineIds(), n = d.size || 5;
-  show("area-wait", d.state === "wait"); show("area-board", d.state === "setup" || d.state === "play"); show("area-end", d.state === "end");
-  if (d.state === "wait") {
-    sel = -1; toolArmed = false;
-    show("host-cfg", isHost); show("guest-cfg", !isHost); show("btn-start", isHost); show("txt-wait-host", !isHost);
-    byId("sel-size").value = String(n); byId("sel-lines").value = String(d.lines || 3); byId("sel-mode").value = d.mode || "auto"; byId("sel-tools").value = String(d.tools === 0 ? 0 : 1);
-    setText("guest-cfg", "🎱 " + n + "×" + n + "｜📏 連 " + (d.lines || 3) + " 線｜🎙️ " + (d.mode === "turn" ? "輪流喊號" : "系統開球") + "｜🔮 道具" + (d.tools === 0 ? "關" : "開"));
-  } else if (d.state === "setup") {
-    show("box-setup", true); show("box-play", false); show("box-play-top", false); show("ui-timer-box", true);
-    setText("ui-phase-title", "🧩 排盤時間！自己決定號碼位置");
-    drawBoard(d); setText("ui-lines", "");
-    const ready = d.ready || {}, rc = onl.filter(function (id) { return ready[id]; }).length;
-    setText("ui-readycnt", "已準備 " + rc + "/" + onl.length);
-    setText("btn-ready", ready[myId] ? "✅ 已準備（等待其他人）" : "✅ 準備好了");
-    if (isHost && onl.length > 0 && rc >= onl.length) { beginPlay(); return; }
-    R.timer(d.phaseEnd, function (left) { setText("ui-t", left); if (left <= 0 && R.isHost()) beginPlay(); });
-  } else if (d.state === "play") {
-    show("box-setup", false); show("box-play", true); show("box-play-top", true); show("ui-timer-box", d.mode === "turn");
-    const lines = drawBoard(d), need = d.lines || 3;
-    setText("ui-phase-title", d.mode === "turn" ? "🎙️ 輪流喊號中" : "🎱 系統自動開球中");
-    setText("ui-last", d.lastNum || "--"); setText("ui-lastby", d.lastNum ? "喊號：" + d.lastBy : "即將開球...");
-    setText("ui-lines", "我的連線：" + lines + " / " + need + " 條");
-    show("btn-bingo", lines >= need);
-    const toolOn = d.tools !== 0, used = (d.toolUsed || {})[myId];
-    show("btn-tool", toolOn && !used); setText("btn-tool", toolArmed ? "🔀 請點兩個「未開出」的格子（再按此取消）" : "🔀 魔界換格（剩 1 次）");
-    byId("ui-called").innerHTML = nums(d.called).map(function (x) { return "<span>" + x + "</span>"; }).join("");
-    if (d.mode === "turn") {
-      const order = csv(d.order), cur = order[d.turn || 0], isMe = cur === myId, called = calledSet(d);
-      show("box-pick", isMe);
-      if (isMe) {
-        setText("ui-pickmsg", "🎙️ 輪到你喊號！挑一個對自己有利的號碼～");
-        let h = ""; for (let i = 1; i <= n * n; i++) h += '<button ' + (called[i] ? "disabled" : "") + ' onclick="callNum(' + i + ')">' + i + "</button>";
-        byId("ui-pick").innerHTML = h;
-      }
-      R.timer(d.turnEnd, function (left) {
-        setText("ui-t", left);
-        const dd = R.data;
-        if (left <= 0 && R.isHost() && dd && dd.state === "play" && dd.turn === d.turn) callNum(randomUncalled(dd));
-      });
-    } else {
-      show("box-pick", false);
-      R.timer(d.nextDraw, function (left) { const dd = R.data; if (left <= 0 && R.isHost() && dd && dd.state === "play" && dd.mode !== "turn") callNum(randomUncalled(dd)); });
+
+let draft = [];
+function sendCard(card) { Party.env.act({ t: "card", card }); }
+let lastGame = "", heartsFor = "";
+
+Party.start({
+  node: "bingo_rooms", icon: "🎱", title: "瘋狂賓果王", min: 2, max: 8,
+  cfg: [{ id: "goal", label: "🎯 幾條線獲勝：", def: 3, options: [[3, "3 條線（標準）"], [5, "5 條線"]] }],
+  rules: "1. 先排好 1～25 的賓果盤（點格子依序填入，或隨機排盤），限時 60 秒。<br>2. 輪流喊號（點自己盤上的數字），全場一起中。限時 20 秒，超時系統代喊。<br>3. 每人有 2 個惡搞道具，輪到自己時喊號前可用 1 個。<br>4. 最先達成目標線數獲勝。<b>計分</b>：每條線 +10，獲勝再 +50。",
+  html: `<p class="note" id="bi-status"></p><div class="items" id="bi-items"></div><div class="items" id="bi-targets"></div><div class="bingo" id="bi-card"></div><div id="bi-setup"></div>`,
+  init(ids, cfg, env) {
+    const g = { order: shuffled(ids), goal: cfg.goal || 3, phase: "setup", scores: {}, cards: {}, ready: {}, items: {}, free: {}, fog: {}, skipped: {}, called: [], log: [], turn: 0, deadline: env.now() + SETUP_MS };
+    ids.forEach(id => { g.scores[id] = 0; g.items[id] = shuffled(Object.keys(ITEMS)).slice(0, 2); });
+    return g;
+  },
+  fix(g) { ["scores", "cards", "ready", "items", "free", "fog", "skipped"].forEach(k => { g[k] = g[k] || {}; }); g.called = g.called || []; g.log = g.log || []; return g; },
+  action(g, uid, a, env) {
+    if (g.phase === "setup") {
+      if (a.t === "card" && Array.isArray(a.card) && a.card.length === 25 && range.every(n => a.card.includes(n))) { g.cards[uid] = a.card; g.ready[uid] = true; }
+      return;
     }
-  } else if (d.state === "end") {
-    const called = calledSet(d), list = pIds.map(function (id) { return { id: id, p: pl[id], lines: countLines(nums((d.boards || {})[id]), called, n) }; }).sort(function (a, b) { return (b.p.score || 0) - (a.p.score || 0); });
-    const w = d.winner;
-    setText("ui-winner", w && pl[w] ? "🎉 " + pl[w].name + " 喊出 BINGO 獲勝！（+5 分）" : "🎱 號碼全部開完，沒有人獲勝！");
-    byId("ui-ranks").innerHTML = list.map(function (x, i) { return '<div class="rank-row"><div style="display:flex;align-items:center;gap:8px;"><b>' + (i + 1) + ".</b>" + avHtml(x.p.av) + "<b>" + esc(x.p.name) + '</b></div><span>連 ' + x.lines + ' 線｜<b style="color:#ffbe0b;">' + (x.p.score || 0) + " 分</b></span></div>"; }).join("");
-    show("btn-restart", isHost); show("txt-end-host", !isHost);
-    if (w === myId && confettiDone !== d.round) { confettiDone = d.round; confetti(); }
+    if (g.order[g.turn] !== uid) return;
+    if (a.t === "call" && range.includes(a.n) && !g.called.includes(a.n)) call(g, env, a.n);
+    if (a.t === "item" && !g.used) {
+      const mine = g.items[uid] || [], i = mine.indexOf(a.item), it = ITEMS[a.item];
+      if (i < 0 || !it || (it.target && (a.to === uid || !g.cards[a.to] || !env.present(a.to)))) return;
+      mine.splice(i, 1); g.used = true;
+      if (a.item === "fog") g.fog[a.to] = env.now() + 12000;
+      if (a.item === "skip") g.skipped[a.to] = true;
+      if (a.item === "wind") {
+        const card = g.cards[a.to], open = card.map((n, k) => k).filter(k => !isHit(g, a.to, card[k]));
+        const vals = shuffled(open.map(k => card[k]));
+        open.forEach((k, j) => { card[k] = vals[j]; });
+      }
+      if (a.item === "free") {
+        const open = g.cards[uid].filter(n => !isHit(g, uid, n));
+        if (open.length) g.free[uid] = (g.free[uid] || []).concat(open[Math.floor(Math.random() * open.length)]);
+      }
+      pushLog(g, env.name(uid) + " 使用 " + it.name + (it.target ? " → " + env.name(a.to) : ""));
+      settle(g, env);
+    }
+  },
+  tick(g, env) {
+    if (g.phase === "setup") {
+      if (env.now() >= g.deadline || g.order.filter(env.online).every(id => g.ready[id])) startCalling(g, env);
+    } else if (!env.present(g.order[g.turn])) {
+      nextTurn(g, env);
+    } else if (env.now() >= g.deadline) {
+      const open = range.filter(n => !g.called.includes(n));
+      call(g, env, open[Math.floor(Math.random() * open.length)]);
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, playing = g.order.includes(me);
+    const key = g.order.join() + g.goal;
+    if (g.phase === "setup" && lastGame !== key) { lastGame = key; draft = []; }
+    if (g.phase !== "setup") lastGame = "";
+    $("bi-items").innerHTML = ""; $("bi-setup").innerHTML = "";
+    if (!playing) { $("bi-status").innerText = "👀 觀戰中，下一局加入"; $("bi-card").innerHTML = ""; return; }
+    if (g.phase === "setup") {
+      const done = g.ready[me], card = done ? g.cards[me] : range.map((_, i) => draft[i] || "");
+      $("bi-status").innerText = done ? "✅ 排好了，等其他人..." : (draft.filter(Boolean).length < 25 ? "點格子依序填入 " + (draft.filter(Boolean).length + 1) : "排滿了，按「排好了」");
+      $("bi-card").innerHTML = card.map((n, i) => `<button class="cell" data-i="${i}">${n}</button>`).join("");
+      if (!done) {
+        $("bi-setup").innerHTML = '<button class="btn btn-sec" id="bi-rand">🎲 隨機排盤</button><button class="btn btn-green" id="bi-ok">✔ 排好了</button>';
+        const count = () => draft.filter(Boolean).length;
+        $("bi-card").onclick = e => {
+          const i = e.target.dataset.i;
+          if (i === undefined || draft[i]) return;
+          draft[i] = count() + 1; this_render();
+        };
+        $("bi-rand").onclick = () => { draft = shuffled(range); this_render(); };
+        $("bi-ok").disabled = count() !== 25;
+        $("bi-ok").onclick = () => sendCard(range.map((_, i) => draft[i]));
+        function this_render() { Party.def.render(g, env); }
+      } else $("bi-card").onclick = null;
+      $("bi-targets").innerHTML = "";
+      return;
+    }
+    $("bi-card").onclick = null;
+    const myTurn = g.order[g.turn] === me, fogged = (g.fog[me] || 0) > env.now();
+    $("bi-status").innerText = (myTurn ? "👉 輪到你喊號！" : "等 " + env.name(g.order[g.turn]) + " 喊號") + "｜你有 " + lineCount(g, me) + "/" + g.goal + " 條線" + (fogged ? "｜🙈 迷霧中" : "");
+    $("bi-card").innerHTML = g.cards[me].map(n => {
+      const hit = isHit(g, me, n), can = myTurn && !g.called.includes(n);
+      return `<button class="cell ${hit ? "hit" : ""} ${can ? "can" : ""}" ${can ? `data-act='{"t":"call","n":${n}}'` : "disabled"}>${fogged && !hit ? "❓" : n}</button>`;
+    }).join("");
+    $("bi-items").innerHTML = (g.items[me] || []).map(k => `<button class="btn btn-sec" data-item="${k}" title="${ITEMS[k].tip}" ${myTurn && !g.used ? "" : "disabled"}>${ITEMS[k].name}<br><small>${ITEMS[k].tip}</small></button>`).join("");
+    if (!myTurn || g.used) $("bi-targets").innerHTML = "";
+    $("bi-items").onclick = e => {
+      const b = e.target.closest("[data-item]");
+      if (!b || b.disabled) return;
+      const k = b.dataset.item;
+      if (!ITEMS[k].target) return env.act({ t: "item", item: k });
+      $("bi-targets").innerHTML = "<span>用在誰身上？</span>" + g.order.filter(id => id !== me && env.present(id)).map(id =>
+        `<button class="btn btn-primary" data-act='${esc(JSON.stringify({ t: "item", item: k, to: id }))}'>${esc(env.name(id))}</button>`).join("");
+    };
+  },
+  frame(g, env) {
+    // 迷霧到期時重畫
+    const until = g.fog && g.fog[env.uid];
+    const hidden = document.getElementById("bi-status").innerText.includes("迷霧中");
+    if (hidden && until <= env.now()) Party.def.render(g, env);
+  },
+  endHtml(g, env) {
+    const stamp = g.called.join() + (g.winners || []).join();
+    if (stamp !== heartsFor && (g.winners || []).length) {
+      heartsFor = stamp;
+      for (let i = 0; i < 24; i++) {
+        const h = document.createElement("div");
+        h.className = "heart"; h.textContent = "💖"; h.style.left = Math.random() * 100 + "vw"; h.style.animationDelay = Math.random() + "s";
+        document.body.appendChild(h); setTimeout(() => h.remove(), 4000);
+      }
+    }
+    return "";
   }
-}
-initProfileUI();
-R.autoStart();
+});
 </script>
 </body>
 </html>
