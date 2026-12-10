@@ -44,7 +44,7 @@ var db = null;
   img.onload = function() {
     const w = img.width, h = img.height;
     const cellW = w / 3, cellH = h / 3;
-    const padX = cellW * 0.13, padY = cellH * 0.13;
+    const padX = cellW * 0.19, padY = cellH * 0.19;
     const cropW = cellW - padX * 2, cropH = cellH - padY * 2;
     const sheetAvs = [];
     for (let r = 0; r < 3; r++) {
@@ -90,7 +90,7 @@ function initProfileUI() {
     const d = document.createElement("div");
     d.className = "av-opt" + (myAv === url ? " active" : "");
     d.innerHTML = `<img src="${url}" alt="avatar">`;
-    d.onclick = () => { myAv = url; localStorage.setItem("party_av", url); initProfileUI(); };
+    d.onclick = () => { myAv = url; localStorage.setItem("party_av", url); initProfileUI(); if (window.Acct) Acct.saveProfile(); };
     g.appendChild(d);
   });
 }
@@ -104,7 +104,7 @@ function uploadAv(inp) {
       const c = document.createElement("canvas"); c.width = 80; c.height = 80;
       c.getContext("2d").drawImage(img, 0, 0, 80, 80);
       myAv = c.toDataURL("image/jpeg", 0.75);
-      localStorage.setItem("party_av", myAv); initProfileUI(); alert("自訂頭貼已套用！");
+      localStorage.setItem("party_av", myAv); initProfileUI(); if (window.Acct) Acct.saveProfile(); alert("自訂頭貼已套用！");
     };
     img.src = e.target.result;
   };
@@ -117,7 +117,10 @@ function esc(v) {
 }
 function safeAv(av) { return /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+\/=]+$/.test(av || "") ? av : AVATARS[0]; }
 function avHtml(av) { const src = safeAv(av); return `<img src="${src}" class="av-img">`; }
-function saveProfile() { myName = document.getElementById("in-name").value.trim(); localStorage.setItem("party_name", myName); }
+function saveProfile() {
+  myName = document.getElementById("in-name").value.trim(); localStorage.setItem("party_name", myName);
+  clearTimeout(saveProfile.t); saveProfile.t = setTimeout(() => { if (window.Acct) Acct.saveProfile(); }, 800);
+}
 
 function cleanDeadRooms(nodeName) {
   const database = getDb();
@@ -149,20 +152,10 @@ function addToPetWallet(food, coins) {
   w.coins = (typeof w.coins === "number" ? w.coins : 40) + coins;
   w.lastDaily = w.lastDaily || "";
   localStorage.setItem(PET_WALLET_KEY, JSON.stringify(w));
+  if (window.Acct) Acct.touch();
 }
 
-// 舊版把獎勵存在 party_pet（JSON），搬進錢包一次
-(function migrateOldPetReward() {
-  const raw = localStorage.getItem("party_pet");
-  if (!raw || raw.charAt(0) !== "{") return;
-  try {
-    const old = JSON.parse(raw);
-    addToPetWallet(Math.max(0, (old.food || 0) - 5), Math.max(0, old.coins || 0));
-  } catch (e) {}
-  localStorage.removeItem("party_pet");
-})();
-
-// 名次獎勵：只有前三名有；同分同名次；0 分不給
+// 名次獎勵：只有前三名有；同分者名次相同、各領該名次獎勵（下一位順延）；0 分不給
 const RANK_REWARDS = [{ food: 5, coins: 30 }, { food: 3, coins: 20 }, { food: 2, coins: 10 }];
 const SOLO_REWARD = { food: 1, coins: 5 };
 const SOLO_DAILY_LIMIT = 3;
@@ -211,3 +204,32 @@ function claimReward(players, uid, gameKey) {
 function getCurrentPetBadge() {
   return localStorage.getItem("party_pet") || "🥚 魔界小斑點";
 }
+
+// 💬 「某某某輸入中...」：寫在 typing/{房間}/{uid}，不會觸發房間畫面重繪
+function bindTyping(input, roomKey, labelEl) {
+  const database = getDb(); if (!database || !input) return { stop() {} };
+  const ref = database.ref("typing/" + roomKey), me = ref.child(myId);
+  let last = 0, cache = {};
+  const stop = () => { last = 0; me.remove(); };
+  input.addEventListener("input", () => {
+    if (!input.value.trim()) return stop();
+    const t = Date.now();
+    if (t - last > 2500) { last = t; me.set({ n: myName, t }); me.onDisconnect().remove(); }
+  });
+  input.addEventListener("blur", stop);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") stop(); });
+  const paint = () => {
+    const t = Date.now(), who = Object.keys(cache).filter(id => id !== myId && cache[id] && t - cache[id].t < 6000).map(id => cache[id].n);
+    if (labelEl) labelEl.textContent = who.length ? who.join("、") + " 輸入中..." : "";
+  };
+  ref.on("value", s => { cache = s.val() || {}; paint(); });
+  const timer = setInterval(paint, 1000);
+  return { stop, off() { clearInterval(timer); ref.off(); me.remove(); } };
+}
+
+// 遊戲已開始時，新玩家不能中途加入（原本就在房間的人可以重連）
+function joinBlocked(room, uid) {
+  return !!room && room.state && room.state !== "wait" && !(room.players && room.players[uid]);
+}
+
+document.write('<script src="account.js?v=' + Date.now() + '"><\/script>');

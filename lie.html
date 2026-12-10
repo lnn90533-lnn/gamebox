@@ -48,6 +48,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
       <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
       <button class="btn btn-sec" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="copyInvite()">🔗 複製邀請</button>
+      <button class="btn btn-green" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="Acct.open()">👥 邀請好友</button>
     </div>
     <div id="area-wait" style="text-align:center;">
       <p style="margin-bottom:10px;">等待玩家加入中（建議 3～8 人）...</p>
@@ -99,6 +100,7 @@
   <div class="chat-area hidden" id="v-chat">
     <h2 style="font-size:1.1rem; margin-bottom:10px;">💬 魔界即時聊天室</h2>
     <div class="chat-log" id="ui-chat"></div>
+    <div id="ui-typing" class="note" style="min-height:1.2em;margin:2px 0;color:#ffbe0b;"></div>
     <div class="chat-input-row">
       <input type="text" id="in-chat" placeholder="嘴砲或干擾對手..." maxlength="40" onkeydown="if(event.key==='Enter')sendChat()">
       <button class="btn btn-green" onclick="sendChat()">送出</button>
@@ -108,7 +110,7 @@
 <div class="modal hidden" id="m-rule">
   <div class="modal-box">
     <h2>📖 限時瞎掰王規則</h2>
-    <p>1. 系統出冷知識題目，45 秒內可隨時修改並送出你的「假答案」。<br>2. 20 秒內選出哪一個才是「真正答案」（時間內可隨時點選改選）。<br>3. <b>猜中真相 +2 分</b>；<b>每騙到 1 人選你的假答案 +1 分</b>！<br>4. <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分同名次，0 分不給。一人房有得分可拿 <b>🍖1 💰5</b>，每天最多 3 次。</p>
+    <p>1. 系統出冷知識題目，45 秒內可隨時修改並送出你的「假答案」。<br>2. 20 秒內選出哪一個才是「真正答案」（時間內可隨時點選改選）。<br>3. <b>猜中真相 +2 分</b>；<b>每騙到 1 人選你的假答案 +1 分</b>！<br>4. <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分者名次相同、各領該名次獎勵（例：兩人並列第 1，都領第 1 名獎勵，下一位算第 3 名）；0 分不給。一人房有得分可拿 <b>🍖1 💰5</b>，每天最多 3 次。</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">開始騙人！</button>
   </div>
 </div><script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
@@ -164,6 +166,12 @@ function watchConnection() {
   connRef.on("value", s => { if (s.val() === true && joinedOnce) syncPresence(); });
 }
 function joinRoom(code) {
+  getDb().ref("rooms/" + code).once("value", function(s) {
+    if (joinBlocked(s.val(), myId)) return alert("這一局已經開始，不能中途加入，請等下一局！");
+    joinRoomReal(code);
+  });
+}
+function joinRoomReal(code) {
   roomCode = code; roomRef = getDb().ref("rooms/" + code); joinedOnce = false;
   const pRef = roomRef.child("players/" + myId);
   pRef.once("value", s => {
@@ -175,6 +183,8 @@ function joinRoom(code) {
   document.getElementById("v-lobby").classList.add("hidden");
   ["v-game", "v-chat", "live-scores", "btn-leave"].forEach(id => document.getElementById(id).classList.remove("hidden"));
   document.getElementById("ui-code").innerText = code;
+  if (window.Acct) Acct.setRoom({ page: location.pathname.split("/").pop(), code: code, title: "限時瞎掰王" });
+  if (!window.__typing) window.__typing = bindTyping(document.getElementById("in-chat"), "rooms_" + code, document.getElementById("ui-typing"));
   roomRef.on("value", snap => {
     roomData = snap.val();
     if (!roomData || !roomData.state) {

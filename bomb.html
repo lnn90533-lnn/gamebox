@@ -61,7 +61,7 @@ Party.start({
     <div class="row hidden" id="bo-input"><input type="text" id="bo-text" maxlength="10" placeholder="輸入一個符合題目的詞"><button class="btn btn-primary" id="bo-send">傳出去</button></div>
     <div class="words" id="bo-words"></div><div id="bo-doubt"></div>`,
   init(ids, cfg, env) {
-    const g = { order: shuffled(ids), deck: shuffled(TOPICS), round: 0, lives: {}, scores: {}, count: {}, outRank: {}, doubts: {}, log: [], words: [], doubt: {}, hideTimer: true };
+    const g = { order: shuffled(ids), deck: shuffled(TOPICS), round: 0, lives: {}, scores: {}, count: {}, outRank: {}, doubts: {}, maxLives: cfg.lives || 2, log: [], words: [], doubt: {}, hideTimer: true };
     ids.forEach(id => { g.lives[id] = cfg.lives || 2; g.scores[id] = 0; g.doubts[id] = 2; });
     newRound(g, { present: () => true, now: env.now }, g.order[0]);
     return g;
@@ -104,7 +104,7 @@ Party.start({
   },
   render(g, env) {
     const $ = id => document.getElementById(id), me = env.uid, mine = g.holder === me && !g.boom;
-    $("bo-lives").innerHTML = g.order.map(id => `<span class="${id === g.holder ? "hold" : ""}">${esc(env.name(id))} ${g.lives[id] > 0 ? "❤️".repeat(g.lives[id]) : "💀"}</span>`).join("");
+    $("bo-lives").innerHTML = g.order.map(id => `<span class="${id === g.holder ? "hold" : ""}">${esc(env.name(id))} ${(m => "❤️".repeat(Math.max(0, g.lives[id])) + "💔".repeat(Math.max(0, m - Math.max(0, g.lives[id]))) + (g.lives[id] > 0 ? "" : " 💀"))(g.maxLives || Math.max(g.lives[id], 2))}</span>`).join("");
     $("bo-topic").innerText = "題目：" + g.topic;
     $("bo-bomb").innerText = g.boom ? "💥" : "💣";
     $("bo-status").innerText = g.boom ? env.name(g.boom) + " 被炸到了！下一回合準備中..." : (mine ? "🔥 炸彈在你手上！快打字！" : "炸彈在 " + env.name(g.holder) + " 手上");

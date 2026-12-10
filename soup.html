@@ -23,21 +23,20 @@
 <script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
 const SOUPS = [
-  ["男人走進餐廳要了一杯水，服務生卻突然大聲嚇他。男人笑著道謝，沒喝水就走了。", "男人一直打嗝才想喝水。服務生用嚇他的方式幫他止嗝，打嗝停了，水也不需要了。"],
-  ["她住 15 樓，平常搭電梯只到 10 樓就出來爬樓梯，下雨天卻能直接到 15 樓。", "她個子矮，只按得到 10 樓的按鈕。下雨天她帶著雨傘，可以用傘按到 15 樓。"],
-  ["阿明半夜打電話給隔壁房客，一句話都沒說就掛斷，然後安心睡著了。", "隔壁打呼太大聲。阿明打電話把他吵醒，趁他還沒睡回去之前趕快睡著。"],
-  ["他把車推到一間旅館前面，就知道自己破產了。", "他在玩大富翁。他的車子棋子走到別人蓋了旅館的地，付不起過路費。"],
-  ["兩個人下了五盤棋，沒有和局，兩個人卻都贏了三盤。", "他們兩個不是互相對下，而是各自和別人下棋。"],
-  ["爸爸和兒子站在同一張報紙上，卻怎麼樣都碰不到對方。", "報紙塞在門縫底下，兩個人分別站在門的兩邊。"],
-  ["她看到地上有一根紅蘿蔔、兩顆鈕扣和一條圍巾，開心地說春天來了。", "那些是雪人的鼻子、眼睛和圍巾。雪人融化了，代表天氣變暖。"],
-  ["她收到一封看起來完全空白的信，讀著讀著就感動得哭了。", "她是視障者，信是用點字寫的。"],
-  ["籃球賽打得很激烈，最後 78 比 75，但沒有任何一個男人得分。", "那是女子籃球賽。"],
-  ["小偷闖進一間屋子，看了牆上的照片後，把拿到的東西全部放回去。", "照片裡是小時候的自己。原來這是失聯多年的奶奶家。"],
-  ["他在大雨中走路，沒撐傘也沒戴帽子，頭髮卻一根都沒濕。", "他是光頭，沒有頭髮。"],
-  ["她把手上的東西丟出去，沒有人幫忙也沒有繩子，東西卻自己回到她手上。", "她是往正上方丟，東西掉下來就回到手上了。"]
+  ["男人走進餐廳要了一杯水，服務生卻突然大聲嚇他。男人笑著道謝，沒喝水就走了。", "男人一直打嗝才想喝水。服務生用嚇他的方式幫他止嗝，打嗝停了，水也不需要了。", ["男人身體有點不舒服", "服務生的舉動其實是在幫他"]],
+  ["她住 15 樓，平常搭電梯只到 10 樓就出來爬樓梯，下雨天卻能直接到 15 樓。", "她個子矮，只按得到 10 樓的按鈕。下雨天她帶著雨傘，可以用傘按到 15 樓。", ["跟她的身高有關", "下雨天她手上多了某樣東西"]],
+  ["阿明半夜打電話給隔壁房客，一句話都沒說就掛斷，然後安心睡著了。", "隔壁打呼太大聲。阿明打電話把他吵醒，趁他還沒睡回去之前趕快睡著。", ["隔壁房客有個睡覺的壞習慣", "打電話的目的是叫醒對方"]],
+  ["他把車推到一間旅館前面，就知道自己破產了。", "他在玩大富翁。他的車子棋子走到別人蓋了旅館的地，付不起過路費。", ["他在玩一種桌遊", "車子是遊戲裡的東西"]],
+  ["兩個人下了五盤棋，沒有和局，兩個人卻都贏了三盤。", "他們兩個不是互相對下，而是各自和別人下棋。", ["他們不是互相對下", "兩個人各自的對手不同"]],
+  ["爸爸和兒子站在同一張報紙上，卻怎麼樣都碰不到對方。", "報紙塞在門縫底下，兩個人分別站在門的兩邊。", ["兩人中間隔著東西", "報紙被放在某個特別的位置"]],
+  ["她看到地上有一根紅蘿蔔、兩顆鈕扣和一條圍巾，開心地說春天來了。", "那些是雪人的鼻子、眼睛和圍巾。雪人融化了，代表天氣變暖。", ["這些東西原本組成同一個東西", "跟冬天有關"]],
+  ["她收到一封看起來完全空白的信，讀著讀著就感動得哭了。", "她是視障者，信是用點字寫的。", ["信上其實有字", "她讀信的方式跟一般人不同"]],
+  ["籃球賽打得很激烈，最後 78 比 75，但沒有任何一個男人得分。", "那是女子籃球賽。", ["留意「男人」這個詞", "場上所有球員是同一種性別"]],
+  ["小偷闖進一間屋子，看了牆上的照片後，把拿到的東西全部放回去。", "照片裡是小時候的自己。原來這是失聯多年的奶奶家。", ["照片裡的人跟小偷有關係", "這間屋子對小偷其實很熟悉"]],
+  ["他在大雨中走路，沒撐傘也沒戴帽子，頭髮卻一根都沒濕。", "他是光頭，沒有頭髮。", ["他的外表有個特徵", "跟頭髮有關"]],
+  ["她把手上的東西丟出去，沒有人幫忙也沒有繩子，東西卻自己回到她手上。", "她是往正上方丟，東西掉下來就回到手上了。", ["丟出去的方向很重要", "沒有用到任何特殊道具"]]
 ];
 const MARKS = ["是", "不是", "無關", "猜中"], COLORS = ["#8ac926", "#ff7597", "#bbb", "#ffbe0b"];
-const ROUND_MS = 8 * 60000;
 
 function newBowl(g, env) {
   const left = g.order.filter(env.present);
@@ -46,30 +45,40 @@ function newBowl(g, env) {
   do { g.turn = (g.turn + 1) % g.order.length; } while (!env.present(g.order[g.turn]));
   g.chef = g.order[g.turn];
   g.soup = g.deck[(g.round - 1) % g.deck.length];
-  g.qs = []; g.reveal = false; g.solver = ""; g.deadline = env.now() + ROUND_MS;
+  g.qs = []; g.reveal = false; g.solver = ""; g.awarded = false; g.hints = []; g.hintN = 0; g.deadline = g.unlimited ? 0 : env.now() + g.sec * 1000;
   pushLog(g, "第 " + g.round + " 碗湯，湯主是 " + env.name(g.chef));
 }
 function reveal(g, why) { g.reveal = true; g.deadline = 0; pushLog(g, why); }
 
 Party.start({
   node: "soup_rooms", icon: "🐢", title: "海龜湯", min: 2, max: 8,
-  cfg: [{ id: "total", label: "🍲 本局幾碗湯：", def: 3, options: [[1, "1 碗"], [3, "3 碗（標準）"], [5, "5 碗"]] }],
-  rules: "1. 每碗湯由一人當湯主（輪流），只有湯主看得到湯底。<br>2. 其他人打字提問或直接猜答案，湯主標記「是／不是／無關／猜中」。<br>3. 每人一次只能有一題等待回覆。每碗限時 8 分鐘。<br>4. <b>計分</b>：猜中 +5、湯主 +3；得到「是」+1（每碗最多 3 分）。",
+  cfg: [{ id: "sec", label: "⏳ 每碗時間：", def: 480, options: [[480, "8 分鐘"], [900, "15 分鐘"], [0, "♾️ 無限時間"]] }],
+  rules: "1. 湯的碗數＝玩家人數，每人輪流當一次湯主，只有湯主看得到湯底。<br>2. 其他人用「❓提問」問是非題，或用「🎯猜答案」直接猜；湯主標記「是／不是／無關／猜中」。<br>3. 每人一次只能有一題等待回覆。湯主可按「💡提示」公開內建提示或自己寫提示。每碗可選 8／15 分鐘或無限時間。<br>4. 湯主若忘了標「猜中」，公布湯底後可以直接指定誰答對（或沒人答對）。<br>5. <b>計分</b>：猜中 +5、湯主 +3；得到「是」+1（每碗最多 3 分）。",
   html: `<div class="q-box" id="so-q"></div><div class="secret hidden" id="so-a"></div><div class="soup-list" id="so-list"></div>
-    <div class="row hidden" id="so-input"><input type="text" id="so-text" maxlength="40" placeholder="問一個是非題，或直接猜答案"><button class="btn btn-primary" id="so-send">送出</button></div>
+    <div id="so-hints"></div><div class="hidden" id="so-input"><input type="text" id="so-text" maxlength="40" placeholder="輸入你的問題或答案"><div class="row"><button class="btn btn-primary" id="so-send">❓ 提問</button><button class="btn btn-green" id="so-guess">🎯 猜答案</button></div></div>
     <p class="note" id="so-status"></p><div id="so-btns"></div>`,
   init(ids, cfg, env) {
-    const g = { order: shuffled(ids), total: cfg.total || 3, round: 0, turn: -1, deck: shuffled(SOUPS.map((_, i) => i)), scores: {}, yes: {}, qs: [], log: [] };
+    const g = { order: shuffled(ids), total: ids.length, sec: cfg.sec === 0 ? 0 : (cfg.sec || 480), unlimited: cfg.sec === 0, hints: [], hintN: 0, awarded: false, round: 0, turn: -1, deck: shuffled(SOUPS.map((_, i) => i)), scores: {}, yes: {}, qs: [], log: [] };
     ids.forEach(id => { g.scores[id] = 0; });
     const present = { present: () => true, name: env.name, now: env.now };
     newBowl(g, present);
     return g;
   },
-  fix(g) { g.qs = g.qs || []; g.log = g.log || []; g.scores = g.scores || {}; g.yes = g.yes || {}; return g; },
+  fix(g) { g.qs = g.qs || []; g.log = g.log || []; g.scores = g.scores || {}; g.yes = g.yes || {}; g.hints = g.hints || []; return g; },
   action(g, uid, a, env) {
-    if (a.t === "ask" && !g.reveal && uid !== g.chef) {
+    if ((a.t === "ask" || a.t === "guess") && !g.reveal && uid !== g.chef) {
       const text = String(a.text || "").trim().slice(0, 40);
-      if (text && !g.qs.some(q => q.uid === uid && q.m === -1)) g.qs.push({ uid, text, m: -1 });
+      if (text && !g.qs.some(q => q.uid === uid && q.m === -1)) g.qs.push({ uid, text, m: -1, g: a.t === "guess" });
+    } else if (a.t === "hint" && !g.reveal && uid === g.chef) {
+      const text = String(a.text || "").trim().slice(0, 40), built = SOUPS[g.soup][2] || [];
+      if (text) { if (g.hints.filter(h => h.c).length < 3) g.hints.push({ t: text, c: 1 }); }
+      else if (g.hintN < built.length) g.hints.push({ t: built[g.hintN++] });
+    } else if (a.t === "award" && g.reveal && !g.awarded && (uid === g.chef || (env.isHost && uid === env.uid))) {
+      g.awarded = true;
+      if (a.to && a.to !== g.chef && g.order.includes(a.to)) {
+        g.scores[a.to] += 5; g.scores[g.chef] += 3; g.solver = a.to;
+        pushLog(g, "🎉 " + env.name(a.to) + " 答對了湯底！");
+      } else pushLog(g, "這碗沒有人猜中");
     } else if (a.t === "mark" && !g.reveal && uid === g.chef) {
       const q = g.qs[a.i];
       if (!q || q.m !== -1 || !MARKS[a.m]) return;
@@ -77,18 +86,18 @@ Party.start({
       const key = g.round + "_" + q.uid;
       if (a.m === 0 && (g.yes[key] || 0) < 3) { g.yes[key] = (g.yes[key] || 0) + 1; g.scores[q.uid] += 1; }
       if (a.m === 3) {
-        g.scores[q.uid] += 5; g.scores[g.chef] += 3; g.solver = q.uid;
+        g.scores[q.uid] += 5; g.scores[g.chef] += 3; g.solver = q.uid; g.awarded = true;
         reveal(g, "🎉 " + env.name(q.uid) + " 猜中了湯底！");
       }
     } else if (a.t === "giveup" && !g.reveal && uid === g.chef) {
       reveal(g, "湯主公布湯底");
-    } else if (a.t === "next" && g.reveal && (uid === g.chef || env.isHost && uid === env.uid)) {
+    } else if (a.t === "next" && g.reveal && g.awarded && (uid === g.chef || env.isHost && uid === env.uid)) {
       newBowl(g, env);
     }
   },
   tick(g, env) {
     if (!env.present(g.chef)) { pushLog(g, "湯主離開了"); newBowl(g, env); }
-    else if (!g.reveal && env.now() >= g.deadline) reveal(g, "⏰ 時間到，沒人猜中");
+    else if (!g.reveal && g.deadline && env.now() >= g.deadline) reveal(g, "⏰ 時間到，沒人猜中");
   },
   render(g, env) {
     const $ = id => document.getElementById(id), chef = g.chef === env.uid, playing = g.order.includes(env.uid);
@@ -97,24 +106,34 @@ Party.start({
     $("so-a").classList.toggle("hidden", !(chef || g.reveal));
     $("so-a").innerText = "🤫 湯底：" + a;
     $("so-list").innerHTML = g.qs.map((x, i) => {
+      const mk = x.g ? [1, 3] : [0, 1, 2, 3];
       const right = x.m >= 0 ? `<b style="color:${COLORS[x.m]};">${MARKS[x.m]}</b>`
-        : (chef && !g.reveal ? `<span>${MARKS.map((m, k) => `<button class="mark" style="background:${COLORS[k]};" data-act='{"t":"mark","i":${i},"m":${k}}'>${m}</button>`).join("")}</span>` : "<small>等待回覆</small>");
-      return `<div class="soup-q"><span><b>${esc(env.name(x.uid))}</b>：${esc(x.text)}</span>${right}</div>`;
+        : (chef && !g.reveal ? `<span>${mk.map(k => `<button class="mark" style="background:${COLORS[k]};" data-act='{"t":"mark","i":${i},"m":${k}}'>${x.g && k === 1 ? "沒猜中" : MARKS[k]}</button>`).join("")}</span>` : "<small>等待回覆</small>");
+      return `<div class="soup-q" ${x.g ? 'style="border-color:#ffbe0b;background:#3a2a10;"' : ""}><span>${x.g ? "🎯 <b>猜答案</b> " : ""}<b>${esc(env.name(x.uid))}</b>：${esc(x.text)}</span>${right}</div>`;
     }).join("") || '<p class="note">還沒有人提問</p>';
+    $("so-hints").innerHTML = g.hints.length ? '<div class="note" style="color:#ffbe0b;text-align:left;">' + g.hints.map(h => "💡 " + esc(h.t) + (h.c ? "（湯主）" : "")).join("<br>") + "</div>" : "";
     const waiting = g.qs.some(x => x.uid === env.uid && x.m === -1);
     $("so-input").classList.toggle("hidden", chef || g.reveal || !playing);
-    $("so-send").disabled = waiting;
+    $("so-send").disabled = waiting; $("so-guess").disabled = waiting;
     $("so-status").innerText = g.reveal ? "本碗結束" : (chef ? "你是湯主，請回覆大家的提問" : "湯主：" + env.name(g.chef) + (waiting ? "（你的問題等待回覆中）" : ""));
     let btn = "";
-    if (chef && !g.reveal) btn = `<button class="btn btn-sec" data-act='{"t":"giveup"}'>🏳️ 公布湯底</button>`;
-    if (g.reveal && (chef || env.isHost)) btn = `<button class="btn btn-green" data-act='{"t":"next"}'>${g.round >= g.total ? "🏆 看總排名" : "▶ 下一碗"}</button>`;
+    if (chef && !g.reveal) btn = `<button class="btn btn-primary" data-act='{"t":"hint"}'>💡 公開內建提示（${g.hintN}/${(SOUPS[g.soup][2] || []).length}）</button><div class="row"><input type="text" id="so-hint" maxlength="40" placeholder="自己寫一個提示" style="margin-bottom:0"><button class="btn btn-primary" id="so-hintbtn">送出提示</button></div><button class="btn btn-sec" data-act='{"t":"giveup"}'>🏳️ 公布湯底</button>`;
+    if (g.reveal && !g.awarded && (chef || env.isHost)) btn = '<p class="note">🎯 誰猜中了湯底？（湯主可以直接指定）</p>' + g.order.filter(id => id !== g.chef && env.present(id)).map(id => `<button class="btn btn-primary" data-act='${esc(JSON.stringify({ t: "award", to: id }))}'>${esc(env.name(id))} 猜中</button>`).join("") + `<button class="btn btn-sec" data-act='{"t":"award","to":""}'>沒人猜中</button>`;
+    else if (g.reveal && !g.awarded) btn = '<p class="note">等湯主確認誰猜中...</p>';
+    if (g.reveal && g.awarded && (chef || env.isHost)) btn = `<button class="btn btn-green" data-act='{"t":"next"}'>${g.round >= g.total ? "🏆 看總排名" : "▶ 下一碗"}</button>`;
+    const oldHint = document.getElementById("so-hint"), hv = oldHint ? oldHint.value : "";
     $("so-btns").innerHTML = btn;
+    if (document.getElementById("so-hint")) document.getElementById("so-hint").value = hv;
+    const hb = $("so-hintbtn");
+    if (hb) hb.onclick = () => { const i = $("so-hint"); if (i.value.trim()) { env.act({ t: "hint", text: i.value.trim() }); i.value = ""; } };
   }
 });
-document.getElementById("so-send").onclick = () => {
-  const i = document.getElementById("so-text");
-  if (i.value.trim() && !document.getElementById("so-send").disabled) { Party.env.act({ t: "ask", text: i.value.trim() }); i.value = ""; }
-};
+["send", "guess"].forEach(k => {
+  document.getElementById("so-" + k).onclick = () => {
+    const i = document.getElementById("so-text");
+    if (i.value.trim() && !document.getElementById("so-send").disabled) { Party.env.act({ t: k === "send" ? "ask" : "guess", text: i.value.trim() }); i.value = ""; }
+  };
+});
 document.getElementById("so-text").onkeydown = e => { if (e.key === "Enter") document.getElementById("so-send").click(); };
 </script>
 </body>

@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>👾 魔界像素派對遊戲大廳</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
 <script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
 <style>
 .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 10px; }
@@ -121,6 +127,7 @@ function syncHubPetStatus() {
 initProfileUI();
 syncHubPetStatus();
 window.addEventListener('pageshow', syncHubPetStatus);
+if (window.Acct) Acct.onPulled(function(){ initProfileUI(); syncHubPetStatus(); });
 </script>
 </body>
 </html>

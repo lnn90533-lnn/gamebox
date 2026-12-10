@@ -52,6 +52,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
       <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
       <button class="btn btn-sec" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="copyInvite()">🔗 複製邀請</button>
+      <button class="btn btn-green" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="Acct.open()">👥 邀請好友</button>
     </div>
 
     <div id="area-wait" style="text-align:center;">
@@ -112,6 +113,7 @@
   <div class="chat-area hidden" id="v-chat">
     <h2 style="font-size:1.1rem; margin-bottom:10px;">💬 魔界即時聊天室</h2>
     <div class="chat-log" id="ui-chat"></div>
+    <div id="ui-typing" class="note" style="min-height:1.2em;margin:2px 0;color:#ffbe0b;"></div>
     <div class="chat-input-row">
       <input type="text" id="in-chat" placeholder="討論誰最可疑..." maxlength="40" onkeydown="if(event.key==='Enter')sendChat()">
       <button class="btn btn-green" onclick="sendChat()">送出</button>
@@ -127,7 +129,7 @@
     4. 白板出局時有一次機會猜平民的詞，猜中就單獨獲勝。<br>
     5. 臥底與白板全部出局＝平民贏；平民只剩 1 人，或臥底方人數比平民多＝臥底方贏。<br>
     <b>計分</b>：平民贏每位平民 +3；臥底方贏每位臥底／白板 +6；白板猜中 +8；平民每次投中臥底方 +1（該局結束才加）。<br>
-    <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分同名次，0 分不給。</p>
+    <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分者名次相同、各領該名次獎勵（例：兩人並列第 1，都領第 1 名獎勵，下一位算第 3 名）；0 分不給。</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">開始臥底！</button>
   </div>
 </div>
@@ -184,6 +186,12 @@ function watchConnection() {
   connRef.on("value", s => { if (s.val() === true && joinedOnce) syncPresence(); });
 }
 function joinRoom(code) {
+  getDb().ref("spy_rooms/" + code).once("value", function(s) {
+    if (joinBlocked(s.val(), myId)) return alert("這一局已經開始，不能中途加入，請等下一局！");
+    joinRoomReal(code);
+  });
+}
+function joinRoomReal(code) {
   roomCode = code; roomRef = getDb().ref("spy_rooms/" + code); joinedOnce = false;
   const pRef = roomRef.child("players/" + myId);
   pRef.once("value", s => {
@@ -195,6 +203,8 @@ function joinRoom(code) {
   document.getElementById("v-lobby").classList.add("hidden");
   ["v-game", "v-chat", "live-scores", "btn-leave"].forEach(id => document.getElementById(id).classList.remove("hidden"));
   document.getElementById("ui-code").innerText = code;
+  if (window.Acct) Acct.setRoom({ page: location.pathname.split("/").pop(), code: code, title: "誰是臥底" });
+  if (!window.__typing) window.__typing = bindTyping(document.getElementById("in-chat"), "spy_rooms_" + code, document.getElementById("ui-typing"));
   roomRef.on("value", snap => {
     roomData = snap.val();
     if (!roomData || !roomData.state) {

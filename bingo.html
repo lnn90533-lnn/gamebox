@@ -16,6 +16,14 @@
 .cell { aspect-ratio:1; font-size:1.2rem; font-weight:900; background:#3c2259; color:#fff; border:3px solid #000; box-shadow:2px 2px 0 #000; cursor:pointer; }
 .cell.hit { background:#ff7597; }
 .cell.can { border-color:#ffbe0b; }
+.bwrap { position:relative; max-width:360px; margin:0 auto 12px; width:100%; }
+.bwrap .bingo { margin:0; }
+.blines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.blines line { stroke:#ffbe0b; stroke-width:.16; stroke-linecap:round; opacity:.9; }
+.mini-boards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:10px; }
+.mini-boards .bwrap { max-width:170px; }
+.mini-boards .bingo { gap:3px; }
+.mini-boards .cell { font-size:.7rem; border-width:2px; box-shadow:none; padding:0; display:flex; align-items:center; justify-content:center; }
 .items { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:10px; }
 .items .btn { width:auto; margin:0; padding:8px 10px; font-size:0.9rem; }
 .heart { position:fixed; bottom:-40px; font-size:28px; pointer-events:none; z-index:300; animation:fly 2.5s ease-in forwards; }
@@ -40,6 +48,10 @@ const range = Array.from({ length: 25 }, (_, i) => i + 1);
 
 const isHit = (g, uid, n) => g.called.includes(n) || (g.free[uid] || []).includes(n);
 const lineCount = (g, uid) => LINES.filter(l => l.every(i => isHit(g, uid, g.cards[uid][i]))).length;
+
+const doneLines = (g, uid) => LINES.filter(l => l.every(i => isHit(g, uid, g.cards[uid][i])));
+const linesSvg = (g, uid) => doneLines(g, uid).map(l => { const a = l[0], b = l[4]; return `<line x1="${a % 5 + .5}" y1="${Math.floor(a / 5) + .5}" x2="${b % 5 + .5}" y2="${Math.floor(b / 5) + .5}"/>`; }).join("");
+const isTenpai = (g, uid) => g.cards[uid] && g.ready[uid] && lineCount(g, uid) === g.goal - 1;
 
 function settle(g, env) {
   g.order.forEach(id => { g.scores[id] = lineCount(g, id) * 10; });
@@ -78,12 +90,13 @@ Party.start({
   node: "bingo_rooms", icon: "🎱", title: "瘋狂賓果王", min: 2, max: 8,
   cfg: [{ id: "goal", label: "🎯 幾條線獲勝：", def: 3, options: [[3, "3 條線（標準）"], [5, "5 條線"]] }],
   rules: "1. 先排好 1～25 的賓果盤（點格子依序填入，或隨機排盤），限時 60 秒。<br>2. 輪流喊號（點自己盤上的數字），全場一起中。限時 20 秒，超時系統代喊。<br>3. 每人有 2 個惡搞道具，輪到自己時喊號前可用 1 個。<br>4. 最先達成目標線數獲勝。<b>計分</b>：每條線 +10，獲勝再 +50。",
-  html: `<p class="note" id="bi-status"></p><div class="items" id="bi-items"></div><div class="items" id="bi-targets"></div><div class="bingo" id="bi-card"></div><div id="bi-setup"></div>`,
+  html: `<p class="note" id="bi-status"></p><div class="items" id="bi-items"></div><div class="items" id="bi-targets"></div><div class="bwrap"><div class="bingo" id="bi-card"></div><svg class="blines" id="bi-lines" viewBox="0 0 5 5"></svg></div><div id="bi-setup"></div>`,
   init(ids, cfg, env) {
     const g = { order: shuffled(ids), goal: cfg.goal || 3, phase: "setup", scores: {}, cards: {}, ready: {}, items: {}, free: {}, fog: {}, skipped: {}, called: [], log: [], turn: 0, deadline: env.now() + SETUP_MS };
     ids.forEach(id => { g.scores[id] = 0; g.items[id] = shuffled(Object.keys(ITEMS)).slice(0, 2); });
     return g;
   },
+  badge(g, id) { return g.phase === "call" && !g.over && isTenpai(g, id) ? "(聽牌)" : ""; },
   fix(g) { ["scores", "cards", "ready", "items", "free", "fog", "skipped"].forEach(k => { g[k] = g[k] || {}; }); g.called = g.called || []; g.log = g.log || []; return g; },
   action(g, uid, a, env) {
     if (g.phase === "setup") {
@@ -127,8 +140,9 @@ Party.start({
     if (g.phase === "setup" && lastGame !== key) { lastGame = key; draft = []; }
     if (g.phase !== "setup") lastGame = "";
     $("bi-items").innerHTML = ""; $("bi-setup").innerHTML = "";
-    if (!playing) { $("bi-status").innerText = "👀 觀戰中，下一局加入"; $("bi-card").innerHTML = ""; return; }
+    if (!playing) { $("bi-status").innerText = "👀 觀戰中，下一局加入"; $("bi-card").innerHTML = ""; $("bi-lines").innerHTML = ""; return; }
     if (g.phase === "setup") {
+      $("bi-lines").innerHTML = "";
       const done = g.ready[me], card = done ? g.cards[me] : range.map((_, i) => draft[i] || "");
       $("bi-status").innerText = done ? "✅ 排好了，等其他人..." : (draft.filter(Boolean).length < 25 ? "點格子依序填入 " + (draft.filter(Boolean).length + 1) : "排滿了，按「排好了」");
       $("bi-card").innerHTML = card.map((n, i) => `<button class="cell" data-i="${i}">${n}</button>`).join("");
@@ -149,8 +163,10 @@ Party.start({
       return;
     }
     $("bi-card").onclick = null;
+    $("bi-lines").innerHTML = linesSvg(g, me);
+    const tp = g.order.filter(id => env.present(id) && isTenpai(g, id)).map(id => env.name(id) + "(聽牌)");
     const myTurn = g.order[g.turn] === me, fogged = (g.fog[me] || 0) > env.now();
-    $("bi-status").innerText = (myTurn ? "👉 輪到你喊號！" : "等 " + env.name(g.order[g.turn]) + " 喊號") + "｜你有 " + lineCount(g, me) + "/" + g.goal + " 條線" + (fogged ? "｜🙈 迷霧中" : "");
+    $("bi-status").innerText = (myTurn ? "👉 輪到你喊號！" : "等 " + env.name(g.order[g.turn]) + " 喊號") + "｜你有 " + lineCount(g, me) + "/" + g.goal + " 條線" + (fogged ? "｜🙈 迷霧中" : "") + (tp.length ? "｜🔥 " + tp.join("、") : "");
     $("bi-card").innerHTML = g.cards[me].map(n => {
       const hit = isHit(g, me, n), can = myTurn && !g.called.includes(n);
       return `<button class="cell ${hit ? "hit" : ""} ${can ? "can" : ""}" ${can ? `data-act='{"t":"call","n":${n}}'` : "disabled"}>${fogged && !hit ? "❓" : n}</button>`;
@@ -182,7 +198,11 @@ Party.start({
         document.body.appendChild(h); setTimeout(() => h.remove(), 4000);
       }
     }
-    return "";
+    return "<h3>🎱 大家的賓果盤</h3><div class=\"mini-boards\">" + g.order.filter(id => g.cards[id]).map(id => {
+      const hl = g.order.length && lineCount(g, id) >= g.goal ? " 🏆" : "";
+      return `<div><div style="text-align:center;font-weight:bold;margin-bottom:4px;">${esc(env.name(id))}｜${lineCount(g, id)} 條線${hl}</div><div class="bwrap"><div class="bingo">` +
+        g.cards[id].map(n => `<div class="cell ${isHit(g, id, n) ? "hit" : ""}">${n}</div>`).join("") + `</div><svg class="blines" viewBox="0 0 5 5">${linesSvg(g, id)}</svg></div></div>`;
+    }).join("") + "</div>";
   }
 });
 </script>

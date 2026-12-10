@@ -38,7 +38,7 @@ const Party = (() => {
   <div class="game-area hidden" id="v-game">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
       <div>房號：<b id="ui-code" style="color:#ffbe0b;font-size:1.2rem;"></b> <span id="ui-pub" style="font-size:0.85rem;color:#ff7597;"></span></div>
-      <button class="btn btn-sec" id="btn-invite" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">🔗 複製邀請</button></div>
+      <span><button class="btn btn-sec" id="btn-invite" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">🔗 複製邀請</button> <button class="btn btn-green" id="btn-invfr" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">👥 邀請好友</button></span></div>
     <div id="area-wait" style="text-align:center;">
       <p>等待玩家加入中（需要 ${G.min}～${G.max} 人）...</p><div class="player-list" id="ui-plist"></div>
       <div id="host-cfg">${cfg}</div>
@@ -51,11 +51,11 @@ const Party = (() => {
       <button class="btn btn-primary" id="btn-restart">🔄 再來一局</button><p class="note" id="txt-end">等待房主決定是否再來一局...</p></div>
   </div>
   <div class="chat-area hidden" id="v-chat"><h2 style="font-size:1.1rem;margin-bottom:10px;">💬 魔界即時聊天室</h2>
-    <div class="chat-log" id="ui-chat"></div>
+    <div class="chat-log" id="ui-chat"></div><div id="ui-typing" class="note" style="min-height:1.2em;margin:2px 0;color:#ffbe0b;"></div>
     <div class="chat-input-row"><input type="text" id="in-chat" placeholder="聊天..." maxlength="40"><button class="btn btn-green" id="btn-chat">送出</button></div></div>
 </div>
 <div class="modal hidden" id="m-rule"><div class="modal-box" style="max-height:90vh;overflow-y:auto;"><h2>📖 ${G.title}規則</h2>
-  <p>${G.rules}<br><br><b>🎁 使魔獎勵</b>：第 1 名 🍖5 💰30、第 2 名 🍖3 💰20、第 3 名 🍖2 💰10；同分同名次，0 分不給。</p>
+  <p>${G.rules}<br><br><b>🎁 使魔獎勵</b>：第 1 名 🍖5 💰30、第 2 名 🍖3 💰20、第 3 名 🍖2 💰10；同分者名次相同、各領該名次獎勵（例：兩人並列第 1，都領第 1 名獎勵，下一位算第 3 名）；0 分不給。</p>
   <button class="btn btn-primary" id="btn-ruleok" style="margin:15px 0 0;">知道了</button></div></div>`);
     $("btn-rule").onclick = () => show("m-rule", true);
     $("btn-ruleok").onclick = () => show("m-rule", false);
@@ -64,6 +64,7 @@ const Party = (() => {
     $("btn-create").onclick = () => create(false);
     $("btn-join").onclick = joinByCode;
     $("btn-invite").onclick = () => { const u = location.origin + location.pathname + "?room=" + roomCode; navigator.clipboard.writeText(u).then(() => alert("已複製邀請網址：" + u)); };
+    $("btn-invfr").onclick = () => Acct.open();
     $("btn-start").onclick = start;
     $("btn-restart").onclick = restart;
     $("btn-chat").onclick = chat;
@@ -105,6 +106,7 @@ const Party = (() => {
     if (!ready()) return;
     getDb().ref(G.node + "/" + c).once("value", s => {
       if (!s.exists()) return alert("找不到此房間！");
+      if (joinBlocked(s.val(), myId)) return alert("這一局已經開始，不能中途加入，請等下一局！");
       const ps = s.val().players || {};
       if (!ps[myId] && Object.keys(ps).length >= G.max) return alert("房間已滿（上限 " + G.max + " 人）！");
       join(c);
@@ -117,6 +119,12 @@ const Party = (() => {
     roomRef.child("lastActive").set(Date.now());
   }
   function join(code) {
+    getDb().ref(G.node + "/" + code).once("value", s => {
+      if (joinBlocked(s.val(), myId)) { alert("這一局已經開始，不能中途加入，請等下一局！"); location.href = location.pathname; return; }
+      joinReal(code);
+    }, fail);
+  }
+  function joinReal(code) {
     roomCode = code; roomRef = getDb().ref(G.node + "/" + code); joined = false;
     const p = roomRef.child("players/" + myId);
     p.once("value", s => {
@@ -132,6 +140,8 @@ const Party = (() => {
     show("v-lobby", false);
     ["v-game", "v-chat", "live-scores", "btn-leave"].forEach(id => show(id, true));
     $("ui-code").innerText = code;
+    if (window.Acct) Acct.setRoom({ page: location.pathname.split("/").pop(), code, title: G.title });
+    if (!window.__typing) window.__typing = bindTyping($("in-chat"), G.node + "_" + code, $("ui-typing"));
     roomRef.on("value", snap => {
       room = snap.val();
       if (!room || !room.state) {
@@ -201,7 +211,7 @@ const Party = (() => {
     if (!room || !room.players) return;
     const ps = players(), ids = Object.keys(ps), st = room.state, g = room.g && G.fix(clean(room.g)), host = env.isHost;
     $("ui-pub").innerText = room.isPublic ? "[公開房]" : "[私人房]";
-    const tag = id => (id === room.host ? "👑" : "") + (ps[id].online === false ? "💤" : "");
+    const tag = id => (st === "play" && g && G.badge ? G.badge(g, id) : "") + (id === room.host ? "👑" : "") + (ps[id].online === false ? "💤" : "");
     const score = id => Math.round((st === "play" && g ? g.scores[id] : ps[id].score) || 0);
     $("live-scores").innerHTML = ids.map(id => `<div class="score-chip">${avHtml(ps[id].av)}<span>${esc(ps[id].name)}${tag(id)}</span><b style="color:#ffbe0b;">${score(id)}</b></div>`).join("");
     $("ui-plist").innerHTML = ids.map(id => `<div class="player-card">${avHtml(ps[id].av)}<b>${esc(ps[id].name)}${tag(id)}</b></div>`).join("");
@@ -238,7 +248,7 @@ const Party = (() => {
       setInterval(() => {
         if (!room || room.state !== "play" || !room.g) return;
         const d = room.g.deadline;
-        $("ui-time").innerText = d && !room.g.hideTimer ? "⏳ " + Math.max(0, Math.ceil((d - now()) / 1000)) + "s" : "";
+        $("ui-time").innerText = room.g.unlimited ? "♾️ 無限時間" : d && !room.g.hideTimer ? "⏳ " + Math.max(0, Math.ceil((d - now()) / 1000)) + "s" : "";
         if (G.frame) G.frame(G.fix(clean(room.g)), env);
         hostTick();
       }, 250);

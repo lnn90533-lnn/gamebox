@@ -63,6 +63,7 @@
       <div style="display:flex; gap:6px;">
         <button class="btn btn-sec hidden" id="btn-force-end" style="width:auto; padding:6px 10px; margin:0; font-size:0.8rem; background:#ff4d6d;" onclick="finishRound()">⏹ 結束本回合</button>
         <button class="btn btn-sec" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="copyInvite()">🔗 複製邀請</button>
+      <button class="btn btn-green" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="Acct.open()">👥 邀請好友</button>
       </div>
     </div>
     <div id="area-wait" style="text-align:center;">
@@ -127,6 +128,7 @@
   <div class="chat-area hidden" id="v-chat">
     <h2 style="font-size:1.1rem; margin-bottom:10px;">💬 魔界即時聊天室</h2>
     <div class="chat-log" id="ui-chat"></div>
+    <div id="ui-typing" class="note" style="min-height:1.2em;margin:2px 0;color:#ffbe0b;"></div>
     <div class="chat-input-row">
       <input type="text" id="in-chat" placeholder="分享進度或干擾對手..." maxlength="40" onkeydown="if(event.key==='Enter')sendChat()">
       <button class="btn btn-green" onclick="sendChat()">送出</button>
@@ -136,7 +138,7 @@
 <div class="modal hidden" id="m-rule">
   <div class="modal-box">
     <h2>📖 1A2B 密碼破譯戰規則</h2>
-    <p>1. 系統每回合隨機產生一組 <b>4 位不重複數字（0~9）</b>。<br>2. 每次猜測後提示 <b>nAmB</b>：<b>A</b> 代表數字與位置全對，<b>B</b> 代表數字對但位置錯。<br>3. <b>計分</b>：第 1 名破譯 <b>+10分</b>、第 2 名 <b>+7分</b>、第 3 名 <b>+5分</b>、其餘破譯 <b>+3分</b>；本回合<b>最少步數破譯者額外 +2分</b>！<br>4. <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分同名次，0 分不給。一人房有得分可拿 <b>🍖1 💰5</b>，每天最多 3 次。</p>
+    <p>1. 系統每回合隨機產生一組 <b>4 位不重複數字（0~9）</b>。<br>2. 每次猜測後提示 <b>nAmB</b>：<b>A</b> 代表數字與位置全對，<b>B</b> 代表數字對但位置錯。<br>3. <b>計分</b>：第 1 名破譯 <b>+10分</b>、第 2 名 <b>+7分</b>、第 3 名 <b>+5分</b>、其餘破譯 <b>+3分</b>；本回合<b>最少步數破譯者額外 +2分</b>！<br>4. <b>🎁 使魔獎勵</b>（看最終排名）：第 1 名 <b>🍖5 💰30</b>、第 2 名 <b>🍖3 💰20</b>、第 3 名 <b>🍖2 💰10</b>；同分者名次相同、各領該名次獎勵（例：兩人並列第 1，都領第 1 名獎勵，下一位算第 3 名）；0 分不給。一人房有得分可拿 <b>🍖1 💰5</b>，每天最多 3 次。</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">開始破譯！</button>
   </div>
 </div><script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
@@ -193,6 +195,12 @@ function watchConnection() {
   connRef.on("value", s => { if (s.val() === true && joinedOnce) syncPresence(); });
 }
 function joinRoom(code) {
+  getDb().ref("ab_rooms/" + code).once("value", function(s) {
+    if (joinBlocked(s.val(), myId)) return alert("這一局已經開始，不能中途加入，請等下一局！");
+    joinRoomReal(code);
+  });
+}
+function joinRoomReal(code) {
   roomCode = code; roomRef = getDb().ref("ab_rooms/" + code); joinedOnce = false;
   const pRef = roomRef.child("players/" + myId);
   pRef.once("value", s => {
@@ -204,6 +212,8 @@ function joinRoom(code) {
   document.getElementById("v-lobby").classList.add("hidden");
   ["v-game", "v-chat", "live-scores", "btn-leave"].forEach(id => document.getElementById(id).classList.remove("hidden"));
   document.getElementById("ui-code").innerText = code;
+  if (window.Acct) Acct.setRoom({ page: location.pathname.split("/").pop(), code: code, title: "1A2B 密碼破譯戰" });
+  if (!window.__typing) window.__typing = bindTyping(document.getElementById("in-chat"), "ab_rooms_" + code, document.getElementById("ui-typing"));
   roomRef.on("value", snap => {
     roomData = snap.val();
     if (!roomData || !roomData.state) {

@@ -14,7 +14,7 @@
 <style>
 .lot { text-align:center; }
 .lot .big { font-size:3rem; }
-.bids { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.bids { display:grid; grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); gap:8px; }
 .wallets { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px; }
 .wallets span { border:2px solid #ffbe0b; padding:3px 8px; font-size:0.85rem; }
 .price { text-align:center; font-size:1.3rem; font-weight:900; color:#ffbe0b; margin:8px 0; }
@@ -45,13 +45,14 @@ const LOTS = [
   { icon: "🕳️", name: "隨身黑洞", hint: "道具：讓指定玩家扣 25 分", kind: "curse" },
   { icon: "🎣", name: "超長釣魚竿", hint: "道具：偷指定玩家 25 金幣", kind: "steal" }
 ];
-const OPEN_MS = 20000, AFTER_BID_MS = 8000, TARGET_MS = 15000, SOLD_MS = 5000, START_COINS = 100;
+const OPEN_MS = 20000, AFTER_BID_MS = 8000, TARGET_MS = 15000, SOLD_MS = 5000, START_BY_TOTAL = { 5: 100, 8: 150, 12: 200 };
+const effectText = lot => lot.kind ? lot.hint.replace("道具：", "") : (lot.value > 0 ? "+" : "") + lot.value + " 分";
 
 function score(g) { g.order.forEach(id => { g.scores[id] = Math.max(0, (g.points[id] || 0) + Math.floor((g.coins[id] || 0) / 5)); }); }
 function nextLot(g, env) {
   if (g.round >= g.total) { score(g); g.over = true; return; }
   g.lot = g.deck[g.round]; g.round++;
-  g.phase = "bid"; g.price = 0; g.leader = ""; g.result = ""; g.deadline = env.now() + OPEN_MS;
+  g.phase = "bid"; g.price = 0; g.leader = ""; g.pass = {}; g.result = ""; g.deadline = env.now() + OPEN_MS;
 }
 function sold(g, env, text) {
   g.phase = "sold"; g.result = text; pushLog(g, text); score(g); g.deadline = env.now() + SOLD_MS;
@@ -70,8 +71,9 @@ const others = (g, env) => g.order.filter(id => id !== g.leader && env.present(i
 
 function hammer(g, env) {
   const lot = LOTS[g.lot], w = g.leader;
-  if (!w || !env.present(w)) return sold(g, env, "流標！沒人要「" + lot.name + "」");
+  if (!w || !env.present(w)) return sold(g, env, "流標！沒人要「" + lot.name + "」（其實價值：" + effectText(lot) + "）");
   g.coins[w] -= g.price;
+  (g.bought[w] = g.bought[w] || []).push({ icon: lot.icon, name: lot.name, price: g.price, fx: effectText(lot) });
   if (!lot.kind) {
     g.points[w] = (g.points[w] || 0) + lot.value;
     return sold(g, env, env.name(w) + " 花 " + g.price + " 標到「" + lot.name + "」，價值 " + (lot.value > 0 ? "+" : "") + lot.value + " 分！");
@@ -87,26 +89,30 @@ function hammer(g, env) {
 Party.start({
   node: "auction_rooms", icon: "🔨", title: "荒謬拍賣會", min: 2, max: 8,
   cfg: [{ id: "total", label: "🔨 拍賣件數：", def: 8, options: [[5, "5 件（快速）"], [8, "8 件（標準）"], [12, "12 件"]] }],
-  rules: "1. 每人 100 拍賣金幣（只在本局使用，跟使魔金幣無關）。<br>2. 公開喊價，有人出價就至少再倒數 8 秒，時間到最高者得標。<br>3. 收藏品得標後才揭曉分數，<b>可能是負的</b>。道具可以坑別人。<br>4. <b>計分</b>：收藏品分數＋剩餘金幣每 5 元 1 分。",
+  rules: "1. 拍賣金幣依件數：5 件 100、8 件 150、12 件 200（只在本局使用，跟使魔金幣無關）。<br>2. 公開喊價，有人出價就至少再倒數 8 秒，時間到最高者得標。不想要可按「放棄」，除最高價者外全部放棄就立刻成交；流標會揭曉物品價值。<br>3. 收藏品得標後才揭曉分數，<b>可能是負的</b>。道具可以坑別人。<br>4. <b>計分</b>：收藏品分數＋剩餘金幣每 5 元 1 分。",
   html: `<div class="wallets" id="au-wallets"></div><div class="q-box lot" id="au-lot"></div><div class="price" id="au-price"></div><div id="au-actions"></div>`,
   init(ids, cfg, env) {
-    const g = { order: shuffled(ids), total: cfg.total || 8, deck: shuffled(LOTS.map((_, i) => i)), round: 0, coins: {}, points: {}, scores: {}, log: [] };
-    ids.forEach(id => { g.coins[id] = START_COINS; });
+    const g = { order: shuffled(ids), total: cfg.total || 8, deck: shuffled(LOTS.map((_, i) => i)), round: 0, coins: {}, points: {}, scores: {}, bought: {}, pass: {}, log: [] };
+    const start = START_BY_TOTAL[g.total] || 150;
+    ids.forEach(id => { g.coins[id] = start; });
     nextLot(g, env); score(g);
     return g;
   },
-  fix(g) { ["coins", "points", "scores"].forEach(k => { g[k] = g[k] || {}; }); g.log = g.log || []; return g; },
+  fix(g) { ["coins", "points", "scores", "bought", "pass"].forEach(k => { g[k] = g[k] || {}; }); g.log = g.log || []; return g; },
   action(g, uid, a, env) {
     if (a.t === "bid" && g.phase === "bid" && [5, 10, 20].includes(a.up) && uid !== g.leader) {
       // 以玩家看到的價格為準，避免同時按造成追價過頭
       if (a.from !== g.price || g.price + a.up > g.coins[uid]) return;
       g.price += a.up; g.leader = uid;
       g.deadline = Math.max(g.deadline, env.now() + AFTER_BID_MS);
+    } else if (a.t === "pass" && g.phase === "bid" && uid !== g.leader) {
+      g.pass[uid] = true;
     } else if (a.t === "target" && g.phase === "target" && uid === g.leader && others(g, env).includes(a.to)) {
       useTool(g, env, a.to);
     }
   },
   tick(g, env) {
+    if (g.phase === "bid" && env.now() < g.deadline && g.order.filter(id => env.present(id)).every(id => g.pass[id] || id === g.leader)) return hammer(g, env);
     if (env.now() < g.deadline) {
       if (g.phase === "target" && !env.present(g.leader)) sold(g, env, "得標者離開了");
       return;
@@ -125,13 +131,20 @@ Party.start({
     $("au-price").innerText = g.phase === "sold" ? g.result : (g.leader ? "目前 💰" + g.price + "（" + env.name(g.leader) + "）" : "尚未有人出價");
     let html = "";
     if (g.phase === "bid" && playing) {
-      html = `<div class="bids">${[5, 10, 20].map(up => `<button class="btn btn-primary" data-act='{"t":"bid","up":${up},"from":${g.price}}' ${g.leader === me || g.price + up > g.coins[me] ? "disabled" : ""}>+${up}</button>`).join("")}</div>`;
+      html = `<div class="bids">${g.leader === me ? "" : `<button class="btn btn-sec" data-act='{"t":"pass"}' ${g.pass[me] ? "disabled" : ""}>${g.pass[me] ? "已放棄" : "🏳️ 放棄"}</button>`}${[5, 10, 20].map(up => `<button class="btn btn-primary" data-act='{"t":"bid","up":${up},"from":${g.price}}' ${g.leader === me || g.price + up > g.coins[me] ? "disabled" : ""}>+${up}</button>`).join("")}</div>`;
     } else if (g.phase === "target") {
       html = g.leader === me
         ? '<p class="note">得標！要用在誰身上？</p>' + others(g, env).map(id => `<button class="btn btn-sec" data-act='${esc(JSON.stringify({ t: "target", to: id }))}'>${esc(env.name(id))}</button>`).join("")
         : `<p class="note">${esc(env.name(g.leader))} 正在挑下手對象...</p>`;
     }
     $("au-actions").innerHTML = html;
+  },
+  endHtml(g, env) {
+    return "<h3>🧺 大家標到的東西</h3>" + g.order.map(id => {
+      const b = g.bought[id] || [];
+      return `<div class="rank-row" style="display:block"><b>${esc(env.name(id))}</b>（剩 💰${g.coins[id] || 0}）<br>` +
+        (b.length ? b.map(x => `${x.icon} ${esc(x.name)}｜花 ${x.price}｜${esc(x.fx)}`).join("<br>") : "<small>什麼都沒標到</small>") + "</div>";
+    }).join("");
   }
 });
 </script>
