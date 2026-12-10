@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎲 像素大富翁 - 魔界像素派對</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.board { display:grid; grid-template-columns:repeat(6,1fr); grid-template-rows:repeat(6,minmax(56px,1fr)); gap:3px; margin-bottom:10px; }
+.tile { background:#1a1025; border:2px solid #4a2c6b; font-size:0.68rem; text-align:center; padding:2px; display:flex; flex-direction:column; justify-content:center; line-height:1.3; min-width:0; word-break:break-all; }
+.tile.here { border-color:#ffbe0b; }
+.tile .who { font-size:0.8rem; }
+.center { grid-column:2/6; grid-row:2/6; display:flex; flex-direction:column; justify-content:center; align-items:stretch; padding:8px; text-align:center; min-width:0; }
+.center .btn { margin-bottom:6px; padding:8px; }
+.dice { font-size:2.6rem; }
+@media (max-width:500px) { .game-area { padding-left:8px; padding-right:8px; } .tile { font-size:0.6rem; } }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const P = (name, price) => ({ type: "land", name, price, rent: Math.round(price * 0.45) });
+const TILES = [
+  { type: "start", name: "🏁起點" }, P("史萊姆村", 60), P("骷髏巷", 80), { type: "game", name: "🎮小遊戲" }, P("蝙蝠洞", 100), { type: "rest", name: "😴休息" },
+  P("南瓜田", 120), { type: "chance", name: "❓命運" }, P("毒菇林", 140), P("幽靈港", 160), { type: "game", name: "🎮小遊戲" }, P("熔岩街", 180),
+  P("冰晶宮", 200), { type: "tax", name: "💸繳稅" }, P("龍之谷", 220), { type: "game", name: "🎮小遊戲" }, P("暗黑塔", 240), { type: "chance", name: "❓命運" },
+  P("星夢城", 260), P("魔王城", 300)
+];
+const CHANCES = [["撿到魔王的零用錢", 80], ["幫史萊姆搬家", 50], ["中了魔界樂透", 120], ["打破古董花瓶", -60], ["被哥布林收保護費", -50], ["請全村喝珍奶", -80]];
+const PIDS = ["🔴", "🔵", "🟢", "🟡", "🟣", "🟠", "⚪", "🟤"];
+const START_COINS = 500, PASS_BONUS = 100, TURN_MS = 20000, BUY_MS = 15000, SHOW_MS = 3500, GAME_MS = 12000;
+
+const active = (g, env) => g.order.filter(id => env.present(id) && !g.broke[id]);
+function score(g) {
+  g.order.forEach(id => {
+    let v = g.broke[id] ? 0 : g.coins[id];
+    Object.keys(g.owner).forEach(k => { if (g.owner[k] === id) v += TILES[+k.slice(1)].price; });
+    g.scores[id] = Math.max(0, v);
+  });
+}
+function pay(g, env, id, amount) {
+  g.coins[id] -= amount;
+  if (g.coins[id] < 0) {
+    g.broke[id] = true;
+    Object.keys(g.owner).forEach(k => { if (g.owner[k] === id) delete g.owner[k]; });
+    pushLog(g, "💀 " + env.name(id) + " 破產了！");
+  }
+}
+function nextTurn(g, env) {
+  score(g);
+  if (active(g, env).length <= 1) { g.over = true; return; }
+  for (let n = 0; n < g.order.length; n++) {
+    g.turn = (g.turn + 1) % g.order.length;
+    if (g.turn === 0) g.round++;
+    const id = g.order[g.turn];
+    if (env.present(id) && !g.broke[id]) break;
+  }
+  if (g.round > g.total) { g.round = g.total; g.over = true; return; }
+  g.phase = "roll"; g.msg = ""; g.mini = null; g.deadline = env.now() + TURN_MS;
+}
+function showThenNext(g, env, msg) {
+  g.msg = msg; pushLog(g, msg); g.phase = "show"; score(g); g.deadline = env.now() + SHOW_MS;
+}
+function startMini(g, env) {
+  const type = ["rps", "fast", "guess"][Math.floor(Math.random() * 3)];
+  g.mini = { type, picks: {}, boss: Math.floor(Math.random() * 3), secret: 1 + Math.floor(Math.random() * 100), go: 2000 + Math.floor(Math.random() * 3000) };
+  g.phase = "mini"; g.deadline = env.now() + GAME_MS;
+}
+function endMini(g, env) {
+  const m = g.mini, picks = m.picks || {}, ids = active(g, env).filter(id => picks[id] !== undefined);
+  let winners = [], prize = 100, text = "";
+  if (m.type === "rps") {
+    // 0 石頭 1 布 2 剪刀；(我 - 魔王 + 3) % 3 === 1 代表贏
+    winners = ids.filter(id => (picks[id] - m.boss + 3) % 3 === 1); prize = 60;
+    text = "魔王出" + ["✊", "✋", "✌️"][m.boss];
+  } else if (m.type === "fast") {
+    const ok = ids.filter(id => picks[id] >= 0);
+    const best = Math.min(...ok.map(id => picks[id]));
+    winners = ok.filter(id => picks[id] === best);
+    text = ok.length ? "最快 " + best + " 毫秒" : "沒有人成功";
+  } else {
+    const best = Math.min(...ids.map(id => Math.abs(picks[id] - m.secret)));
+    winners = ids.filter(id => Math.abs(picks[id] - m.secret) === best);
+    text = "神秘數字是 " + m.secret;
+  }
+  winners.forEach(id => { g.coins[id] += prize; });
+  showThenNext(g, env, "🎮 " + text + "｜" + (winners.length ? winners.map(env.name).join("、") + " 獲得 " + prize + " 金幣" : "沒人得獎"));
+}
+function roll(g, env) {
+  const id = g.order[g.turn], d = 1 + Math.floor(Math.random() * 6);
+  g.dice = d;
+  const from = g.pos[id], to = (from + d) % TILES.length;
+  g.pos[id] = to;
+  if (to < from) g.coins[id] += PASS_BONUS;
+  const t = TILES[to], who = env.name(id), head = who + " 擲出 " + d + "，";
+  if (t.type === "land") {
+    const own = g.owner["t" + to];
+    if (!own) {
+      if (g.coins[id] >= t.price) { g.phase = "buy"; g.msg = head + "來到" + t.name; g.deadline = env.now() + BUY_MS; return; }
+      return showThenNext(g, env, head + "買不起" + t.name);
+    }
+    if (own === id || !env.present(own)) return showThenNext(g, env, head + "回到" + t.name);
+    const paid = Math.min(t.rent, g.coins[id]);
+    g.coins[own] += paid; pay(g, env, id, t.rent);
+    return showThenNext(g, env, head + "付 " + paid + " 過路費給 " + env.name(own));
+  }
+  if (t.type === "game") { pushLog(g, head + "觸發小遊戲！"); return startMini(g, env); }
+  if (t.type === "chance") {
+    const [text, v] = CHANCES[Math.floor(Math.random() * CHANCES.length)];
+    if (v > 0) g.coins[id] += v; else pay(g, env, id, -v);
+    return showThenNext(g, env, head + text + " " + (v > 0 ? "+" : "") + v);
+  }
+  if (t.type === "tax") { pay(g, env, id, 70); return showThenNext(g, env, head + "繳稅 70"); }
+  showThenNext(g, env, head + (t.type === "start" ? "停在起點" : "休息一下"));
+}
+
+let miniKey = "", miniAt = 0, sent = false;
+
+Party.start({
+  node: "rich_rooms", icon: "🎲", title: "像素大富翁", min: 2, max: 8,
+  cfg: [{ id: "total", label: "🔁 遊戲圈數（每人擲幾次）：", def: 10, options: [[6, "6 次（快速）"], [10, "10 次（標準）"], [15, "15 次"]] }],
+  rules: "1. 每人 500 金幣（只在本局使用），輪流擲骰。經過起點 +100。<br>2. 停在空地可以買下，別人踩到要付過路費。<br>3. 踩到 🎮 全員玩小遊戲搶金幣：猜拳打魔王、比手速、猜數字。<br>4. 付不出錢就破產。<br>5. <b>計分</b>：現金＋土地價值。",
+  html: `<div class="board" id="ri-board"><div class="center" id="ri-center"><div id="ri-info"></div><div id="ri-act"></div><div id="ri-mini"></div></div></div>`,
+  init(ids, cfg, env) {
+    const g = { order: shuffled(ids), total: cfg.total || 10, round: 1, turn: 0, coins: {}, pos: {}, owner: {}, broke: {}, scores: {}, log: [], phase: "roll", msg: "", dice: 0, deadline: env.now() + TURN_MS };
+    ids.forEach(id => { g.coins[id] = START_COINS; g.pos[id] = 0; });
+    score(g);
+    return g;
+  },
+  fix(g) { ["coins", "pos", "owner", "broke", "scores"].forEach(k => { g[k] = g[k] || {}; }); g.log = g.log || []; if (g.mini) g.mini.picks = g.mini.picks || {}; return g; },
+  action(g, uid, a, env) {
+    if (g.phase === "mini") {
+      const m = g.mini, v = a.v;
+      if (a.t !== "mini" || g.broke[uid] || m.picks[uid] !== undefined || !Number.isInteger(v)) return;
+      if (m.type === "rps" && (v < 0 || v > 2)) return;
+      if (m.type === "guess" && (v < 1 || v > 100)) return;
+      m.picks[uid] = v;
+      return;
+    }
+    if (g.order[g.turn] !== uid) return;
+    if (a.t === "roll" && g.phase === "roll") roll(g, env);
+    else if (g.phase === "buy" && (a.t === "buy" || a.t === "pass")) {
+      const i = g.pos[uid], t = TILES[i];
+      if (a.t === "buy") { g.coins[uid] -= t.price; g.owner["t" + i] = uid; }
+      showThenNext(g, env, env.name(uid) + (a.t === "buy" ? " 買下了" : " 放棄了") + t.name);
+    }
+  },
+  tick(g, env) {
+    const id = g.order[g.turn], late = env.now() >= g.deadline;
+    if (active(g, env).length <= 1) { score(g); g.over = true; return; }
+    if (g.phase === "mini") {
+      if (late || active(g, env).filter(env.online).every(p => g.mini.picks[p] !== undefined)) endMini(g, env);
+    } else if (g.phase === "show") {
+      if (late) nextTurn(g, env);
+    } else if (!env.present(id)) nextTurn(g, env);
+    else if (late) {
+      if (g.phase === "roll") roll(g, env);
+      else showThenNext(g, env, env.name(id) + " 沒有購買");
+    }
+  },
+  render(g, env) {
+    const board = document.getElementById("ri-board"), me = env.uid;
+    if (board.children.length === 1) {
+      // 把 20 格排成 6x6 的外圈
+      TILES.forEach((_, i) => {
+        const [r, c] = i < 6 ? [1, i + 1] : i < 11 ? [i - 4, 6] : i < 16 ? [6, 16 - i] : [21 - i, 1];
+        board.insertAdjacentHTML("beforeend", `<div class="tile" id="ri-t${i}" style="grid-row:${r};grid-column:${c};"></div>`);
+      });
+    }
+    const mark = id => PIDS[g.order.indexOf(id) % PIDS.length], turnId = g.order[g.turn];
+    TILES.forEach((t, i) => {
+      const own = g.owner["t" + i], here = g.order.filter(id => !g.broke[id] && env.present(id) && g.pos[id] === i);
+      const el = document.getElementById("ri-t" + i);
+      el.className = "tile" + (g.pos[turnId] === i ? " here" : "");
+      el.innerHTML = `<div>${t.name}</div>${t.type === "land" ? `<div style="color:#ffd166;">${own ? mark(own) + "租" + t.rent : "$" + t.price}</div>` : ""}<div class="who">${here.map(mark).join("")}</div>`;
+    });
+    document.getElementById("ri-info").innerHTML = `<div>第 ${g.round}/${g.total} 圈</div><div class="dice">${g.dice ? "🎲" + g.dice : "🎲"}</div>
+      <div>${g.order.map(id => `<div style="font-size:0.8rem;">${mark(id)} ${esc(env.name(id))}${g.broke[id] ? " 💀" : " 💰" + g.coins[id]}</div>`).join("")}</div>
+      <p class="note">${esc(g.msg || (turnId === me ? "輪到你了！" : "等 " + env.name(turnId) + " 擲骰"))}</p>`;
+    let html = "";
+    if (turnId === me && g.phase === "roll") html = `<button class="btn btn-green" data-act='{"t":"roll"}'>🎲 擲骰子</button>`;
+    if (turnId === me && g.phase === "buy") html = `<button class="btn btn-primary" data-act='{"t":"buy"}'>🏠 買下（$${TILES[g.pos[me]].price}）</button><button class="btn btn-sec" data-act='{"t":"pass"}'>放棄</button>`;
+    document.getElementById("ri-act").innerHTML = html;
+
+    // 小遊戲區只在開場和送出時重畫，避免打到一半被清掉
+    const box = document.getElementById("ri-mini"), m = g.phase === "mini" ? g.mini : null;
+    if (!m) { box.innerHTML = ""; miniKey = ""; return; }
+    const key = g.round + "_" + g.turn + "_" + m.type, done = m.picks[me] !== undefined;
+    if (!g.order.includes(me) || g.broke[me]) { box.innerHTML = '<p class="note">小遊戲進行中...</p>'; return; }
+    if (done) { box.innerHTML = '<p class="note">✅ 已送出，等其他人...</p>'; miniKey = key; return; }
+    if (key === miniKey) return;
+    miniKey = key; miniAt = performance.now(); sent = false;
+    if (m.type === "rps") box.innerHTML = `<p>✊✋✌️ 贏過魔王拿 60</p><div class="row">${["✊", "✋", "✌️"].map((x, i) => `<button class="btn btn-primary" style="flex:1;" data-act='{"t":"mini","v":${i}}'>${x}</button>`).join("")}</div>`;
+    if (m.type === "guess") {
+      box.innerHTML = `<p>🔮 猜 1～100，最接近拿 100</p><input type="text" id="ri-num" inputmode="numeric" maxlength="3" style="margin-bottom:6px;"><button class="btn btn-primary" id="ri-ok">送出</button>`;
+      document.getElementById("ri-ok").onclick = () => {
+        const v = parseInt(document.getElementById("ri-num").value, 10);
+        if (v >= 1 && v <= 100) env.act({ t: "mini", v });
+      };
+    }
+    if (m.type === "fast") {
+      box.innerHTML = `<p>⚡ 按鈕變綠馬上按！偷跑失格</p><button class="btn btn-sec" id="ri-fast" style="padding:20px;">等一下...</button>`;
+      const b = document.getElementById("ri-fast");
+      let lit = 0;
+      setTimeout(() => { if (miniKey === key && !sent) { lit = performance.now(); b.className = "btn btn-green"; b.style.padding = "20px"; b.textContent = "按！"; } }, m.go);
+      b.onpointerdown = () => {
+        if (sent) return;
+        sent = true;
+        env.act({ t: "mini", v: lit ? Math.round(performance.now() - lit) : -1 });
+        b.textContent = lit ? "收到！" : "偷跑了！"; b.disabled = true;
+      };
+    }
+  }
+});
+</script>
+</body>
+</html>
