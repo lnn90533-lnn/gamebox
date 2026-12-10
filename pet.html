@@ -1,692 +1,293 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>🥚 魔界使魔電子雞 - 魔界像素派對</title>
-  <script>
-    document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');
-  </script>
-  <style>
-    .pet-layout {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (max-width: 900px) {
-      .pet-layout { grid-template-columns: 1fr; }
-    }
-    .pet-card {
-      background: #1a1025;
-      border: 4px solid #ff7597;
-      outline: 3px solid #000;
-      box-shadow: 5px 5px 0px #000;
-      padding: 16px;
-      margin-bottom: 16px;
-      color: #fff;
-    }
-    .pet-screen {
-      position: relative;
-      height: 260px;
-      border: 4px solid #ffbe0b;
-      outline: 3px solid #000;
-      background: repeating-linear-gradient(
-        0deg,
-        #2b1d42,
-        #2b1d42 12px,
-        #231636 12px,
-        #231636 24px
-      );
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      user-select: none;
-      cursor: pointer;
-    }
-    .pet-screen.night-mode {
-      background: radial-gradient(circle at top, #2a1d4a 0%, #120b21 100%);
-    }
-    .pet-hud-top {
-      position: absolute;
-      top: 10px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      font-weight: bold;
-      z-index: 3;
-    }
-    .pet-badge-pill {
-      background: #140c1f;
-      border: 2px solid #ff7597;
-      padding: 3px 10px;
-      color: #ffbe0b;
-      white-space: nowrap;
-    }.pet-sprite-stage {
-      width: 148px;
-      height: 148px;
-      border: 3px solid #ffbe0b;
-      outline: 3px solid #000;
-      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.7);
-      background-image: url('pet_evo_sheet.jpg');
-      background-size: 200% 200%;
-      background-repeat: no-repeat;
-      image-rendering: pixelated;
-      transition: transform 0.2s ease;
-      z-index: 2;
-    }
-    .pet-sprite-stage.stage-0 { background-position: 0% 0%; }
-    .pet-sprite-stage.stage-1 { background-position: 100% 0%; }
-    .pet-sprite-stage.stage-2 { background-position: 0% 100%; }
-    .pet-sprite-stage.stage-3 { background-position: 100% 100%; }
-    .pet-sprite-stage.bounce {
-      animation: petBounce 1.4s infinite ease-in-out;
-    }
-    @keyframes petBounce {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-8px) scale(1.03); }
-    }
-    .pet-dex-mini {
-      width: 54px;
-      height: 54px;
-      margin: 0 auto 6px auto;
-      border: 2px solid #ffbe0b;
-      background-image: url('pet_evo_sheet.jpg');
-      background-size: 200% 200%;
-      background-repeat: no-repeat;
-      image-rendering: pixelated;
-    }
-    .pet-dex-mini.stage-0 { background-position: 0% 0%; }
-    .pet-dex-mini.stage-1 { background-position: 100% 0%; }
-    .pet-dex-mini.stage-2 { background-position: 0% 100%; }
-    .pet-dex-mini.stage-3 { background-position: 100% 100%; }
-    .pet-float-msg {
-      position: absolute;
-      bottom: 10px;
-      background: #140c1f;
-      border: 2px solid #ffbe0b;
-      padding: 5px 12px;
-      font-size: 13px;
-      font-weight: bold;
-      color: #fff;
-      box-shadow: 3px 3px 0px #000;
-      z-index: 4;
-      max-width: 92%;
-      text-align: center;
-    }
-    .poop-layer {
-      position: absolute;
-      bottom: 46px;
-      right: 14px;
-      display: flex;
-      gap: 4px;
-      font-size: 24px;
-      z-index: 3;
-      cursor: pointer;
-    }.stat-row {
-      margin-bottom: 10px;
-    }
-    .stat-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: bold;
-      margin-bottom: 4px;
-      color: #ffd166;
-      white-space: nowrap;
-    }
-    .stat-bar-bg {
-      height: 16px;
-      background: #2c1b42;
-      border: 3px solid #000;
-      overflow: hidden;
-    }
-    .stat-bar-fill {
-      height: 100%;
-      transition: width 0.3s ease;
-    }
-    .bar-hunger { background: linear-gradient(90deg, #ff8a5b, #ff5e7e); }
-    .bar-mood { background: linear-gradient(90deg, #ff9de2, #ff5ca8); }
-    .bar-exp { background: linear-gradient(90deg, #8ac926, #329d9c); }
-    .action-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .egg-grid { display: flex; flex-direction: column; gap: 10px; }
-    .egg-item {
-      background: #251638;
-      border: 3px solid #4a2c6b;
-      padding: 10px;
-      box-shadow: 3px 3px 0px #000;
-    }
-    .egg-item.active { background: #3d2358; border-color: #ffbe0b; }
-    .egg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .egg-head button { padding: 6px 10px; font-size: 12px; font-weight: bold; border: 2px solid #000; cursor: pointer; white-space: nowrap; }
-    .egg-head button:disabled { cursor: default; }
-    .egg-status { font-size: 12px; color: #bba9d9; margin-top: 2px; }
-    .dex-stages-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
-    .dex-stage { padding: 4px 0; border: 2px solid transparent; font-size: 11px; color: #bba9d9; }
-    .dex-stage.now { border-color: #ffbe0b; background: #1a1025; color: #ffbe0b; font-weight: bold; }
-    .dex-icon { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
-    .dex-stages-row .pet-dex-mini { width: 40px; height: 40px; margin: 0; border: 0; }
-    .stage-pill {
-      display: inline-block;
-      padding: 2px 8px;
-      font-size: 12px;
-      font-weight: bold;
-      background: #2e1a47;
-      color: #ffbe0b;
-      border: 2px solid #ff7597;
-      margin-left: 6px;
-    }
-    .game-area { justify-content: flex-start; }
-    .pet-card { margin-bottom: 16px; }</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🥚 魔界使魔電子雞 - 魔界像素派對</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.pet-card { background:#1a1025; border:4px solid #ff7597; outline:3px solid #000; box-shadow:5px 5px 0 #000; padding:14px; margin-bottom:14px; color:#fff; }
+.screen { position:relative; height:300px; border:4px solid #ffbe0b; outline:3px solid #000; background:repeating-linear-gradient(0deg,#2b1d42,#2b1d42 12px,#231636 12px,#231636 24px); overflow:hidden; display:flex; align-items:flex-end; justify-content:center; }
+.screen.dark { background:#07040e; }
+.screen.dark .sprite { filter:brightness(.45); }
+.sprite { width:190px; height:190px; image-rendering:pixelated; margin-bottom:6px; animation:bob 1.4s steps(2) infinite; }
+.sprite.egg { animation:wob 1.2s ease-in-out infinite; }
+.sprite.sleep { animation:none; }
+@keyframes bob { 50% { transform:translateY(-6px); } }
+@keyframes wob { 0%,100% { transform:rotate(-4deg); } 50% { transform:rotate(4deg); } }
+.hud { position:absolute; top:8px; left:10px; right:10px; display:flex; justify-content:space-between; font-size:.85rem; font-weight:bold; text-shadow:1px 1px 0 #000; }
+.poops { position:absolute; bottom:8px; right:10px; font-size:1.8rem; letter-spacing:2px; }
+.badge-sick { position:absolute; top:34px; left:12px; font-size:2rem; }
+.badge-call { position:absolute; top:34px; right:12px; font-size:2rem; animation:bob .6s steps(2) infinite; }
+.badge-z { position:absolute; top:60px; left:46%; font-size:2rem; }
+.bars { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin:10px 0; font-size:.95rem; }
+.acts { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.acts .btn { padding:8px 2px; font-size:.85rem; margin:0; line-height:1.2; }
+.msg { min-height:1.6em; text-align:center; color:#ffd166; font-weight:bold; margin:8px 0; }
+.egg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+.egg-card { background:#2b1a40; border:3px solid #4a2c6b; padding:8px; text-align:center; font-size:.85rem; }
+.egg-card.on { border-color:#8ac926; }
+.egg-card img { width:84px; height:84px; image-rendering:pixelated; }
+.egg-card .btn { padding:6px; margin:6px 0 0; font-size:.8rem; }
+.mg-row { display:flex; gap:8px; } .mg-row .btn { margin:6px 0; }
+</style>
 </head>
 <body>
-  <header>
-    <div class="logo">🥚 魔界使魔電子雞</div>
-    <div class="header-btns">
-      <button type="button" onclick="location.href='index.html'">🏠 回派對大廳</button>
-      <button type="button" onclick="claimDailyReward()">📅 每日打卡</button>
+<header><div class="logo">🥚 魔界使魔電子雞</div><div class="header-btns"><a href="index.html">🏠 大廳</a><button id="btn-rule">📖 說明</button></div></header>
+<div class="main-wrap"><div class="game-area">
+  <div class="pet-card">
+    <div id="top" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.9rem;"><b id="pname"></b><span id="wallet"></span></div>
+    <div class="screen" id="screen"><div class="hud"><span id="h-stage"></span><span id="h-age"></span></div><span class="badge-sick hidden" id="b-sick">🤒</span><span class="badge-call hidden" id="b-call">❗</span><span class="badge-z hidden" id="b-z">💤</span><img class="sprite" id="sprite" alt=""><div class="poops" id="poops"></div></div>
+    <div class="bars"><div>🍖 飽足 <span id="s-hun"></span></div><div>😊 開心 <span id="s-hap"></span></div><div>⚖️ 體重 <span id="s-wt"></span></div><div>📣 紀律 <span id="s-dis"></span>　❗失誤 <span id="s-mis"></span></div></div>
+    <div class="msg" id="msg"></div>
+    <div class="acts">
+      <button class="btn btn-green" id="a-meal">🍙<br>吃飯</button><button class="btn btn-green" id="a-snack">🍬<br>零食</button>
+      <button class="btn btn-primary" id="a-clean">🚽<br>清便便</button><button class="btn btn-primary" id="a-med">💊<br>吃藥</button>
+      <button class="btn btn-sec" id="a-game">🎮<br>小遊戲</button><button class="btn btn-sec" id="a-light">💡<br>電燈</button>
+      <button class="btn btn-sec" id="a-disc">📣<br>管教</button><button class="btn btn-sec" id="a-pause">⏸<br>暫停</button>
     </div>
-  </header>
+    <div class="acts" style="margin-top:8px;grid-template-columns:repeat(3,1fr);"><button class="btn btn-primary" id="a-daily">🎁 每日簽到</button><button class="btn btn-primary" id="a-name">✏️ 改名</button><button class="btn btn-primary" id="a-new">🔄 重新孵蛋</button></div>
+  </div>
+  <div class="pet-card"><h2 style="margin-top:0;">🥚 蛋收藏</h2><p class="note">用金幣把蛋帶回家，一次只能照顧一隻，其他的會「暫停」不會變壞。</p><div class="egg-grid" id="eggs"></div></div>
+</div></div>
+<div class="modal hidden" id="m-rule"><div class="modal-box" style="max-height:90vh;overflow-y:auto;"><h2>📖 養成說明</h2><p style="font-size:.9rem;">
+🥚 蛋放著幾分鐘就會孵化，之後依序成長。<br>🍙 <b>吃飯</b>花 1 飼料，補飽足；🍬 <b>零食</b>花 5 金幣，補開心但會變胖，吃太多也容易生病。<br>💩 便便要清，不然會不開心、生病。🤒 生病了按 💊。<br>❗ 寵物叫你代表餓了或不開心，15 分鐘內沒處理會記一次「失誤」。兩項都滿卻還在叫是在撒嬌，這時按 📣 <b>管教</b>可加紀律。<br>🎮 小遊戲猜贏 3 局可以加開心、減體重，每天最多賺 20 金幣。<br>💡 晚上 22:00～07:00 是睡覺時間，要關燈；開燈超過 1 小時算失誤，半夜開燈吵醒牠會不開心。<br>🌟 好好照顧（失誤 ≤ 8、紀律 ≥ 25、體重 ≤ 25）長大後會進化成魔王型，否則是「成年期（普通型）」。<br>🎁 登入後寵物會存到雲端，換手機也能繼續養。</p><button class="btn btn-primary" id="m-rule-ok">知道了</button></div></div>
+<div class="modal hidden" id="m-game"><div class="modal-box"><h2 id="g-title">🎮 小遊戲</h2><div id="g-body"></div><button class="btn btn-sec" id="g-close" style="margin-top:10px;">關閉</button></div></div>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="pet_sprites.js?v=2"><\/script>');</script>
+<script>
+// ===== 可調整的數值 =====
+const HATCH_MIN = 3, TEEN_MIN = 12 * 60, BOSS_MIN = 48 * 60;      // 孵化 / 幼年→成長 / 成長→成年 所需分鐘（活著的時間）
+const BOSS_NEED = { mis: 8, disc: 25, weight: 25 };                // 進化魔王的條件
+const MAX_OFFLINE = 7 * 24 * 60, STEP = 5;                         // 離線最多補算 7 天，每 5 分鐘算一次
+const EGGS = [
+  { id: 1, name: "魔界小蝠蛋", pet: "小蝠", cost: 0 }, { id: 2, name: "暗夜喵喵蛋", pet: "墨墨", cost: 100 },
+  { id: 3, name: "一目怪蛋", pet: "小目", cost: 100 }, { id: 4, name: "棉花幽靈蛋", pet: "棉棉", cost: 150 },
+  { id: 5, name: "紫霧毛球蛋", pet: "毛毛", cost: 150 }, { id: 6, name: "冷漠蝠蝠蛋", pet: "黑嚕", cost: 200 },
+  { id: 7, name: "縫縫怪人蛋", pet: "縫縫", cost: 200 }
+];
+const STAGE = ["蛋", "幼年期", "成長期", "魔王型"], ICON = ["🥚", "🐣", "👾", "👑"];
+const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+const KEY = "party_pet_v2";
 
-  <div class="main-wrap">
-    <div class="game-area">
-      <div class="pet-layout">
-        <div>
-          <div class="pet-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-              <div>
-                <span id="pet-name-display" style="font-size:20px;font-weight:900;color:#ffbe0b;">魔界小斑點</span>
-                <span id="pet-stage-badge" class="stage-pill">🥚 蛋殼期</span>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-  <button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="renamePet()">✏️ 改名</button>
-<button type="button" class="btn btn-sec" style="padding:5px 10px;font-size:12px;margin-bottom:0;width:auto;" onclick="resetPetProgress()">🔄 重置進度</button>
-</div>
-            </div>
+function newPet(id) {
+  const e = EGGS.find(x => x.id === id), now = Date.now();
+  return { id, name: e.pet, stage: 0, adult: "", age: 0, t: now, hunger: 3, happy: 3, weight: 5, mis: 0, disc: 0, poop: 0, poopIn: rnd(120, 210),
+    sick: false, sickAt: 0, sickMis: 0, sleeping: false, light: true, lightMin: 0, lightMis: 0, call: null, pause: false };
+}
+let S = load(), W = loadWallet(), msgT = 0;
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.pets) return s; } catch (e) {}
+  return { v: 2, active: 1, owned: [1], pets: { 1: newPet(1) } };
+}
+function loadWallet() {
+  let w = null; try { w = JSON.parse(localStorage.getItem(PET_WALLET_KEY)); } catch (e) {}
+  w = w || {}; if (typeof w.food !== "number") w.food = 5; if (typeof w.coins !== "number") w.coins = 40;
+  return w;
+}
+function save(touch) {
+  localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(PET_WALLET_KEY, JSON.stringify(W));
+  const P = pet(); localStorage.setItem("party_pet", ICON[P.stage] + " " + P.name);
+  if (touch && window.Acct) Acct.touch();
+}
+const pet = () => S.pets[S.active];
 
-            <div id="pet-screen" class="pet-screen" onclick="patPet()">
-              <div class="pet-hud-top">
-                <span id="pet-wallet-hud" class="pet-badge-pill">🍖 飼料: 0 | 💰 金幣: 0</span>
-              </div>
-              <div id="pet-avatar" class="pet-sprite-stage stage-0 bounce" role="img" aria-label="使魔外觀"></div>
-              <div id="poop-layer" class="poop-layer" title="點擊清理便便"></div>
-              <div id="pet-msg" class="pet-float-msg">戳戳蛋殼，聽聽魔界心跳聲吧！</div>
-            </div>
+// ===== 時間模擬（每 5 分鐘一步，離線回來會一次補算）=====
+function sim(P, now) {
+  if (now - P.t > MAX_OFFLINE * 60000) P.t = now - MAX_OFFLINE * 60000;
+  const before = { mis: P.mis, poop: P.poop, stage: P.stage };
+  P.budget = 4;
+  while (P.t + STEP * 60000 <= now) { P.t += STEP * 60000; step(P, P.t); }
+  P.t = P.pause ? now : P.t;
+  delete P.budget;
+  return { mis: P.mis - before.mis, poop: P.poop - before.poop, stage: P.stage !== before.stage };
+}
+function mistake(P) { if (P.budget > 0) { P.mis++; P.budget--; } }
+function step(P, ts) {
+  if (P.pause) return;
+  P.age += STEP;
+  if (P.stage === 0) { if (P.age >= HATCH_MIN) { P.stage = 1; P.hunger = 3; P.happy = 3; P.poopIn = rnd(120, 210); } return; }
+  if (P.stage === 1 && P.age >= HATCH_MIN + TEEN_MIN) P.stage = 2;
+  if (P.stage === 2 && !P.adult && P.age >= HATCH_MIN + BOSS_MIN) {
+    if (P.mis <= BOSS_NEED.mis && P.disc >= BOSS_NEED.disc && P.weight <= BOSS_NEED.weight) { P.stage = 3; P.adult = "boss"; } else P.adult = "normal";
+  }
+  const h = new Date(ts).getHours(), night = h >= 22 || h < 7;
+  if (night) {
+    if (!P.light) { P.sleeping = true; P.hunger = Math.max(0, P.hunger - 0.025); P.happy = Math.max(0, P.happy - 0.02); return; }
+    P.sleeping = false; P.lightMin += STEP;
+    if (P.lightMin >= 60 && !P.lightMis) { mistake(P); P.lightMis = 1; }
+  } else { P.sleeping = false; P.lightMin = 0; P.lightMis = 0; P.light = true; }
+  const k = P.sick ? 1.5 : 1;
+  P.hunger = Math.max(0, P.hunger - 0.1 * k);
+  P.happy = Math.max(0, P.happy - (STEP / 60) * k - 0.03 * P.poop);
+  P.poopIn -= STEP;
+  if (P.poopIn <= 0) { if (P.poop < 4) P.poop++; P.poopIn = rnd(120, 210); }
+  if (!P.sick) {
+    const p = (P.poop >= 2 ? .03 : 0) + (P.weight > 20 ? .02 : 0) + (P.hunger === 0 ? .02 : 0);
+    if (Math.random() < p) { P.sick = true; P.sickAt = ts; P.sickMis = 0; }
+  } else if (!P.sickMis && ts - P.sickAt >= 120 * 60000) { mistake(P); P.sickMis = 1; }
+  const c = P.call;
+  if (c) {
+    if ((c.t === "hunger" && P.hunger >= 1) || (c.t === "happy" && P.happy >= 1)) P.call = null;
+    else if (ts - c.since >= 15 * 60000) { if (c.t === "fake") P.call = null; else if (!c.mis) { mistake(P); c.mis = 1; } }
+  }
+  if (!P.call) {
+    if (P.hunger < 1) P.call = { t: "hunger", since: ts };
+    else if (P.happy < 1) P.call = { t: "happy", since: ts };
+    else if (P.hunger >= 3.5 && P.happy >= 3.5 && !night && Math.random() < .02) P.call = { t: "fake", since: ts };
+  }
+}
 
-            <div style="margin-top:14px;">
-              <div class="stat-row">
-                <div class="stat-label"><span>🍖 飽足度</span><span id="val-hunger">80 / 100</span></div>
-                <div class="stat-bar-bg"><div id="bar-hunger" class="stat-bar-fill bar-hunger" style="width:80%;"></div></div>
-              </div>
-              <div class="stat-row">
-                <div class="stat-label"><span>💖 心情值</span><span id="val-mood">80 / 100</span></div>
-                <div class="stat-bar-bg"><div id="bar-mood" class="stat-bar-fill bar-mood" style="width:80%;"></div></div>
-              </div>
-              <div class="stat-row">
-                <div class="stat-label"><span>⭐ 成長值</span><span id="val-exp">0 / 60</span></div>
-                <div class="stat-bar-bg"><div id="bar-exp" class="stat-bar-fill bar-exp" style="width:0%;"></div></div>
-              </div>
-            </div>
+// ===== 動作 =====
+const isNight = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+function say(t) { $("msg").textContent = t; msgT = Date.now(); }
+function act(fn) {   // 先補算時間，再執行動作，存檔、同步
+  const P = pet(); sim(P, Date.now());
+  if (P.stage === 0) { say("蛋還沒孵化，再等一下～"); render(); return; }
+  if (P.pause) { say("暫停中，先按「繼續」"); return; }
+  const r = fn(P); if (r) say(r); save(true); render();
+}
+function meal() { act(P => {
+  if (P.sleeping) return "牠在睡覺，不要吵醒牠！"; if (P.hunger >= 4) return "牠吃飽了，吃不下了";
+  if (W.food < 1) return "飼料不夠，去玩遊戲拿名次、或每日簽到！";
+  W.food--; P.hunger = Math.min(4, P.hunger + 1); P.weight++; return "🍙 好好吃！";
+}); }
+function snack() { act(P => {
+  if (P.sleeping) return "牠在睡覺，不要吵醒牠！"; if (W.coins < 5) return "金幣不夠（零食 5 金幣）";
+  W.coins -= 5; P.happy = Math.min(4, P.happy + 1); P.weight += 2;
+  if (Math.random() < .06) { P.sick = true; P.sickAt = Date.now(); P.sickMis = 0; return "🍬 吃太多糖，牠不舒服了…"; }
+  return "🍬 開心！但零食吃多會變胖喔";
+}); }
+function clean() { act(P => { if (!P.poop) return "很乾淨，沒有便便"; P.poop = 0; return "🚽 沖乾淨了！"; }); }
+function med() { act(P => { if (!P.sick) return "牠沒有生病"; P.sick = false; P.sickMis = 0; return "💊 打針吃藥，好多了！"; }); }
+function disc() { act(P => {
+  if (P.sleeping) return "牠在睡覺，不要吵醒牠！";
+  if (P.call && P.call.t === "fake") { P.call = null; P.disc = Math.min(100, P.disc + 10); return "📣 乖乖聽話，紀律 +10"; }
+  P.happy = Math.max(0, P.happy - .5); return "牠沒有在鬧，無緣無故被罵好委屈…";
+}); }
+function light() { act(P => {
+  if (!isNight()) return "白天不用關燈，晚上 22:00～07:00 才要睡覺";
+  if (P.light) { P.light = false; P.sleeping = true; return "💡 關燈，晚安～"; }
+  P.light = true; P.sleeping = false; P.happy = Math.max(0, P.happy - .5); return "被吵醒了，牠不太開心…";
+}); }
+function pause() { const P = pet(); sim(P, Date.now()); P.pause = !P.pause; P.t = Date.now(); say(P.pause ? "⏸ 已暫停（時間不會流逝）" : "▶ 繼續照顧"); save(true); render(); }
+function daily() {
+  if (W.lastDaily === todayKey()) return say("今天已經簽到過了");
+  W.lastDaily = todayKey(); W.food += 5; W.coins += 35; say("🎁 簽到：🍖+5 💰+35"); save(true); render();
+}
+function rename() {
+  const n = prompt("幫牠取個名字（最多 8 字）", pet().name); if (n === null) return;
+  pet().name = n.trim().slice(0, 8) || pet().name; save(true); render();
+}
+function again() {
+  const P = pet(); sim(P, Date.now());
+  if (P.stage === 0 || confirm("確定要讓「" + P.name + "」離開，重新孵一顆同樣的蛋嗎？（目前的進度會消失）")) { S.pets[S.active] = newPet(S.active); save(true); say("🥚 新的蛋出現了！"); render(); }
+}
 
-            <div class="action-grid">
-              <button type="button" class="btn btn-primary" style="margin-bottom:0;" onclick="feedPet()">🍖 餵食 (-1 飼料)</button>
-              <button type="button" class="btn btn-green" style="margin-bottom:0;" onclick="patPet()">💖 摸摸互動</button>
-              <button type="button" class="btn btn-sec" style="margin-bottom:0;" onclick="cleanPoop()">🧹 清理便便 (+金幣)</button>
-              <button type="button" class="btn btn-sec" style="margin-bottom:0;" onclick="buyFeast()">🍽️ 魔界大餐 (30金幣)</button>
-            </div>
-          </div>
-        </div><div>
-         
-          <div class="pet-card">
-            <h3 style="margin:0 0 6px 0;color:#ffbe0b;">🧬 我的使魔蛋</h3>
-            <p style="font-size:12px;color:#e0d4f5;margin:0 0 10px 0;line-height:1.5;">亮框是目前的階段。換蛋不會清除進度。</p>
-            <div id="egg-dex-list" class="egg-grid"></div>
-          </div>
-          <div class="pet-card">
-            <h3 style="margin:0 0 8px 0;color:#ffbe0b;">📜 養成日誌</h3>
-            <div id="pet-log" style="font-size:12px;line-height:1.65;color:#e0d4f5;max-height:140px;overflow-y:auto;"></div>
-          </div>
-        </div>
-      </div>
-    </div>
+// ===== 蛋收藏 =====
+function eggsHtml() {
+  return EGGS.map(e => {
+    const own = S.owned.includes(e.id), on = S.active === e.id, st = own && S.pets[e.id] ? S.pets[e.id].stage : 0;
+    return `<div class="egg-card ${on ? "on" : ""}"><img src="${PET_SPRITES[e.id + "_" + (own ? st : 0)]}" ${own ? "" : 'style="filter:brightness(0) opacity(.5)"'}><br><b>${e.name}</b><br>${own ? (on ? "✅ 照顧中" : STAGE[st]) : "💰 " + e.cost}
+      ${on ? "" : `<button class="btn ${own ? "btn-green" : "btn-primary"}" data-egg="${e.id}">${own ? "換牠照顧" : "帶回家"}</button>`}</div>`;
+  }).join("") + [8, 9].map(n => `<div class="egg-card"><div style="font-size:3rem;">❔</div><b>神秘蛋 ${n}</b><br>敬請期待</div>`).join("");
+}
+function pickEgg(id) {
+  const e = EGGS.find(x => x.id === id); sim(pet(), Date.now());
+  if (!S.owned.includes(id)) {
+    if (W.coins < e.cost) return say("金幣不夠，還差 " + (e.cost - W.coins));
+    if (!confirm("花 " + e.cost + " 金幣帶回「" + e.name + "」？")) return;
+    W.coins -= e.cost; S.owned.push(id); S.pets[id] = newPet(id);
+  }
+  pet().t = Date.now(); S.active = id; S.pets[id].t = Date.now();
+  say("現在照顧：" + S.pets[id].name); save(true); render();
+}
 
-    <div class="chat-area">
-      <div class="pet-card" style="margin-bottom:0;">
-        <h3 style="margin:0 0 10px 0;color:#ffbe0b;">💡 使魔養成小撇步</h3>
-        <ul style="padding-left:18px;margin:0;font-size:13px;line-height:1.75;color:#e0d4f5;">
-          <li>派對遊戲拿到前三名可獲得飼料與金幣（一人房每天 3 次小獎勵）。</li>
-          <li>每次開啟頁面會依離開時間自動計算狀態與便便。</li>
-          <li>摸摸冷卻 10 秒、每日最多 15 次摸摸會加成長值，之後只加心情。</li>
-          <li>點擊畫面上的「💩」也可以直接清理便便拿金幣！</li>
-        </ul>
-      </div>
-    </div>
-    </div>
+// ===== 小遊戲 =====
+let mg = null;
+function mgOpen(kind) { mg = { kind, round: 0, win: 0, card: rnd(1, 9), note: "" }; mgRender(); }
+function mgRender() {
+  const b = $("g-body");
+  if (!mg) { b.innerHTML = '<p>選一個遊戲，5 局贏 3 局就算過關！</p><div class="mg-row"><button class="btn btn-green" id="mg-lr">⬅️➡️ 猜左右</button><button class="btn btn-primary" id="mg-hl">🔼🔽 比大小</button></div>'; $("mg-lr").onclick = () => mgOpen("lr"); $("mg-hl").onclick = () => mgOpen("hl"); return; }
+  $("g-title").textContent = mg.kind === "lr" ? "⬅️➡️ 猜左右" : "🔼🔽 比大小";
+  if (mg.done) { b.innerHTML = `<p style="text-align:center;font-size:1.1rem;">${mg.win >= 3 ? "🎉 過關！" : "😢 差一點"}（贏 ${mg.win}/5）<br>${esc(mg.result)}</p><button class="btn btn-green" id="mg-again">再玩一次</button>`; $("mg-again").onclick = () => { mg = null; mgRender(); }; return; }
+  const ctl = mg.kind === "lr" ? '<button class="btn btn-green" data-c="L">⬅️ 左</button><button class="btn btn-green" data-c="R">右 ➡️</button>'
+    : '<button class="btn btn-green" data-c="H">🔼 比較大</button><button class="btn btn-primary" data-c="L">🔽 比較小</button>';
+  b.innerHTML = `<p>第 ${mg.round + 1}/5 局｜目前贏 ${mg.win} 局</p>${mg.kind === "hl" ? `<div style="font-size:3rem;text-align:center;">🃏 ${mg.card}</div><p class="note">下一張牌（1～9）會比 ${mg.card} 大還是小？</p>` : '<p class="note">牠把東西藏在左邊還是右邊？</p>'}<p class="msg">${mg.note}</p><div class="mg-row">${ctl}</div>`;
+  b.onclick = e => { const c = e.target.dataset.c; if (c) mgPick(c); };
+}
+function mgPick(c) {
+  let ok;
+  if (mg.kind === "lr") { const a = Math.random() < .5 ? "L" : "R"; ok = a === c; mg.note = (ok ? "✅ 猜對！" : "❌ 在" + (a === "L" ? "左" : "右") + "邊"); }
+  else { const n = rnd(1, 9); ok = (c === "H" && n > mg.card) || (c === "L" && n < mg.card); mg.note = (ok ? "✅ " : "❌ ") + "是 " + n; mg.card = n; }
+  if (ok) mg.win++; mg.round++;
+  if (mg.round < 5) return mgRender();
+  mg.done = true;
+  const P = pet(); sim(P, Date.now());
+  if (mg.win >= 3 && P.stage > 0 && !P.sleeping) {
+    P.happy = Math.min(4, P.happy + 1); P.weight = Math.max(5, P.weight - 1);
+    if (W.miniDate !== todayKey()) { W.miniDate = todayKey(); W.miniCoins = 0; }
+    const g = Math.max(0, Math.min(5, 20 - (W.miniCoins || 0))); W.miniCoins = (W.miniCoins || 0) + g; W.coins += g;
+    mg.result = "開心 +1、體重 -1" + (g ? "、💰 +" + g : "（今天的遊戲金幣已達 20 上限）");
+  } else mg.result = mg.win >= 3 ? "牠在睡覺，沒有獎勵" : "沒有獎勵，再接再厲";
+  save(true); render(); mgRender();
+}
 
-  <script>
-    document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');
-  </script>
-  <script>
-    const PET_STORAGE_KEY = 'party_pet_state_v1';
-    const WALLET_STORAGE_KEY = 'party_pet_wallet_v1';
-    const STAGE_NAMES = ['蛋', '幼年期', '成長期', '究極魔王完全體'];
-    const STAGE_EXP_GOALS = [60, 160, 320, 999];
-    const PAT_COOLDOWN_MS = 10000;
-    const DAILY_PAT_EXP_CAP = 15;
-    const POOP_INTERVAL_MS = 1.5 * 3600000;
-    const EGG_CATALOG = [
-      { id: 'spotted', name: '魔界小斑點', defaultPetName: '魔界小斑點', cost: 0, badgeIcons: ['🥚', '🐣', '👾', '👑'] },
-      { id: 'flame', name: '炎獄火精靈', defaultPetName: '小炎', cost: 50, badgeIcons: ['🥚', '🔥', '😈', '🔱'] },
-      { id: 'star', name: '星夢獨角獸', defaultPetName: '星夢', cost: 100, badgeIcons: ['🥚', '✨', '🦄', '🌟'] },
-      { id: 'slime', name: '布丁史萊姆', defaultPetName: '布丁', cost: 100, badgeIcons: ['🥚', '🍮', '🐸', '👑'] }
-    ];
-
-    let walletState = { food: 5, coins: 40, lastDaily: '' };
-    let petState = null;
-    let lastPatAt = 0;
-
-    // 用裝置當地時間，晚上 12 點換日
-    function getTodayKey() {
-      const d = new Date();
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    }
-
-    function resetPetProgress() {
-      if (!confirm('確定要重置嗎？所有使魔蛋的名字與成長進度都會清除，無法復原。\n（飼料、金幣與已解鎖的蛋會保留）')) return;
-      localStorage.removeItem(PET_STORAGE_KEY);
-      localStorage.removeItem('party_pet');
-      petState = createDefaultPet(EGG_CATALOG[0]);
-      lastPatAt = 0;
-      saveAll();
-      setFloatMsg('🥚 已重置回魔界小斑點蛋！重新開始養成吧～');
-    }
-
-    // 動作前重新讀取，避免蓋掉其他分頁剛領到的獎勵
-    function refreshState() {
-      walletState = loadWallet();
-      petState = loadPetState();
-      applyTimeElapsed();
-    }
-
-    function loadWallet() {
-      try {
-        const raw = localStorage.getItem(WALLET_STORAGE_KEY);
-        if (!raw) return { food: 5, coins: 40, lastDaily: '' };
-        const parsed = JSON.parse(raw);
-        return {
-          food: typeof parsed.food === 'number' ? parsed.food : 5,
-          coins: typeof parsed.coins === 'number' ? parsed.coins : 40,
-          lastDaily: typeof parsed.lastDaily === 'string' ? parsed.lastDaily : ''
-        };
-      } catch (e) {
-        return { food: 5, coins: 40, lastDaily: '' };
-      }
-    }
-
-    function saveWallet() {
-      localStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify(walletState));
-    }
-
-    function createDefaultPet(eggObj) {
-      return {
-        eggId: eggObj.id,
-        name: eggObj.defaultPetName,
-        stage: 0,
-        exp: 0,
-        hunger: 80,
-        mood: 80,
-        poop: 0,
-        patDate: getTodayKey(),
-        patExpCount: 0,
-        lastTick: Date.now(),
-        poopMs: 0,
-        eggs: {},
-        logs: new Array('使魔蛋誕生在魔界大廳！')
-      };
-    }
-
-    function loadPetState() {
-      const baseEgg = EGG_CATALOG[0];
-      const today = getTodayKey();
-      try {
-        const raw = localStorage.getItem(PET_STORAGE_KEY);
-        if (!raw) return createDefaultPet(baseEgg);
-        const parsed = JSON.parse(raw);
-        const eggObj = EGG_CATALOG.find(function(x) { return x.id === parsed.eggId; }) || baseEgg;
-        const patDate = typeof parsed.patDate === 'string' ? parsed.patDate : today;
-        const patExpCount = patDate === today && typeof parsed.patExpCount === 'number' ? parsed.patExpCount : 0;
-        return {
-          eggId: eggObj.id,
-          name: parsed.name || eggObj.defaultPetName,
-          stage: typeof parsed.stage === 'number' ? parsed.stage : 0,
-          exp: typeof parsed.exp === 'number' ? parsed.exp : 0,
-          hunger: typeof parsed.hunger === 'number' ? parsed.hunger : 80,
-          mood: typeof parsed.mood === 'number' ? parsed.mood : 80,
-          poop: typeof parsed.poop === 'number' ? parsed.poop : 0,
-          patDate: patDate,
-          patExpCount: patExpCount,
-          lastTick: typeof parsed.lastTick === 'number' ? parsed.lastTick : Date.now(),
-          poopMs: typeof parsed.poopMs === 'number' ? parsed.poopMs : 0,
-          eggs: parsed.eggs && typeof parsed.eggs === 'object' ? parsed.eggs : {},
-          logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 12) : new Array('歡迎回到魔界使魔小屋！')
-        };
-      } catch (e) {
-        return createDefaultPet(baseEgg);
-      }
-    }
-
-    function addPetLog(text) {
-      const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-      petState.logs.unshift('[' + nowStr + '] ' + text);
-      if (petState.logs.length > 12) {
-        petState.logs = petState.logs.slice(0, 12);
-      }
-    }
-    function applyTimeElapsed() {
-      const now = Date.now();
-      const elapsedMs = Math.max(0, now - petState.lastTick);
-      const hours = elapsedMs / 3600000;
-      const hungerDrop = hours * 8;
-      const moodDrop = hours * (6 + petState.poop * 2);
-      petState.hunger = Math.max(0, petState.hunger - hungerDrop);
-      petState.mood = Math.max(0, petState.mood - moodDrop);
-      // 便便時間累積計算，每滿 1.5 小時一坨
-      petState.poopMs += elapsedMs;
-      const newPoops = Math.floor(petState.poopMs / POOP_INTERVAL_MS);
-      petState.poopMs %= POOP_INTERVAL_MS;
-      petState.poop = Math.min(4, petState.poop + newPoops);
-      if (Math.round(hungerDrop) > 0) {
-        addPetLogIfAway(hours, hungerDrop, moodDrop);
-      }
-      petState.lastTick = now;
-    }
-
-    function addPetLogIfAway(hours, hungerDrop, moodDrop) {
-      if (hours < 0.1) return;
-      addPetLog('經過 ' + hours.toFixed(1) + ' 小時，飽足-' + Math.round(hungerDrop) + '、心情-' + Math.round(moodDrop));
-    }
-
-    function checkEvolution() {
-      let evolved = false;
-      while (petState.stage < 3 && petState.exp >= STAGE_EXP_GOALS[petState.stage]) {
-        petState.exp -= STAGE_EXP_GOALS[petState.stage];
-        petState.stage += 1;
-        evolved = true;
-        addPetLog('✨ 恭喜！' + petState.name + ' 進化為「' + STAGE_NAMES[petState.stage] + '」！');
-      }
-      return evolved;
-    }
-
-    function syncPartyPetBadge() {
-      const eggObj = EGG_CATALOG.find(function(x) { return x.id === petState.eggId; }) || EGG_CATALOG[0];
-      const icon = eggObj.badgeIcons[petState.stage] || eggObj.badgeIcons[0];
-      const badgeText = icon + ' ' + petState.name;
-      localStorage.setItem('party_pet', badgeText);
-      return badgeText;
-    }
-
-    function saveAll() {
-      checkEvolution();
-      const badgeText = syncPartyPetBadge();
-      localStorage.setItem(PET_STORAGE_KEY, JSON.stringify(petState));
-      saveWallet();
-      renderPetUI(badgeText);
-    }
-
-    function feedPet() {
-      refreshState();
-      if (walletState.food <= 0) {
-        setFloatMsg('🍖 飼料用完啦！快去玩遊戲或每日打卡領飼料～');
-        return;
-      }
-      walletState.food -= 1;
-      petState.hunger = Math.min(100, petState.hunger + 22);
-      petState.mood = Math.min(100, petState.mood + 5);
-      petState.exp += 8;
-      if (Math.random() < 0.35 && petState.poop < 4) {
-        petState.poop += 1;
-      }
-      addPetLog('餵食了 1 份飼料，飽足 +22、成長值 +8');
-      setFloatMsg('嚼嚼嚼～好香的魔界飼料！');
-      saveAll();
-    }
-
-    function patPet() {
-      const now = Date.now();
-      const remainSec = Math.ceil((PAT_COOLDOWN_MS - (now - lastPatAt)) / 1000);
-      if (now - lastPatAt < PAT_COOLDOWN_MS) {
-        setFloatMsg('使魔正在回味剛剛的摸摸，再等 ' + remainSec + ' 秒吧～');
-        return;
-      }
-      lastPatAt = now;
-      refreshState();
-      const today = getTodayKey();
-      if (petState.patDate !== today) {
-        petState.patDate = today;
-        petState.patExpCount = 0;
-      }
-      petState.mood = Math.min(100, petState.mood + 5);
-      if (petState.patExpCount < DAILY_PAT_EXP_CAP) {
-        petState.patExpCount += 1;
-        petState.exp += 2;
-        addPetLog('摸摸互動（今日第 ' + petState.patExpCount + '/' + DAILY_PAT_EXP_CAP + ' 次），心情 +5、成長值 +2');
-        setFloatMsg('咕嚕咕嚕～好舒服的摸摸！（成長值 +2）');
-      } else {
-        addPetLog('摸摸互動（今日成長次數已滿），心情 +5');
-        setFloatMsg('💖 好開心！今日摸摸成長已達上限，餵食可以繼續長大喔！');
-      }
-      saveAll();
-    }
-
-    function cleanPoop() {
-      refreshState();
-      if (petState.poop <= 0) {
-        setFloatMsg('✨ 地板亮晶晶，沒有便便可以清囉！');
-        return;
-      }
-      const cleared = petState.poop;
-      petState.poop = 0;
-      const bonusCoins = cleared * 5;
-      walletState.coins += bonusCoins;
-      petState.mood = Math.min(100, petState.mood + cleared * 4);
-      petState.exp += cleared * 3;
-      addPetLog('清理了 ' + cleared + ' 坨便便，獲得 ' + bonusCoins + ' 金幣、成長值 +' + (cleared * 3));
-      setFloatMsg('🧹 清理乾淨！獲得 ' + bonusCoins + ' 魔界金幣！');
-      saveAll();
-    }
-
-    function buyFeast() {
-      refreshState();
-      if (walletState.coins < 30) {
-        setFloatMsg('💰 魔界金幣不足 30 枚，先去玩遊戲賺金幣吧！');
-        return;
-      }
-      walletState.coins -= 30;
-      petState.hunger = 100;
-      petState.mood = Math.min(100, petState.mood + 18);
-      petState.exp += 18;
-      addPetLog('享用魔界大餐（-30金幣），飽足全滿、成長值 +18');
-      setFloatMsg('🍽️ 魔界豪華大餐！飽足度直接衝上 100！');
-      saveAll();
-    }
-
-    function claimDailyReward() {
-      refreshState();
-      const todayKey = getTodayKey();
-      if (walletState.lastDaily === todayKey) {
-        setFloatMsg('📅 今天已經簽到過囉！明天再來領獎勵～');
-        return;
-      }
-      walletState.lastDaily = todayKey;
-      walletState.food += 5;
-      walletState.coins += 35;
-      addPetLog('完成每日打卡，領取 +5 飼料、+35 金幣');
-      setFloatMsg('🎉 每日打卡成功！獲得 5 份飼料與 35 魔界金幣！');
-      saveAll();
-    }
-
-    function renamePet() {
-      const nextName = prompt('請輸入新的使魔名字（最多 10 字）：', petState.name);
-      if (!nextName) return;
-      const trimmed = nextName.trim().slice(0, 10);
-      if (!trimmed) return;
-      refreshState();
-      petState.name = trimmed;
-      addPetLog('使魔改名為「' + trimmed + '」');
-      setFloatMsg('✨ 新名字「' + trimmed + '」真好聽！');
-      saveAll();
-    }
-
-    function getUnlockedEggs() {
-      try {
-        const raw = localStorage.getItem('party_unlocked_eggs_v1');
-        if (!raw) return new Array('spotted');
-        const arr = JSON.parse(raw);
-        return Array.isArray(arr) && arr.length > 0 ? arr : new Array('spotted');
-      } catch (e) {
-        return new Array('spotted');
-      }
-    }
-
-    function saveUnlockedEggs(arr) {
-      localStorage.setItem('party_unlocked_eggs_v1', JSON.stringify(arr));
-    }
-
-    function handleEggAction(eggId) {
-      const eggObj = EGG_CATALOG.find(function(x) { return x.id === eggId; });
-      if (!eggObj) return;
-      refreshState();
-      if (eggId === petState.eggId) {
-        setFloatMsg('✔ ' + petState.name + ' 已經在你身邊囉！');
-        return;
-      }
-      const unlocked = getUnlockedEggs();
-      if (unlocked.indexOf(eggId) === -1) {
-        if (walletState.coins < eggObj.cost) {
-          setFloatMsg('💰 金幣不足！解鎖「' + eggObj.name + '」需要 ' + eggObj.cost + ' 金幣。');
-          return;
-        }
-        walletState.coins -= eggObj.cost;
-        unlocked.push(eggId);
-        saveUnlockedEggs(unlocked);
-        addPetLog('解鎖了新寵物蛋：「' + eggObj.name + '」');
-        setFloatMsg('🎉 成功解鎖「' + eggObj.name + '」！');
-      }
-      // 每顆蛋各自保留名字、階段與成長值
-      petState.eggs[petState.eggId] = { name: petState.name, stage: petState.stage, exp: petState.exp };
-      const kept = petState.eggs[eggId];
-      petState.eggId = eggId;
-      petState.name = kept ? kept.name : eggObj.defaultPetName;
-      petState.stage = kept ? kept.stage : 0;
-      petState.exp = kept ? kept.exp : 0;
-      addPetLog('切換隨行使魔為「' + eggObj.name + '」');
-      setFloatMsg((kept ? '🎒 ' + petState.name + ' 回到你身邊！' : '🥚 歡迎新夥伴「' + eggObj.name + '」！'));
-      saveAll();
-    }
-
-    function setFloatMsg(msg) {
-      const el = document.getElementById('pet-msg');
-      if (el) el.textContent = msg;
-    }
-
-    function renderPetUI(badgeText) {
-      const eggObj = EGG_CATALOG.find(function(x) { return x.id === petState.eggId; }) || EGG_CATALOG[0];
-      const icon = eggObj.badgeIcons[petState.stage] || eggObj.badgeIcons[0];
-      const goal = STAGE_EXP_GOALS[petState.stage] || 999;
-
-      document.getElementById('pet-name-display').textContent = petState.name;
-      document.getElementById('pet-stage-badge').textContent = icon + ' ' + STAGE_NAMES[petState.stage];
-
-      const avatarEl = document.getElementById('pet-avatar');
-      avatarEl.className = 'pet-sprite-stage stage-' + petState.stage + ' bounce';
-
-      document.getElementById('pet-wallet-hud').textContent = '🍖 飼料: ' + walletState.food + ' | 💰 金幣: ' + walletState.coins;
-
-      document.getElementById('val-hunger').textContent = Math.round(petState.hunger) + ' / 100';
-      document.getElementById('bar-hunger').style.width = petState.hunger + '%';
-      document.getElementById('val-mood').textContent = Math.round(petState.mood) + ' / 100';
-      document.getElementById('bar-mood').style.width = petState.mood + '%';
-      document.getElementById('val-exp').textContent = petState.exp + ' / ' + goal;
-      const expPct = Math.min(100, Math.round((petState.exp / goal) * 100));
-      document.getElementById('bar-exp').style.width = expPct + '%';
-
-      const poopLayer = document.getElementById('poop-layer');
-      poopLayer.innerHTML = '';
-      for (let i = 0; i < petState.poop; i++) {
-        const span = document.createElement('span');
-        span.textContent = '💩';
-        span.onclick = function(ev) {
-          ev.stopPropagation();
-          cleanPoop();
-        };
-        poopLayer.appendChild(span);
-      }
-
-      const screenEl = document.getElementById('pet-screen');
-      const hr = new Date().getHours();
-      if (hr >= 20 || hr < 6) {
-        screenEl.classList.add('night-mode');
-      } else {
-        screenEl.classList.remove('night-mode');
-      }
-
-      const unlocked = getUnlockedEggs();
-      const dexEl = document.getElementById('egg-dex-list');
-      dexEl.innerHTML = '';
-      EGG_CATALOG.forEach(function(item) {
-        const isUnlocked = unlocked.indexOf(item.id) !== -1;
-        const isCurrent = petState.eggId === item.id;
-        const card = document.createElement('div');
-        card.className = 'egg-item' + (isCurrent ? ' active' : '');
-        const kept = isCurrent ? petState : petState.eggs[item.id];
-        const nowStage = isUnlocked ? (kept ? kept.stage : 0) : -1;
-        const stagesHtml = ['蛋', '幼年', '成長', '究極'].map(function(label, i) {
-          const pic = item.id === 'spotted'
-            ? '<div class="pet-dex-mini stage-' + i + '"></div>'
-            : item.badgeIcons[i];
-          return '<div class="dex-stage' + (i === nowStage ? ' now' : '') + '"><div class="dex-icon">' + pic + '</div>' + label + '</div>';
-        }).join('');
-        const status = !isUnlocked ? '🔒 尚未解鎖' : '目前：' + STAGE_NAMES[nowStage];
-        const btnText = isCurrent ? '✔ 隨行中' : (isUnlocked ? '帶牠出門' : '解鎖 💰' + item.cost);
-        card.innerHTML =
-          '<div class="egg-head"><div><b>' + item.name + '</b><div class="egg-status">' + status + '</div></div>' +
-          '<button type="button" class="' + (isCurrent ? 'btn-green' : 'btn-sec') + '"' + (isCurrent ? ' disabled' : '') + ' onclick="handleEggAction(\'' + item.id + '\')">' + btnText + '</button></div>' +
-          '<div class="dex-stages-row">' + stagesHtml + '</div>';
-        dexEl.appendChild(card);
-      });
-
-      const logEl = document.getElementById('pet-log');
-      logEl.innerHTML = petState.logs.map(function(line) {
-        return '<div>' + esc(line) + '</div>';
-      }).join('');
-    }
-
-    (function initPetPage() {
-      walletState = loadWallet();
-      petState = loadPetState();
-      applyTimeElapsed();
-      saveAll();
-    })();
-
-    // 頁面開著也會持續計算狀態；切回頁面時立即更新
-    function tickPet() { refreshState(); saveAll(); }
-    setInterval(tickPet, 60000);
-    window.addEventListener('pageshow', tickPet);
-    document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'visible') tickPet();
-    });
-  </script>
+// ===== 畫面 =====
+function hearts(v) { const n = Math.round(v); return "❤️".repeat(n) + "🖤".repeat(4 - n); }
+function render() {
+  const P = pet(), e = EGGS.find(x => x.id === P.id), night = isNight();
+  $("pname").textContent = ICON[P.stage] + " " + P.name + "（" + e.name.replace("蛋", "") + "）";
+  $("wallet").textContent = "🍖 " + W.food + "　💰 " + W.coins;
+  $("sprite").src = PET_SPRITES[P.id + "_" + P.stage];
+  $("sprite").className = "sprite" + (P.stage === 0 ? " egg" : "") + (P.sleeping ? " sleep" : "");
+  $("screen").classList.toggle("dark", !P.light);
+  $("h-stage").textContent = P.stage === 2 && P.adult === "normal" ? "成年期（普通型）" : STAGE[P.stage];
+  $("h-age").textContent = P.stage === 0 ? "孵化中…" : "年齡 " + Math.floor(Math.max(0, P.age - HATCH_MIN) / 1440) + " 天" + (P.pause ? "｜⏸" : "");
+  $("b-sick").classList.toggle("hidden", !P.sick); $("b-call").classList.toggle("hidden", !P.call);
+  $("b-call").textContent = !P.call ? "" : P.call.t === "hunger" ? "🍖❗" : P.call.t === "happy" ? "😢❗" : "💢❗";
+  $("b-z").classList.toggle("hidden", !P.sleeping);
+  $("poops").textContent = "💩".repeat(P.poop);
+  $("s-hun").textContent = hearts(P.hunger); $("s-hap").textContent = hearts(P.happy);
+  $("s-wt").textContent = P.weight + (P.weight > 20 ? " 🐷 太胖了" : ""); $("s-dis").textContent = P.disc; $("s-mis").textContent = P.mis;
+  $("a-pause").innerHTML = P.pause ? "▶<br>繼續" : "⏸<br>暫停";
+  $("a-light").innerHTML = "💡<br>" + (P.light ? "關燈" : "開燈") + (night ? "" : "（夜）");
+  $("eggs").innerHTML = eggsHtml();
+  if (!$("msg").textContent || Date.now() - msgT > 6000) {
+    $("msg").textContent = P.stage === 0 ? "🥚 蛋在微微晃動，快孵化了…" : P.sleeping ? "💤 睡著了…" : P.call ? (P.call.t === "hunger" ? "牠肚子餓了！" : P.call.t === "happy" ? "牠不開心，陪陪牠！" : "牠在鬧脾氣（兩項都滿了），管教一下！") : P.sick ? "🤒 生病了，按💊" : P.poop ? "💩 該清便便了" : "";
+  }
+}
+function tick() {
+  const P = pet(), r = sim(P, Date.now());
+  if (r.stage) say(P.stage === 1 ? "🐣 孵化了！" : P.stage === 3 ? "👑 進化成魔王型了！！" : "✨ 長大了！");
+  localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem("party_pet", ICON[P.stage] + " " + P.name);
+  render();
+}
+function init() {
+  const P = pet(), r = sim(P, Date.now()), away = r.mis || r.poop || r.stage;
+  if (away) say("你不在的時候…" + (r.stage ? "牠成長了；" : "") + (r.poop ? "多了便便；" : "") + (r.mis ? "出了 " + r.mis + " 次失誤" : ""));
+  save(false); render();
+}
+$("btn-rule").onclick = () => $("m-rule").classList.remove("hidden"); $("m-rule-ok").onclick = () => $("m-rule").classList.add("hidden");
+$("a-meal").onclick = meal; $("a-snack").onclick = snack; $("a-clean").onclick = clean; $("a-med").onclick = med; $("a-disc").onclick = disc;
+$("a-light").onclick = light; $("a-pause").onclick = pause; $("a-daily").onclick = daily; $("a-name").onclick = rename; $("a-new").onclick = again;
+$("a-game").onclick = () => { const P = pet(); sim(P, Date.now()); if (P.stage === 0) return say("蛋還沒孵化"); mg = null; mgRender(); $("m-game").classList.remove("hidden"); };
+$("g-close").onclick = () => { $("m-game").classList.add("hidden"); $("g-body").onclick = null; mg = null; };
+$("eggs").onclick = e => { const id = e.target.dataset.egg; if (id) pickEgg(Number(id)); };
+if (window.Acct) {
+  Acct.onPulled(() => { S = load(); W = loadWallet(); init(); });
+  Acct.whenReady().then(() => { S = load(); W = loadWallet(); init(); });
+} else init();
+setInterval(tick, 5000);
+window.addEventListener("pageshow", () => { S = load(); W = loadWallet(); tick(); });
+window.__pet = { get S() { return S; }, sim, step, pet, render, save, get W() { return W; } };
+</script>
 </body>
 </html>
