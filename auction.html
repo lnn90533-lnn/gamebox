@@ -12,247 +12,128 @@
 </script>
 <script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
 <style>
-.item-card { text-align:center; background:#fff9fb; color:#1a1025; border:4px solid #ff7597; outline:3px solid #000; box-shadow:5px 5px 0 #000; padding:14px; margin-bottom:12px; }
-.item-card .em { font-size:3.2rem; }
-.item-card .nm { font-size:1.25rem; font-weight:900; margin:4px 0; }
-.item-card .ds { font-size:0.92rem; line-height:1.5; }
-.item-card .fx { margin-top:8px; font-size:0.85rem; background:#ffe8a3; border:2px solid #000; padding:4px 8px; display:inline-block; }
-.bid-now { text-align:center; font-size:1.3rem; font-weight:900; color:#ffbe0b; margin:6px 0; }
-.bid-btns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-.bid-btns .btn { margin:0; padding:12px 4px; }
-.owned-row { font-size:0.85rem; margin-top:4px; padding-left:6px; border-left:3px solid #8ac926; word-break:break-word; }
+.lot { text-align:center; }
+.lot .big { font-size:3rem; }
+.bids { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.wallets { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px; }
+.wallets span { border:2px solid #ffbe0b; padding:3px 8px; font-size:0.85rem; }
+.price { text-align:center; font-size:1.3rem; font-weight:900; color:#ffbe0b; margin:8px 0; }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">🔨 荒謬拍賣會</div>
-  <div class="header-btns">
-    <a href="index.html">🏠 大廳</a>
-    <button onclick="document.getElementById('m-rule').classList.remove('hidden')">📖 規則</button>
-    <button class="danger hidden" id="btn-leave" onclick="R.leave()">🚪 離開</button>
-  </div>
-</header>
-<div id="live-scores" class="hidden"></div>
-<div class="main-wrap">
-  <div class="game-area" id="v-lobby">
-    <h2>選擇你的像素富豪頭貼</h2>
-    <div class="av-grid" id="av-grid"></div>
-    <label class="btn btn-sec" style="text-align:center; display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
-    <input type="text" id="in-name" placeholder="輸入你的大名..." maxlength="10" oninput="saveProfile()">
-    <button class="btn btn-primary" onclick="R.quickMatch()">🎲 隨機配對（公開房）</button>
-    <button class="btn btn-green" onclick="R.createRoom(false)">🏠 建立私人房間</button>
-    <div style="display:flex; gap:8px;">
-      <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="margin-bottom:0; text-transform:uppercase;">
-      <button class="btn btn-sec" style="width:120px; margin-bottom:0;" onclick="R.joinByCode()">加入</button>
-    </div>
-  </div>
-  <div class="game-area hidden" id="v-game">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-      <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
-      <div style="display:flex; gap:6px;"><button class="btn btn-sec btn-sm" onclick="R.copyInvite()">🔗 複製邀請</button></div>
-    </div>
-    <div id="area-wait" style="text-align:center;">
-      <p style="margin-bottom:10px;">2～8 人。用有限的魔界金幣競標奇葩拍賣品，真實價值要到最後才揭曉！</p>
-      <div class="player-list" id="ui-plist"></div>
-      <div id="host-cfg" class="hidden" style="margin:10px 0;">
-        <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:4px;">🔨 拍賣件數：</label>
-        <select id="sel-items" onchange="updateCfg()"><option value="5">5 件（快速）</option><option value="8" selected>8 件（標準）</option><option value="12">12 件（豪華）</option></select>
-        <label style="color:#ffbe0b; font-weight:bold; display:block; margin-bottom:4px;">💰 起始金幣：</label>
-        <select id="sel-coins" onchange="updateCfg()"><option value="800">800 金幣（吃緊）</option><option value="1000" selected>1000 金幣</option><option value="1500">1500 金幣（財大氣粗）</option></select>
-      </div>
-      <p id="guest-cfg" style="color:#ffbe0b; font-size:0.95rem; margin-bottom:10px;"></p>
-      <button class="btn btn-green hidden" id="btn-start" onclick="startGame()">🔨 開始拍賣！</button>
-      <p id="txt-wait-host" style="color:#ccc; font-size:0.9rem;">等待房主開始遊戲...</p>
-    </div>
-    <div id="area-bid" class="hidden">
-      <div class="timer">⏳ <span id="ui-t">25</span>s</div>
-      <div style="text-align:center; color:#ffbe0b; margin-bottom:6px;" id="ui-prog"></div>
-      <div class="item-card" id="ui-item"></div>
-      <div class="bid-now" id="ui-bidnow"></div>
-      <div style="text-align:center; margin-bottom:8px;">我的金幣：<b style="color:#ffbe0b;" id="ui-mycoins">0</b> 💰</div>
-      <div class="bid-btns">
-        <button class="btn btn-primary" onclick="bid(10)">+10</button>
-        <button class="btn btn-primary" onclick="bid(50)">+50</button>
-        <button class="btn btn-primary" onclick="bid(100)">+100</button>
-      </div>
-      <p id="ui-bidmsg" style="text-align:center; color:#ff7597; font-size:0.85rem; min-height:1.2em; margin-top:8px;"></p>
-    </div>
-    <div id="area-sold" class="hidden">
-      <h2>🔨 成交！</h2>
-      <div class="item-card" id="ui-sold-item"></div>
-      <div class="q-box" id="ui-sold-info" style="text-align:center;"></div>
-      <p style="text-align:center; color:#ccc;">下一件拍品：<b id="ui-t2">7</b> 秒</p>
-    </div>
-    <div id="area-end" class="hidden">
-      <h2>🏆 拍賣會結算（真實價值揭曉）</h2>
-      <div id="ui-final" style="margin-bottom:15px;"></div>
-      <button class="btn btn-primary hidden" id="btn-restart" onclick="resetLobby()">🔄 再來一場（回設定）</button>
-      <p id="txt-end-host" style="text-align:center; color:#ccc; font-size:0.9rem;">等待房主決定是否再來一場...</p>
-    </div>
-  </div>
-  <div class="chat-area hidden" id="v-chat">
-    <h2 style="font-size:1.1rem; margin-bottom:10px;">💬 魔界即時聊天室</h2>
-    <div class="chat-log" id="ui-chat"></div>
-    <div class="chat-input-row">
-      <input type="text" id="in-chat" placeholder="嘴砲或嗆聲對手..." maxlength="40" onkeydown="if(event.key==='Enter')R.sendChat()">
-      <button class="btn btn-green" onclick="R.sendChat()">送出</button>
-    </div>
-  </div>
-</div>
-<div class="modal hidden" id="m-rule">
-  <div class="modal-box">
-    <h2>📖 荒謬拍賣會規則</h2>
-    <p>1. 每人拿到相同的起始魔界金幣，逐件競標奇葩拍品。<br>2. 按 <b>+10 / +50 / +100</b> 加價；有人加價時倒數會補到至少 6 秒。不能自己加價給自己。<br>3. 得標者付出出價金額。部分拍品有<b>搶錢／供奉／送錢</b>的得標效果！<br>4. 拍品的「<b>真實價值</b>」是隱藏的，會在結算時揭曉（鑑價師估值只供參考）。<br>5. 最終分數 = 所有拍品真實價值 ＋ 剩餘金幣每 50 枚 1 分。</p>
-    <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-rule').classList.add('hidden')">我知道了</button>
-  </div>
-</div>
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
-const ITEMS = [
-  { n: "魔界理事長的備用假髮", e: "🧣", d: "據說戴上去會自動變得很有威嚴，不過味道有點可疑。", b: 6, fx: "" },
-  { n: "禁言詛咒卷軸", e: "📜", d: "看起來很唬人，其實只是一張泡過水的收據。", b: 2, fx: "" },
-  { n: "魔界頂級馬鈴薯", e: "🥔", d: "外觀普通，但據說有靈魂。", b: 3, fx: "" },
-  { n: "會說真話的鏡子", e: "🪞", d: "缺點：說話很難聽，而且不能退貨。", b: 5, fx: "" },
-  { n: "單隻幸運襪", e: "🧦", d: "另一隻永遠找不到，這就是它的魔力。", b: 4, fx: "" },
-  { n: "永不過期泡麵", e: "🍜", d: "保存期限寫著「∞」，沒有人敢吃。", b: 3, fx: "" },
-  { n: "黃金橡皮鴨", e: "🦆", d: "其實是鍍金的，但鑑價師說「不要拆穿」。", b: 5, fx: "tax" },
-  { n: "搶錢小匕首", e: "🗡️", d: "刀刃上刻著：「誰有錢我就砍誰。」", b: 4, fx: "steal" },
-  { n: "魔術師的空帽子", e: "🎩", d: "裡面什麼都沒有，但很有深度。", b: 3, fx: "" },
-  { n: "塑膠假王冠", e: "👑", d: "戴起來氣勢驚人，只要沒人摸。", b: 4, fx: "" },
-  { n: "會眨眼的泰迪熊", e: "🧸", d: "晚上請不要一直盯著它看。", b: 4, fx: "" },
-  { n: "一枚古幣", e: "🪙", d: "鑑價師說：這是遊樂場的代幣。", b: 1, fx: "" },
-  { n: "神秘斑點蛋", e: "🥚", d: "孵出來是什麼？看人品。", b: 6, fx: "" },
-  { n: "神秘盲盒", e: "📦", d: "裡面可能是廢紙，也可能是傳家寶。", b: 5, fx: "" },
-  { n: "倒楣藥水", e: "🧪", d: "喝了會倒楣，但得標者的善行會被記在魔界功德簿。", b: 5, fx: "gift" },
-  { n: "走音魔吉他", e: "🎸", d: "彈出來的聲音只有惡魔聽得懂。", b: 3, fx: "" },
-  { n: "疑似鑽石的玻璃", e: "💎", d: "鑑價師說：「我不方便說。」", b: 4, fx: "" },
-  { n: "魔法掃把（附贈灰塵）", e: "🧹", d: "可以飛，但只能在原地飛。", b: 5, fx: "" },
-  { n: "三個月前的蛋糕", e: "🍰", d: "還有一點點鮮奶油。", b: 2, fx: "" },
-  { n: "魔界豪宅模型", e: "🏰", d: "比例尺 1:100，但仍然是房地產。", b: 7, fx: "" },
-  { n: "迷你噴火龍（打火機）", e: "🐉", d: "喊它名字就會噴火，需要先按一下。", b: 6, fx: "" },
-  { n: "免死金牌（影本）", e: "🧾", d: "影本的效力也是效力。", b: 3, fx: "" },
-  { n: "流星許願券", e: "🌟", d: "許願成功率：看流星心情。", b: 7, fx: "" },
-  { n: "偷天換日面具", e: "🎭", d: "戴上後，錢包自動變輕……別人的。", b: 4, fx: "steal" }
+// kind: item=收藏品(value 為分數，可能是負的) / steal=偷金幣 / curse=扣分 / tax=全場課稅
+const LOTS = [
+  { icon: "🩴", name: "魔王穿過的藍白拖", hint: "鞋底有神秘符文", value: 45 },
+  { icon: "🥄", name: "會自己轉彎的湯匙", hint: "賣家說是超能力遺物", value: 30 },
+  { icon: "🧦", name: "傳說中的單隻襪子", hint: "另一隻下落不明", value: -15 },
+  { icon: "🥚", name: "不明生物的蛋", hint: "偶爾會打嗝", value: 55 },
+  { icon: "🪨", name: "據說很有名的石頭", hint: "有多有名沒人知道", value: -10 },
+  { icon: "👑", name: "塑膠國王皇冠", hint: "掉漆處露出金色", value: 40 },
+  { icon: "🍄", name: "會唱歌的香菇", hint: "只會唱副歌", value: 25 },
+  { icon: "📦", name: "封條完好的神秘箱", hint: "裡面有沙沙聲", value: 60 },
+  { icon: "🥫", name: "過期三百年的罐頭", hint: "古董還是廚餘？", value: -20 },
+  { icon: "🖼️", name: "眼睛會跟著你的畫像", hint: "附贈失眠體驗", value: 35 },
+  { icon: "🧸", name: "半夜換位置的布偶", hint: "它很喜歡新主人", value: 20 },
+  { icon: "🔑", name: "不知道開什麼的鑰匙", hint: "非常古老", value: 30 },
+  { icon: "🪥", name: "二手勇者牙刷", hint: "勇者本人認證", value: -25 },
+  { icon: "🧤", name: "小偷手套", hint: "道具：偷指定玩家 25 金幣", kind: "steal" },
+  { icon: "🪆", name: "詛咒娃娃", hint: "道具：讓指定玩家扣 25 分", kind: "curse" },
+  { icon: "📜", name: "魔王徵稅令", hint: "道具：其他人各繳 12 金幣給你", kind: "tax" },
+  { icon: "🕳️", name: "隨身黑洞", hint: "道具：讓指定玩家扣 25 分", kind: "curse" },
+  { icon: "🎣", name: "超長釣魚竿", hint: "道具：偷指定玩家 25 金幣", kind: "steal" }
 ];
-const FX = {
-  steal: "🗡️ 得標效果：搶走「最有錢的其他玩家」150 金幣",
-  tax: "🦆 得標效果：其他每位玩家供奉你 40 金幣",
-  gift: "🧪 得標效果：必須送 100 金幣給「最窮的其他玩家」"
-};
-const R = createPartyRoom({
-  node: "auction_rooms", maxPlayers: 8, lateJoin: false,
-  initRoom: function () { return { nItems: 8, startCoins: 1000 }; },
-  chipValue: function (p) { return p.coins === undefined ? "" : "💰" + p.coins; },
-  onData: renderGame
-});
-function updateCfg() { if (R.isHost()) R.update({ nItems: parseInt(byId("sel-items").value, 10) || 8, startCoins: parseInt(byId("sel-coins").value, 10) || 1000 }); }
-function itemHtml(i) {
-  const it = ITEMS[i], stars = "⭐".repeat(it.b > 6 ? 5 : (it.b > 4 ? 4 : (it.b > 2 ? 3 : (it.b > 1 ? 2 : 1))));
-  return '<div class="em">' + it.e + '</div><div class="nm">' + esc(it.n) + '</div><div class="ds">' + esc(it.d) + '</div><div class="ds" style="margin-top:6px;">🔍 鑑價師估值：' + stars + ' <small>(僅供參考，不保證準確)</small></div>' + (it.fx ? '<div class="fx">' + FX[it.fx] + "</div>" : "");
+const OPEN_MS = 20000, AFTER_BID_MS = 8000, TARGET_MS = 15000, SOLD_MS = 5000, START_COINS = 100;
+
+function score(g) { g.order.forEach(id => { g.scores[id] = Math.max(0, (g.points[id] || 0) + Math.floor((g.coins[id] || 0) / 5)); }); }
+function nextLot(g, env) {
+  if (g.round >= g.total) { score(g); g.over = true; return; }
+  g.lot = g.deck[g.round]; g.round++;
+  g.phase = "bid"; g.price = 0; g.leader = ""; g.result = ""; g.deadline = env.now() + OPEN_MS;
 }
-function startGame() {
-  const d = R.data; if (!R.isHost() || !d) return;
-  const ids = Object.keys(d.players || {}); if (ids.length < 2) return alert("至少需要 2 人才能開始！");
-  const n = Math.min(d.nItems || 8, ITEMS.length), order = shuffle(ITEMS.map(function (_, i) { return i; })).slice(0, n);
-  const vals = {}; order.forEach(function (i) { vals[i] = Math.max(0, Math.min(10, ITEMS[i].b + Math.floor(Math.random() * 5) - 2)); });
-  const u = { state: "bid", round: (d.round || 0) + 1, itemOrder: order.join(","), idx: 0, vals: vals, owned: null, sold: null, final: null,
-    cur: { i: order[0], bidUid: "", amt: 0, end: serverNow() + 25000 } };
-  ids.forEach(function (id) { u["players/" + id + "/coins"] = d.startCoins || 1000; });
-  R.update(u);
+function sold(g, env, text) {
+  g.phase = "sold"; g.result = text; pushLog(g, text); score(g); g.deadline = env.now() + SOLD_MS;
 }
-function bid(inc) {
-  const d = R.data; if (!d || d.state !== "bid") return;
-  const mine = ((d.players || {})[myId] || {}).coins || 0;
-  R.ref.child("cur").transaction(function (cur) {
-    if (!cur || serverNow() > cur.end || cur.bidUid === myId) return;
-    const amt = (cur.amt || 0) + inc; if (amt > mine) return;
-    return { i: cur.i, bidUid: myId, amt: amt, end: Math.max(cur.end, serverNow() + 6000) };
-  }, function (err, ok) {
-    if (!ok) setText("ui-bidmsg", "出價失敗：可能金幣不足、已是最高出價者，或有人比你快一步！");
-    else setText("ui-bidmsg", "");
-  });
+function useTool(g, env, to) {
+  const lot = LOTS[g.lot], w = g.leader;
+  if (lot.kind === "steal") {
+    const n = Math.min(25, g.coins[to]); g.coins[to] -= n; g.coins[w] += n;
+    sold(g, env, lot.icon + " " + env.name(w) + " 偷走 " + env.name(to) + " " + n + " 金幣！");
+  } else {
+    g.points[to] = (g.points[to] || 0) - 25;
+    sold(g, env, lot.icon + " " + env.name(w) + " 詛咒了 " + env.name(to) + "，扣 25 分！");
+  }
 }
-function resolveBid() {
-  const d = R.data; if (!R.isHost() || !d || d.state !== "bid") return;
-  const c = d.cur, pl = d.players || {}, coins = {}, u = { state: "sold", nextAt: serverNow() + 7000 };
-  Object.keys(pl).forEach(function (id) { coins[id] = pl[id].coins || 0; });
-  let info = { i: c.i, w: "", pay: 0, fx: "" };
-  if (c.bidUid && pl[c.bidUid]) {
-    const w = c.bidUid, pay = Math.min(c.amt, coins[w]), ids = Object.keys(pl).filter(function (id) { return id !== w; });
-    coins[w] -= pay; info = { i: c.i, w: w, pay: pay, fx: "" };
-    const fx = ITEMS[c.i].fx;
-    if (fx === "steal" && ids.length) {
-      const rich = ids.slice().sort(function (a, b) { return coins[b] - coins[a]; })[0], t = Math.min(150, coins[rich]);
-      coins[rich] -= t; coins[w] += t; info.fx = pl[rich].name + " 被搶走了 " + t + " 金幣！";
-    } else if (fx === "tax") {
-      let tot = 0; ids.forEach(function (id) { const t = Math.min(40, coins[id]); coins[id] -= t; tot += t; });
-      coins[w] += tot; info.fx = "大家共供奉了 " + tot + " 金幣！";
-    } else if (fx === "gift" && ids.length) {
-      const poor = ids.slice().sort(function (a, b) { return coins[a] - coins[b]; })[0], t = Math.min(100, coins[w]);
-      coins[w] -= t; coins[poor] += t; info.fx = "被迫送了 " + t + " 金幣給 " + pl[poor].name + "！";
+const others = (g, env) => g.order.filter(id => id !== g.leader && env.present(id));
+
+function hammer(g, env) {
+  const lot = LOTS[g.lot], w = g.leader;
+  if (!w || !env.present(w)) return sold(g, env, "流標！沒人要「" + lot.name + "」");
+  g.coins[w] -= g.price;
+  if (!lot.kind) {
+    g.points[w] = (g.points[w] || 0) + lot.value;
+    return sold(g, env, env.name(w) + " 花 " + g.price + " 標到「" + lot.name + "」，價值 " + (lot.value > 0 ? "+" : "") + lot.value + " 分！");
+  }
+  if (lot.kind === "tax") {
+    others(g, env).forEach(id => { const n = Math.min(12, g.coins[id]); g.coins[id] -= n; g.coins[w] += n; });
+    return sold(g, env, env.name(w) + " 發動徵稅令，向全場收錢！");
+  }
+  if (!others(g, env).length) return sold(g, env, "沒有可以下手的對象");
+  g.phase = "target"; g.deadline = env.now() + TARGET_MS;
+}
+
+Party.start({
+  node: "auction_rooms", icon: "🔨", title: "荒謬拍賣會", min: 2, max: 8,
+  cfg: [{ id: "total", label: "🔨 拍賣件數：", def: 8, options: [[5, "5 件（快速）"], [8, "8 件（標準）"], [12, "12 件"]] }],
+  rules: "1. 每人 100 拍賣金幣（只在本局使用，跟使魔金幣無關）。<br>2. 公開喊價，有人出價就至少再倒數 8 秒，時間到最高者得標。<br>3. 收藏品得標後才揭曉分數，<b>可能是負的</b>。道具可以坑別人。<br>4. <b>計分</b>：收藏品分數＋剩餘金幣每 5 元 1 分。",
+  html: `<div class="wallets" id="au-wallets"></div><div class="q-box lot" id="au-lot"></div><div class="price" id="au-price"></div><div id="au-actions"></div>`,
+  init(ids, cfg, env) {
+    const g = { order: shuffled(ids), total: cfg.total || 8, deck: shuffled(LOTS.map((_, i) => i)), round: 0, coins: {}, points: {}, scores: {}, log: [] };
+    ids.forEach(id => { g.coins[id] = START_COINS; });
+    nextLot(g, env); score(g);
+    return g;
+  },
+  fix(g) { ["coins", "points", "scores"].forEach(k => { g[k] = g[k] || {}; }); g.log = g.log || []; return g; },
+  action(g, uid, a, env) {
+    if (a.t === "bid" && g.phase === "bid" && [5, 10, 20].includes(a.up) && uid !== g.leader) {
+      // 以玩家看到的價格為準，避免同時按造成追價過頭
+      if (a.from !== g.price || g.price + a.up > g.coins[uid]) return;
+      g.price += a.up; g.leader = uid;
+      g.deadline = Math.max(g.deadline, env.now() + AFTER_BID_MS);
+    } else if (a.t === "target" && g.phase === "target" && uid === g.leader && others(g, env).includes(a.to)) {
+      useTool(g, env, a.to);
     }
-    const old = (d.owned || {})[w] || "";
-    u["owned/" + w] = old ? old + "," + c.i : String(c.i);
+  },
+  tick(g, env) {
+    if (env.now() < g.deadline) {
+      if (g.phase === "target" && !env.present(g.leader)) sold(g, env, "得標者離開了");
+      return;
+    }
+    if (g.phase === "bid") hammer(g, env);
+    else if (g.phase === "target") {
+      const list = others(g, env);
+      if (!list.length || !env.present(g.leader)) sold(g, env, "道具沒有使用");
+      else useTool(g, env, list[Math.floor(Math.random() * list.length)]);
+    } else nextLot(g, env);
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, lot = LOTS[g.lot], playing = g.order.includes(me);
+    $("au-wallets").innerHTML = g.order.map(id => `<span>${esc(env.name(id))} 💰${g.coins[id] || 0}</span>`).join("");
+    $("au-lot").innerHTML = `<div>第 ${g.round}/${g.total} 件</div><div class="big">${lot.icon}</div><div>${lot.name}</div><small>${lot.hint}</small>`;
+    $("au-price").innerText = g.phase === "sold" ? g.result : (g.leader ? "目前 💰" + g.price + "（" + env.name(g.leader) + "）" : "尚未有人出價");
+    let html = "";
+    if (g.phase === "bid" && playing) {
+      html = `<div class="bids">${[5, 10, 20].map(up => `<button class="btn btn-primary" data-act='{"t":"bid","up":${up},"from":${g.price}}' ${g.leader === me || g.price + up > g.coins[me] ? "disabled" : ""}>+${up}</button>`).join("")}</div>`;
+    } else if (g.phase === "target") {
+      html = g.leader === me
+        ? '<p class="note">得標！要用在誰身上？</p>' + others(g, env).map(id => `<button class="btn btn-sec" data-act='${esc(JSON.stringify({ t: "target", to: id }))}'>${esc(env.name(id))}</button>`).join("")
+        : `<p class="note">${esc(env.name(g.leader))} 正在挑下手對象...</p>`;
+    }
+    $("au-actions").innerHTML = html;
   }
-  Object.keys(pl).forEach(function (id) { if (coins[id] !== (pl[id].coins || 0)) u["players/" + id + "/coins"] = coins[id]; });
-  u.sold = info;
-  R.update(u);
-}
-function nextItem() {
-  const d = R.data; if (!R.isHost() || !d || d.state !== "sold") return;
-  const order = csv(d.itemOrder), next = (d.idx || 0) + 1;
-  if (next >= order.length) return finalize();
-  R.update({ state: "bid", idx: next, sold: null, cur: { i: Number(order[next]), bidUid: "", amt: 0, end: serverNow() + 25000 } });
-}
-function finalize() {
-  const d = R.data, pl = d.players || {}, vals = d.vals || {}, owned = d.owned || {}, u = { state: "end" }, fin = {};
-  Object.keys(pl).forEach(function (id) {
-    const items = csv(owned[id]), pts = items.reduce(function (s, i) { return s + (vals[i] || 0); }, 0), bonus = Math.floor((pl[id].coins || 0) / 50);
-    fin[id] = { pts: pts, bonus: bonus, total: pts + bonus };
-    u["players/" + id + "/score"] = (pl[id].score || 0) + pts + bonus;
-  });
-  u.final = fin;
-  R.update(u);
-}
-function resetLobby() {
-  const d = R.data; if (!R.isHost() || !d) return;
-  const u = { state: "wait", cur: null, sold: null, owned: null, final: null, vals: null };
-  Object.keys(d.players || {}).forEach(function (id) { u["players/" + id + "/coins"] = null; });
-  R.update(u);
-}
-function renderGame(d) {
-  const isHost = R.isHost(), pl = d.players || {}, order = csv(d.itemOrder);
-  ["wait", "bid", "sold", "end"].forEach(function (s) { show("area-" + s, d.state === s); });
-  if (d.state === "wait") {
-    show("host-cfg", isHost); show("guest-cfg", !isHost); show("btn-start", isHost); show("txt-wait-host", !isHost);
-    byId("sel-items").value = String(d.nItems || 8); byId("sel-coins").value = String(d.startCoins || 1000);
-    setText("guest-cfg", "🔨 共 " + (d.nItems || 8) + " 件拍品｜💰 起始 " + (d.startCoins || 1000) + " 金幣");
-  } else if (d.state === "bid") {
-    const c = d.cur || { i: 0, bidUid: "", amt: 0 };
-    setText("ui-prog", "第 " + ((d.idx || 0) + 1) + " / " + order.length + " 件");
-    byId("ui-item").innerHTML = itemHtml(c.i);
-    const lead = pl[c.bidUid];
-    byId("ui-bidnow").innerHTML = c.bidUid && lead ? "目前最高：<b>" + esc(lead.name) + "</b> " + c.amt + " 💰" : "還沒有人出價（起標 10）";
-    setText("ui-mycoins", (pl[myId] || {}).coins || 0);
-    R.timer(c.end, function (left) { setText("ui-t", left); if (left <= 0 && R.isHost()) resolveBid(); });
-  } else if (d.state === "sold") {
-    const s = d.sold || { i: 0, w: "", pay: 0, fx: "" };
-    byId("ui-sold-item").innerHTML = itemHtml(s.i);
-    byId("ui-sold-info").innerHTML = s.w && pl[s.w] ? "🎉 <b>" + esc(pl[s.w].name) + "</b> 以 <b>" + s.pay + "</b> 金幣得標！" + (s.fx ? "<br><small style='color:#ff7597;'>" + esc(s.fx) + "</small>" : "") : "😅 流標了，沒有人出價。";
-    R.timer(d.nextAt, function (left) { setText("ui-t2", left); if (left <= 0 && R.isHost()) nextItem(); });
-  } else if (d.state === "end") {
-    const fin = d.final || {}, owned = d.owned || {}, vals = d.vals || {}, medals = ["🥇", "🥈", "🥉"];
-    const list = Object.keys(pl).map(function (id) { return { id: id, p: pl[id], f: fin[id] || { pts: 0, bonus: 0, total: 0 } }; }).sort(function (a, b) { return b.f.total - a.f.total; });
-    byId("ui-final").innerHTML = list.map(function (x, i) {
-      const its = csv(owned[x.id]).map(function (k) { return ITEMS[k].e + esc(ITEMS[k].n) + "（真實價值 " + (vals[k] || 0) + "）"; });
-      return '<div class="rank-row" style="display:block;"><div style="display:flex;justify-content:space-between;align-items:center;"><div style="display:flex;align-items:center;gap:8px;"><b>' + (medals[i] || (i + 1) + ".") + "</b>" + avHtml(x.p.av) + "<b>" + esc(x.p.name) + '</b></div><b style="color:#ffbe0b;font-size:1.1rem;">' + x.f.total + " 分</b></div>" +
-        '<div class="owned-row">收藏價值 ' + x.f.pts + "＋剩餘金幣加成 " + x.f.bonus + "（每 50 金幣 1 分）</div>" + (its.length ? '<div class="owned-row">' + its.join("、") + "</div>" : '<div class="owned-row" style="border-color:#ff7597;">什麼都沒買到…</div>') + "</div>";
-    }).join("");
-    show("btn-restart", isHost); show("txt-end-host", !isHost);
-  }
-}
-initProfileUI();
-R.autoStart();
+});
 </script>
 </body>
 </html>
