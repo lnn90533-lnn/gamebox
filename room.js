@@ -38,7 +38,7 @@ const Party = (() => {
   <div class="game-area hidden" id="v-game">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
       <div>房號：<b id="ui-code" style="color:#ffbe0b;font-size:1.2rem;"></b> <span id="ui-pub" style="font-size:0.85rem;color:#ff7597;"></span></div>
-      <span><button class="btn btn-sec" id="btn-invite" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">🔗 複製邀請</button> <button class="btn btn-green" id="btn-invfr" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">👥 邀請好友</button></span></div>
+      <span class="room-tools"><button class="btn btn-sec" id="btn-invite" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">🔗 複製邀請</button> <button class="btn btn-green" id="btn-invfr" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">👥 邀請好友</button></span></div>
     <div id="area-wait" style="text-align:center;">
       <p>等待玩家加入中（需要 ${G.min}～${G.max} 人）...</p><div class="player-list" id="ui-plist"></div>
       <div id="host-cfg">${cfg}</div>

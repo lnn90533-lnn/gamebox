@@ -62,8 +62,10 @@
       <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
       <div style="display:flex; gap:6px;">
         <button class="btn btn-sec hidden" id="btn-force-end" style="width:auto; padding:6px 10px; margin:0; font-size:0.8rem; background:#ff4d6d;" onclick="finishRound()">⏹ 結束本回合</button>
-        <button class="btn btn-sec" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="copyInvite()">🔗 複製邀請</button>
+        <span class="room-tools">
+      <button class="btn btn-sec" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="copyInvite()">🔗 複製邀請</button>
       <button class="btn btn-green" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="Acct.open()">👥 邀請好友</button>
+      </span>
       </div>
     </div>
     <div id="area-wait" style="text-align:center;">

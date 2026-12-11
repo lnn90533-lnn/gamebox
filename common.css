@@ -55,6 +55,7 @@ input:focus, textarea:focus { border-color: #ffbe0b; }
 .row > .btn { width: auto; margin-bottom: 0; white-space: nowrap; }
 
 /* 📱 手機版面（寬度 520px 以下）：縮小邊框與留白，標題與按鈕不換行 */
+.room-tools { display: inline-flex; gap: 6px; }
 @media (max-width: 520px) {
   header { padding: 8px 10px; gap: 6px; }
   .logo { font-size: 1.02rem; letter-spacing: 0; text-shadow: 2px 2px 0 #000; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -74,4 +75,9 @@ input:focus, textarea:focus { border-color: #ffbe0b; }
   .egg-grid { grid-template-columns: repeat(2, 1fr) !important; }
   .pet-status-tag { display: inline-block; margin: 2px 0; }
   .chat-input-row .btn { width: auto; white-space: nowrap; padding: 0 14px; margin-bottom: 0; }
+  .room-tools { display: flex; gap: 8px; width: 100%; }
+  .room-tools .btn { flex: 1; width: auto !important; padding: 8px 4px !important; white-space: nowrap; }
+  #acct-fab { width: 36px !important; height: 36px !important; left: 4px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important; opacity: .88; }
+  #acct-fab img { width: 22px; height: 22px; }
+  body { padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
 }

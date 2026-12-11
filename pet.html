@@ -228,7 +228,7 @@ function mgRender() {
 function mgPick(c) {
   let ok;
   if (mg.kind === "lr") { const a = Math.random() < .5 ? "L" : "R"; ok = a === c; mg.note = (ok ? "✅ 猜對！" : "❌ 在" + (a === "L" ? "左" : "右") + "邊"); }
-  else { const n = rnd(1, 9); ok = (c === "H" && n > mg.card) || (c === "L" && n < mg.card); mg.note = (ok ? "✅ " : "❌ ") + "是 " + n; mg.card = n; }
+  else { let n = rnd(1, 9); while (n === mg.card) n = rnd(1, 9); ok = (c === "H" && n > mg.card) || (c === "L" && n < mg.card); mg.note = (ok ? "✅ " : "❌ ") + "是 " + n; mg.card = n; }
   if (ok) mg.win++; mg.round++;
   if (mg.round < 5) return mgRender();
   mg.done = true;
