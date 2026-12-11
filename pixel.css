@@ -1,0 +1,274 @@
+
+/* ==========================================
+   👾 魔界像素派對 UI 系統
+   Pixel Demon Game UI
+========================================== */
+
+:root {
+  --pixel-bg: #160d22;
+  --pixel-panel: #2b193e;
+  --pixel-panel-dark: #1b1028;
+  --pixel-purple: #a855f7;
+  --pixel-purple-dark: #55277d;
+  --pixel-pink: #ff6b9d;
+  --pixel-gold: #ffc928;
+  --pixel-white: #fff1ff;
+  --pixel-black: #090610;
+  --pixel-green: #91d52b;
+}
+
+/* 全站背景 */
+body {
+  background-color: var(--pixel-bg);
+  background-image:
+    linear-gradient(rgba(168,85,247,.09) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(168,85,247,.09) 2px, transparent 2px);
+  background-size: 32px 32px;
+  color: var(--pixel-white);
+  font-family: "Courier New", monospace;
+}
+
+/* 像素圖片 */
+img {
+  image-rendering: pixelated;
+}
+
+/* 大廳主框架 */
+.pixel-shell {
+  position: relative;
+  background: var(--pixel-panel);
+  border: 5px solid var(--pixel-pink);
+  outline: 4px solid var(--pixel-black);
+  box-shadow:
+    0 0 0 7px var(--pixel-purple-dark),
+    8px 8px 0 var(--pixel-black);
+  padding: 20px;
+  margin: 15px auto;
+  max-width: 1100px;
+}
+
+/* 區塊框 */
+.pixel-panel {
+  background: var(--pixel-panel-dark);
+  border: 3px solid var(--pixel-purple);
+  box-shadow:
+    4px 4px 0 var(--pixel-black);
+  padding: 15px;
+  margin-bottom: 16px;
+}
+
+/* 區塊標題 */
+.pixel-title {
+  color: var(--pixel-gold);
+  font-size: 22px;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 3px 3px 0 var(--pixel-black);
+  margin-bottom: 18px;
+}
+
+/* 遊戲卡片 */
+.pixel-card {
+  background: var(--pixel-panel-dark);
+  border: 3px solid var(--pixel-pink);
+  box-shadow: 5px 5px 0 var(--pixel-black);
+  padding: 14px;
+  transition: transform .12s ease;
+}
+
+.pixel-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--pixel-purple);
+  border-color: var(--pixel-gold);
+}
+
+/* 卡片排列 */
+.pixel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* 像素按鈕 */
+.pixel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+
+  color: var(--pixel-black);
+  background: var(--pixel-green);
+  border: 3px solid var(--pixel-black);
+  box-shadow: 4px 4px 0 var(--pixel-black);
+
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .1s, box-shadow .1s;
+}
+
+.pixel-button:hover {
+  background: var(--pixel-gold);
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--pixel-black);
+}
+
+.pixel-button:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--pixel-black);
+}
+
+/* 粉紅色按鈕 */
+.pixel-button-pink {
+  background: var(--pixel-pink);
+  color: white;
+}
+
+/* 紫色按鈕 */
+.pixel-button-purple {
+  background: var(--pixel-purple);
+  color: white;
+}
+
+/* 輸入框 */
+.pixel-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--pixel-panel-dark);
+  color: white;
+  border: 3px solid var(--pixel-pink);
+  padding: 13px;
+  font-size: 16px;
+  outline: none;
+}
+
+.pixel-input:focus {
+  border-color: var(--pixel-gold);
+  box-shadow: 0 0 0 3px rgba(255,201,40,.2);
+}
+
+/* 角色選擇框 */
+.pixel-avatar {
+  border: 3px solid var(--pixel-purple-dark);
+  background: var(--pixel-panel-dark);
+  padding: 5px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--pixel-black);
+}
+
+.pixel-avatar.selected {
+  border-color: var(--pixel-gold);
+  box-shadow:
+    0 0 0 2px var(--pixel-gold),
+    4px 4px 0 var(--pixel-black);
+}
+
+/* 分隔線 */
+.pixel-divider {
+  border: none;
+  border-top: 3px dashed var(--pixel-purple-dark);
+  margin: 22px 0;
+}
+
+/* 粉紅裝飾條 */
+.pixel-banner {
+  background: var(--pixel-pink);
+  color: white;
+  border: 3px solid var(--pixel-black);
+  box-shadow: 4px 4px 0 var(--pixel-black);
+  padding: 12px;
+  text-align: center;
+  font-weight: bold;
+}
+
+/* 小標籤 */
+.pixel-badge {
+  display: inline-block;
+  background: var(--pixel-purple-dark);
+  border: 2px solid var(--pixel-purple);
+  color: var(--pixel-gold);
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+/* 彈出視窗 */
+.pixel-modal {
+  background: var(--pixel-panel);
+  border: 4px solid var(--pixel-pink);
+  outline: 3px solid var(--pixel-black);
+  box-shadow: 8px 8px 0 var(--pixel-black);
+  padding: 20px;
+}
+
+/* 手機版 */
+@media (max-width: 650px) {
+  .pixel-shell {
+    padding: 10px;
+    margin: 8px;
+    border-width: 4px;
+  }
+
+  .pixel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .pixel-title {
+    font-size: 18px;
+  }
+
+  .pixel-card {
+    padding: 9px;
+  }
+
+  .pixel-button {
+    font-size: 13px;
+    padding: 9px 5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .pixel-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== 大廳補充 ===== */
+img.pix { image-rendering: pixelated; vertical-align: middle; flex-shrink: 0; }
+.pixel-wrap { max-width: 1100px; margin: 0 auto; padding: 14px 12px 70px; }
+.pixel-shell { padding: 26px 20px 20px; margin: 26px auto 10px; }
+.pixel-deco { position: absolute; image-rendering: pixelated; pointer-events: none; z-index: 3; filter: drop-shadow(3px 3px 0 #000); }
+.pixel-deco.tl { top: -34px; left: -10px; transform: rotate(-6deg); }
+.pixel-deco.tr { top: -34px; right: -8px; transform: rotate(5deg); }
+.pixel-deco.bl { bottom: -30px; left: -8px; }
+.pixel-deco.br { bottom: -30px; right: -6px; }
+.pixel-title { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 20px; }
+.pixel-divider-crown { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 14px; }
+.pixel-divider-crown::before, .pixel-divider-crown::after { content: ""; flex: 1; border-top: 3px dashed var(--pixel-purple-dark); }
+.pixel-panel .av-grid { margin-bottom: 12px; }
+.pixel-card { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.pixel-card h3 { display: flex; align-items: center; gap: 8px; color: var(--pixel-gold); font-size: 16px; text-shadow: 2px 2px 0 #000; }
+.pixel-card p { color: #e0d4f5; font-size: 13px; line-height: 1.5; flex: 1; }
+.pixel-button { text-decoration: none; font-family: inherit; }
+.pixel-pet { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-color: var(--pixel-green); }
+.pixel-pet .stat { display: inline-flex; align-items: center; gap: 4px; color: #ffd166; font-size: 13px; margin-right: 8px; }
+.pixel-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--pixel-purple-dark); border: 2px solid var(--pixel-gold); color: var(--pixel-gold); padding: 2px 8px; font-size: 13px; font-weight: bold; }
+.pixel-upload { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; cursor: pointer; }
+.pixel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: #2d1b42; border-bottom: 4px solid var(--pixel-pink); position: sticky; top: 0; z-index: 100; }
+.pixel-top .logo { display: flex; align-items: center; gap: 8px; font-size: 1.2rem; font-weight: 900; color: var(--pixel-gold); text-shadow: 3px 3px 0 #000; }
+.pixel-top button { display: inline-flex; align-items: center; gap: 6px; background: #4a2c6b; color: #fff; border: 3px solid #000; box-shadow: 3px 3px 0 #000; padding: 6px 12px; font-weight: bold; cursor: pointer; }
+.pixel-card.c-orange { border-color: #ff9f1c; } .pixel-card.c-yellow { border-color: #ffd60a; } .pixel-card.c-teal { border-color: #2ec4b6; }
+.pixel-card.c-blue { border-color: #4cc9f0; } .pixel-card.c-pink { border-color: #ff70a6; } .pixel-card.c-red { border-color: #ff5c5c; }
+.pixel-card.c-violet { border-color: #b388ff; } .pixel-card.c-green { border-color: #8ac926; }
+@media (max-width: 650px) {
+  .pixel-shell { padding: 22px 10px 14px; }
+  .pixel-deco { width: 54px; height: 54px; }
+  .pixel-deco.tl, .pixel-deco.tr { top: -28px; }
+  .pixel-grid { grid-template-columns: 1fr 1fr; }
+  .pixel-card p { font-size: 12px; }
+  .pixel-card h3 { font-size: 14px; }
+  .pixel-top .logo { font-size: 1rem; }
+}
+@media (max-width: 400px) { .pixel-grid { grid-template-columns: 1fr; } }

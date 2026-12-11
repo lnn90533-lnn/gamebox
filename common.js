@@ -240,4 +240,5 @@ function joinBlocked(room, uid) {
   return !!room && room.state && room.state !== "wait" && !(room.players && room.players[uid]);
 }
 
+document.write('<script src="pixicons.js?v=1"><\/script>');
 document.write('<script src="account.js?v=' + Date.now() + '"><\/script>');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>👾 魔界像素派對遊戲大廳</title>
+<title>魔界像素派對遊戲大廳</title>
 <script>
 ["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
   var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
@@ -11,6 +11,7 @@
 });
 </script>
 <script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<script>document.write('<link rel="stylesheet" href="pixel.css?v=' + Date.now() + '">');</script>
 <style>
 .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 10px; }
 .game-card { background: #1a1025; border: 4px solid #ff7597; outline: 3px solid #000; box-shadow: 5px 5px 0px #000; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; transition: 0.1s; }
@@ -23,91 +24,89 @@
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">👾 魔界派對遊戲大廳</div>
-  <div class="header-btns">
-    <button onclick="document.getElementById('m-help').classList.remove('hidden')">📖 說明</button>
-  </div>
-</header>
-<div class="main-wrap">
-  <div class="game-area">
-    <h2>Step 1. 設定你的像素派對角色</h2>
+<div class="pixel-top">
+  <div class="logo"><span data-pix="cat" data-s="30"></span>魔界派對遊戲大廳</div>
+  <button onclick="document.getElementById('m-help').classList.remove('hidden')"><span data-pix="book" data-s="20"></span>說明</button>
+</div>
+<div class="pixel-wrap">
+<div class="pixel-shell">
+  <span class="pixel-deco tl" data-pix="cat" data-s="72"></span>
+  <span class="pixel-deco tr" data-pix="skull" data-s="64"></span>
+  <span class="pixel-deco bl" data-pix="cat" data-s="64"></span>
+  <span class="pixel-deco br" data-pix="skull" data-s="64"></span>
+
+  <section class="pixel-panel">
+    <h2 class="pixel-title"><span data-pix="star" data-s="26"></span>設定你的像素派對角色<span data-pix="star" data-s="26"></span></h2>
     <div class="av-grid" id="av-grid"></div>
-    <label class="btn btn-sec" style="text-align:center; display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
-    <input type="text" id="in-name" placeholder="輸入你的大名（全站通用）..." maxlength="10" oninput="saveProfile()">
-    <div class="pet-banner">
-      <div style="font-size:0.9rem;">
-        🥚 <b>魔界使魔電子雞</b>：遊戲拿前三名賺飼料與金幣，解鎖專屬寵物蛋！
-        <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-          <span id="hub-pet-badge" class="pet-status-tag">隨行：🥚 魔界小斑點</span>
-          <span id="hub-pet-wallet" style="color:#ffd166; font-size:0.82rem;">🍖 0 | 💰 0</span>
-        </div>
-      </div>
-      <a href="pet.html" class="btn btn-green" style="margin-bottom:0; padding:6px 12px; font-size:0.85rem; text-decoration:none;">🥚 進入使魔小屋</a>
-    </div>
-    <hr style="border:0; border-top:3px dashed #4a2c6b; margin:14px 0;">
-    <h2>Step 2. 選擇要遊玩的派對遊戲（8 合 1）</h2><div class="hub-grid">
-      <div class="game-card">
-        <div>
-          <div class="game-title">🎭 限時瞎掰王</div>
-          <div class="game-desc">編造超像真的冷知識假答案，騙倒所有朋友拿高分！</div>
-        </div>
-        <button class="btn" style="margin-bottom:0; background:#ff9f1c; color:#000;" onclick="goGame('lie.html')">▶ 立即遊玩</button>
-      </div>
-      <div class="game-card">
-        <div>
-          <div class="game-title">🔢 1A2B 密碼破譯戰</div>
-          <div class="game-desc">多人即時競速猜 4 位不重複密碼，看誰用最少步數先喊出 4A0B！</div>
-        </div>
-        <button class="btn" style="margin-bottom:0; background:#ffd60a; color:#000;" onclick="goGame('ab.html')">▶ 立即遊玩</button>
-      </div><div class="game-card">
-        <div>
-          <div class="game-title">🐢 線上多人海龜湯</div>
-          <div class="game-desc">湯主看湯底，對提問標記「是 / 不是 / 無關 / 猜中」！</div>
-        </div>
-        <button class="btn" style="margin-bottom:0; background:#2ec4b6; color:#000;" onclick="goGame('soup.html')">▶ 立即遊玩</button>
-      </div>
-      <div class="game-card">
-        <div>
-          <div class="game-title">🕵️ 誰是臥底</div>
-          <div class="game-desc">拿相似詞彙輪流形容、抓出臥底與白板，匿名投票處決！</div>
-        </div>
-        <button class="btn" style="margin-bottom:0; background:#4cc9f0; color:#000;" onclick="goGame('spy.html')">▶ 立即遊玩</button>
-      </div>
-      <div class="game-card">
-        <div>
-          <div class="game-title">🎱 魔界瘋狂賓果王</div>
-          <div class="game-desc">5×5 自訂排盤＋輪流喊號＋惡搞道具，搶先連線噴愛心！</div>
-        </div>
-        <button class="btn" style="margin-bottom:0; background:#ff70a6; color:#000;" onclick="goGame('bingo.html')">▶ 立即遊玩</button>
-      </div>
-      <div class="game-card">
-        <div>
-          <div class="game-title">💣 魔界炸彈接龍</div>
-          <div class="game-desc">冒火引信隨機倒數，依題目搶答不重複詞彙並傳炸彈！</div>
-        </div>
-        <button class="btn" style="margin-bottom:0; background:#ff5c5c; color:#000;" onclick="goGame('bomb.html')">▶ 立即遊玩</button>
-      </div>
-      <div class="game-card">
-        <div>
-          <div class="game-title">🔨 荒謬拍賣會</div>
-          <div class="game-desc">用有限魔界金幣競標奇葩物品與互坑詛咒道具！</div>
-        </div>
-        <button class="btn" style="margin-bottom:0; background:#b388ff; color:#000;" onclick="goGame('auction.html')">▶ 立即遊玩</button>
-      </div>
-      <div class="game-card">
-        <div>
-          <div class="game-title">🎲 像素大富翁</div>
-          <div class="game-desc">環形棋盤擲骰走格買地，踩事件格觸發迷你小遊戲搶金幣！</div>
-        </div>
-        <button class="btn" style="margin-bottom:0; background:#8ac926; color:#000;" onclick="goGame('rich.html')">▶ 立即遊玩</button>
+    <label class="pixel-button pixel-button-pink pixel-upload"><span data-pix="camera" data-s="22"></span>上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
+    <input type="text" class="pixel-input" id="in-name" placeholder="輸入你的大名（全站通用）..." maxlength="10" oninput="saveProfile()">
+  </section>
+
+  <section class="pixel-panel pixel-pet">
+    <div>
+      <h3 style="display:flex;align-items:center;gap:8px;color:var(--pixel-gold);margin-bottom:6px;"><span data-pix="egg" data-s="28"></span>魔界使魔電子雞</h3>
+      <div style="font-size:13px;margin-bottom:8px;">遊戲拿前三名賺飼料與金幣，解鎖專屬寵物蛋！</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <span class="pixel-tag"><span data-pix="heart" data-s="16"></span><span id="hub-pet-badge">隨行：</span></span>
+        <span class="stat"><span data-pix="meat" data-s="18"></span><span id="hub-food">0</span></span>
+        <span class="stat"><span data-pix="coin" data-s="18"></span><span id="hub-coin">0</span></span>
       </div>
     </div>
-  </div>
+    <a href="pet.html" class="pixel-button pixel-button-purple" style="width:auto;padding:10px 16px;"><span data-pix="egg" data-s="20" style="margin-right:6px"></span>進入使魔小屋</a>
+  </section>
+
+  <div class="pixel-divider-crown"><span data-pix="crown" data-s="36"></span></div>
+
+  <section class="pixel-panel">
+    <h2 class="pixel-title"><span data-pix="crown" data-s="26"></span>選擇要遊玩的派對遊戲（8 合 1）</h2>
+    <div class="pixel-grid">
+      <div class="pixel-card c-orange">
+        <h3><span data-pix="mega" data-s="42"></span>限時瞎掰王</h3>
+        <p>編造超像真的冷知識假答案，騙倒所有朋友拿高分！</p>
+        <button class="pixel-button" style="background:#ff9f1c;" onclick="goGame('lie.html')">▶ 立即遊玩</button>
+      </div>
+      <div class="pixel-card c-yellow">
+        <h3><span data-pix="keypad" data-s="42"></span>1A2B 密碼破譯戰</h3>
+        <p>多人即時競速猜 4 位不重複密碼，看誰用最少步數先喊出 4A0B！</p>
+        <button class="pixel-button" style="background:#ffd60a;" onclick="goGame('ab.html')">▶ 立即遊玩</button>
+      </div>
+      <div class="pixel-card c-teal">
+        <h3><span data-pix="turtle" data-s="42"></span>線上多人海龜湯</h3>
+        <p>湯主看湯底，對提問標記「是 / 不是 / 無關 / 猜中」！</p>
+        <button class="pixel-button" style="background:#2ec4b6;" onclick="goGame('soup.html')">▶ 立即遊玩</button>
+      </div>
+      <div class="pixel-card c-blue">
+        <h3><span data-pix="spy" data-s="42"></span>誰是臥底</h3>
+        <p>拿相似詞彙輪流形容、抓出臥底與白板，匿名投票處決！</p>
+        <button class="pixel-button" style="background:#4cc9f0;" onclick="goGame('spy.html')">▶ 立即遊玩</button>
+      </div>
+      <div class="pixel-card c-pink">
+        <h3><span data-pix="ball" data-s="42"></span>魔界瘋狂賓果王</h3>
+        <p>5×5 自訂排盤＋輪流喊號＋惡搞道具，搶先連線噴愛心！</p>
+        <button class="pixel-button" style="background:#ff70a6;" onclick="goGame('bingo.html')">▶ 立即遊玩</button>
+      </div>
+      <div class="pixel-card c-red">
+        <h3><span data-pix="bomb" data-s="42"></span>魔界炸彈接龍</h3>
+        <p>冒火引信隨機倒數，依題目搶答不重複詞彙並傳炸彈！</p>
+        <button class="pixel-button" style="background:#ff5c5c;" onclick="goGame('bomb.html')">▶ 立即遊玩</button>
+      </div>
+      <div class="pixel-card c-violet">
+        <h3><span data-pix="gavel" data-s="42"></span>荒謬拍賣會</h3>
+        <p>用有限魔界金幣競標奇葩物品與互坑詛咒道具！</p>
+        <button class="pixel-button" style="background:#b388ff;" onclick="goGame('auction.html')">▶ 立即遊玩</button>
+      </div>
+      <div class="pixel-card c-green">
+        <h3><span data-pix="dice" data-s="42"></span>像素大富翁</h3>
+        <p>環形棋盤擲骰走格買地，踩事件格觸發迷你小遊戲搶金幣！</p>
+        <button class="pixel-button" style="background:#8ac926;" onclick="goGame('rich.html')">▶ 立即遊玩</button>
+      </div>
+    </div>
+  </section>
+</div>
 </div>
 <div class="modal hidden" id="m-help">
   <div class="modal-box">
-    <h2>📖 大廳說明</h2>
+    <h2>大廳說明</h2>
     <p>1. 在大廳設定好你的專屬像素頭貼與暱稱（預設使用 avatars.jpg 九宮格頭貼）。<br>2. 手機跳出回訊息或鎖屏不會被踢出房間，切回網頁會自動重連。<br>3. 房間無人或閒置過久時會由系統自動清理。</p>
     <button class="btn btn-primary" style="margin-top:15px; margin-bottom:0;" onclick="document.getElementById('m-help').classList.add('hidden')">我知道了</button>
   </div>
@@ -115,17 +114,24 @@
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
 function goGame(url) { saveProfile(); if (!myName) return alert("請先在上方輸入你的大名！"); location.href = url; }
+function hydratePix() {
+  document.querySelectorAll('[data-pix]').forEach(function(el) {
+    var n = el.getAttribute('data-pix'), sz = +el.getAttribute('data-s') || 24;
+    el.outerHTML = pix(n, sz, el.className).replace('class="pix ', 'class="pix ').replace('<img ', '<img style="' + (el.getAttribute('style') || '') + '" ');
+  });
+}
 function syncHubPetStatus() {
   const badgeEl = document.getElementById('hub-pet-badge');
-  const walletEl = document.getElementById('hub-pet-wallet');
-  const petBadge = (typeof getCurrentPetBadge === 'function' && getCurrentPetBadge()) || localStorage.getItem('party_pet') || '🥚 魔界小斑點';
-  if (badgeEl) badgeEl.textContent = '隨行：' + petBadge;
+  const petBadge = (typeof getCurrentPetBadge === 'function' && getCurrentPetBadge()) || localStorage.getItem('party_pet') || '魔界小蝠';
+  if (badgeEl) badgeEl.textContent = '隨行：' + String(petBadge).replace(/^[^\p{L}\p{N}]+/u, '');
   try {
     const raw = localStorage.getItem('party_pet_wallet_v1');
     const w = raw ? JSON.parse(raw) : { food: 5, coins: 40 };
-    if (walletEl) walletEl.textContent = '🍖 ' + (w.food || 0) + ' | 💰 ' + (w.coins || 0);
+    document.getElementById('hub-food').textContent = w.food || 0;
+    document.getElementById('hub-coin').textContent = w.coins || 0;
   } catch (e) {}
 }
+hydratePix();
 initProfileUI();
 syncHubPetStatus();
 window.addEventListener('pageshow', syncHubPetStatus);

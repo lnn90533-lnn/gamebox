@@ -182,13 +182,13 @@ var Acct = (() => {
     }
     const ks = Object.keys(friendsCache), inn = ks.filter(k => friendsCache[k] === "in"), ok = ks.filter(k => friendsCache[k] === "ok"), out = ks.filter(k => friendsCache[k] === "out");
     ok.sort((a, b) => (online[b] ? 1 : 0) - (online[a] ? 1 : 0));
-    box.innerHTML = `<p>✅ 已登入：<b>${esc(LS.getItem("party_acct_name"))}</b> <button class="btn btn-sec" id="ac-out" style="width:auto;padding:4px 10px;margin:0 0 0 6px;font-size:.8rem;">登出</button></p>
+    box.innerHTML = `<p>已登入：<b>${esc(LS.getItem("party_acct_name"))}</b> <button class="btn btn-sec" id="ac-out" style="width:auto;padding:4px 10px;margin:0 0 0 6px;font-size:.8rem;">登出</button></p>
       <div class="row"><input type="text" id="ac-add" placeholder="輸入好友的帳號" maxlength="12" style="margin-bottom:0"><button class="btn btn-green" id="ac-addbtn">加好友</button></div>
       <p class="note" id="ac-msg">${esc(panelMsg)}</p>
-      ${inn.length ? "<h3>📨 想加你為好友</h3>" + inn.map(k => `<div class="frow"><span>${nameOf(k)}</span><span><button class="btn btn-green" data-ok="${esc(k)}">接受</button><button class="btn btn-sec" data-del="${esc(k)}">拒絕</button></span></div>`).join("") : ""}
-      <h3>👥 好友（${ok.length}）</h3>
-      ${ok.length ? ok.map(k => `<div class="frow"><span>${online[k] ? "🟢" : "⚫"} ${nameOf(k)}</span><span>${online[k] && ctx ? `<button class="btn btn-primary" data-inv="${esc(k)}">邀請</button>` : ""}<button class="btn btn-sec" data-del="${esc(k)}">✕</button></span></div>`).join("") : '<p class="note">還沒有好友，輸入對方帳號送出邀請吧。</p>'}
-      ${out.length ? "<h3>⏳ 等待對方接受</h3>" + out.map(k => `<div class="frow"><span>${nameOf(k)}</span><button class="btn btn-sec" data-del="${esc(k)}">取消</button></div>`).join("") : ""}
+      ${inn.length ? "<h3>想加你為好友</h3>" + inn.map(k => `<div class="frow"><span>${nameOf(k)}</span><span><button class="btn btn-green" data-ok="${esc(k)}">接受</button><button class="btn btn-sec" data-del="${esc(k)}">拒絕</button></span></div>`).join("") : ""}
+      <h3>好友（${ok.length}）</h3>
+      ${ok.length ? ok.map(k => `<div class="frow"><span><span style="color:${online[k] ? "#8ac926" : "#6b5a85"}">●</span> ${nameOf(k)}</span><span>${online[k] && ctx ? `<button class="btn btn-primary" data-inv="${esc(k)}">邀請</button>` : ""}<button class="btn btn-sec" data-del="${esc(k)}">✕</button></span></div>`).join("") : '<p class="note">還沒有好友，輸入對方帳號送出邀請吧。</p>'}
+      ${out.length ? "<h3>等待對方接受</h3>" + out.map(k => `<div class="frow"><span>${nameOf(k)}</span><button class="btn btn-sec" data-del="${esc(k)}">取消</button></div>`).join("") : ""}
       ${ctx ? `<p class="note">目前房間：${esc(ctx.title)} ${esc(ctx.code)}，按好友旁的「邀請」。</p>` : ""}`;
     $("ac-out").onclick = logout;
     $("ac-addbtn").onclick = async () => { try { panelMsg = await addFriend($("ac-add").value); } catch (e) { panelMsg = e.message; } renderPanel(); };
@@ -210,8 +210,8 @@ body{padding-bottom:58px}
 .frow .btn{width:auto;display:inline-block;margin:0 0 0 4px;padding:4px 10px;font-size:.85rem}
 #acct-body h3{margin:12px 0 4px;font-size:1rem;color:#ffbe0b}`;
     document.head.appendChild(st);
-    document.body.insertAdjacentHTML("beforeend", `<button id="acct-fab" title="帳號與好友">👥</button>
-<div class="modal hidden" id="acct-modal"><div class="modal-box" style="max-height:90vh;overflow-y:auto;"><h2>👥 帳號與好友</h2><div id="acct-body"></div>
+    document.body.insertAdjacentHTML("beforeend", `<button id="acct-fab" title="帳號與好友">${typeof pix === "function" ? pix("people", 28) : "好友"}</button>
+<div class="modal hidden" id="acct-modal"><div class="modal-box" style="max-height:90vh;overflow-y:auto;"><h2>${typeof pix === "function" ? pix("people", 26) + " " : ""}帳號與好友</h2><div id="acct-body"></div>
 <button class="btn btn-primary" id="acct-close" style="margin:14px 0 0;">關閉</button></div></div>`);
     $("acct-fab").onclick = open; $("acct-close").onclick = close;
   }
