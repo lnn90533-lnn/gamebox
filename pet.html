@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>🥚 魔界使魔電子雞 - 魔界像素派對</title>
+<title>🥚 魔界使魔電子雞 - 友情粉碎雞</title>
 <script>
 ["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
   var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
@@ -103,12 +103,12 @@ const pet = () => S.pets[S.active];
 // ===== 時間模擬（每 5 分鐘一步，離線回來會一次補算）=====
 function sim(P, now) {
   if (now - P.t > MAX_OFFLINE * 60000) P.t = now - MAX_OFFLINE * 60000;
-  const before = { mis: P.mis, poop: P.poop, stage: P.stage };
+  const before = { mis: P.mis, poop: P.poop, stage: P.stage, adult: P.adult };
   P.budget = 4;
   while (P.t + STEP * 60000 <= now) { P.t += STEP * 60000; step(P, P.t); }
   P.t = P.pause ? now : P.t;
   delete P.budget;
-  return { mis: P.mis - before.mis, poop: P.poop - before.poop, stage: P.stage !== before.stage };
+  return { mis: P.mis - before.mis, poop: P.poop - before.poop, stage: P.stage !== before.stage, normal: P.adult === "normal" && before.adult !== "normal" };
 }
 function mistake(P) { if (P.budget > 0) { P.mis++; P.budget--; } }
 function step(P, ts) {
@@ -148,6 +148,7 @@ function step(P, ts) {
 
 // ===== 動作 =====
 const isNight = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+const NORMAL_MSG = "牠長大成「普通型」了，不會再進化。想再挑戰魔王型，可以重新孵蛋！";
 function say(t) { $("msg").textContent = t; msgT = Date.now(); }
 function act(fn) {   // 先補算時間，再執行動作，存檔、同步
   const P = pet(); sim(P, Date.now());
@@ -270,6 +271,7 @@ function render() {
 function tick() {
   const P = pet(), r = sim(P, Date.now());
   if (r.stage) say(P.stage === 1 ? "🐣 孵化了！" : P.stage === 3 ? "👑 進化成魔王型了！！" : "✨ 長大了！");
+  if (r.normal) { say(NORMAL_MSG); localStorage.setItem(KEY, JSON.stringify(S)); alert(NORMAL_MSG); }
   localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem("party_pet", ICON[P.stage] + " " + P.name);
   render();
 }
@@ -277,6 +279,7 @@ function init() {
   const P = pet(), r = sim(P, Date.now()), away = r.mis || r.poop || r.stage;
   if (away) say("你不在的時候…" + (r.stage ? "牠成長了；" : "") + (r.poop ? "多了便便；" : "") + (r.mis ? "出了 " + r.mis + " 次失誤" : ""));
   save(false); render();
+  if (r.normal) { say(NORMAL_MSG); alert(NORMAL_MSG); }
 }
 $("btn-rule").onclick = () => $("m-rule").classList.remove("hidden"); $("m-rule-ok").onclick = () => $("m-rule").classList.add("hidden");
 $("a-meal").onclick = meal; $("a-snack").onclick = snack; $("a-clean").onclick = clean; $("a-med").onclick = med; $("a-disc").onclick = disc;
