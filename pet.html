@@ -13,10 +13,10 @@
 <script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
 <style>
 .pet-card { background:#1a1025; border:4px solid #ff7597; outline:3px solid #000; box-shadow:5px 5px 0 #000; padding:14px; margin-bottom:14px; color:#fff; }
-.screen { position:relative; height:300px; border:4px solid #ffbe0b; outline:3px solid #000; background:repeating-linear-gradient(0deg,#2b1d42,#2b1d42 12px,#231636 12px,#231636 24px); overflow:hidden; display:flex; align-items:flex-end; justify-content:center; }
+.screen { position:relative; height:300px; border:4px solid #ffbe0b; outline:3px solid #000; background:repeating-linear-gradient(0deg,#2b1d42,#2b1d42 12px,#231636 12px,#231636 24px); overflow:hidden; display:flex; align-items:center; justify-content:center; }
 .screen.dark { background:#07040e; }
 .screen.dark .sprite { filter:brightness(.45); }
-.sprite { width:190px; height:190px; image-rendering:pixelated; margin-bottom:6px; animation:bob 1.4s steps(2) infinite; }
+.sprite { width:190px; height:190px; image-rendering:pixelated; margin-top:18px; animation:bob 1.4s steps(2) infinite; }
 .sprite.egg { animation:wob 1.2s ease-in-out infinite; }
 .sprite.sleep { animation:none; }
 @keyframes bob { 50% { transform:translateY(-6px); } }
