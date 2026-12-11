@@ -42,7 +42,7 @@
 <header><div class="logo">🥚 魔界使魔電子雞</div><div class="header-btns"><a href="index.html">🏠 大廳</a><button id="btn-rule">📖 說明</button></div></header>
 <div class="main-wrap"><div class="game-area">
   <div class="pet-card">
-    <div id="top" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.9rem;"><b id="pname"></b><span id="wallet"></span></div>
+    <div id="top" style="margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.9rem;"><b id="pname"></b><span id="wallet"></span></div>
     <div class="screen" id="screen"><div class="hud"><span id="h-stage"></span><span id="h-age"></span></div><span class="badge-sick hidden" id="b-sick">🤒</span><span class="badge-call hidden" id="b-call">❗</span><span class="badge-z hidden" id="b-z">💤</span><img class="sprite" id="sprite" alt=""><div class="poops" id="poops"></div></div>
     <div class="bars"><div>🍖 飽足 <span id="s-hun"></span></div><div>😊 開心 <span id="s-hap"></span></div><div>⚖️ 體重 <span id="s-wt"></span></div><div>📣 紀律 <span id="s-dis"></span>　❗失誤 <span id="s-mis"></span></div></div>
     <div class="msg" id="msg"></div>
@@ -246,7 +246,8 @@ function render() {
   const P = pet(), e = EGGS.find(x => x.id === P.id), night = isNight();
   $("pname").textContent = ICON[P.stage] + " " + P.name + "（" + e.name.replace("蛋", "") + "）";
   $("wallet").textContent = "🍖 " + W.food + "　💰 " + W.coins;
-  $("sprite").src = PET_SPRITES[P.id + "_" + P.stage];
+  const spr = PET_SPRITES[P.id + "_" + P.stage];
+  if ($("sprite").getAttribute("data-k") !== P.id + "_" + P.stage) { $("sprite").src = spr; $("sprite").setAttribute("data-k", P.id + "_" + P.stage); }
   $("sprite").className = "sprite" + (P.stage === 0 ? " egg" : "") + (P.sleeping ? " sleep" : "");
   $("screen").classList.toggle("dark", !P.light);
   $("h-stage").textContent = P.stage === 2 && P.adult === "normal" ? "成年期（普通型）" : STAGE[P.stage];
@@ -259,7 +260,8 @@ function render() {
   $("s-wt").textContent = P.weight + (P.weight > 20 ? " 🐷 太胖了" : ""); $("s-dis").textContent = P.disc; $("s-mis").textContent = P.mis;
   $("a-pause").innerHTML = P.pause ? "▶<br>繼續" : "⏸<br>暫停";
   $("a-light").innerHTML = "💡<br>" + (P.light ? "關燈" : "開燈") + (night ? "" : "（夜）");
-  $("eggs").innerHTML = eggsHtml();
+  const eg = JSON.stringify([S.active, S.owned, S.pets[S.active].stage, W.coins >= 200 ? 2 : W.coins >= 100 ? 1 : 0]);
+  if ($("eggs").getAttribute("data-k") !== eg) { $("eggs").innerHTML = eggsHtml(); $("eggs").setAttribute("data-k", eg); }
   if (!$("msg").textContent || Date.now() - msgT > 6000) {
     $("msg").textContent = P.stage === 0 ? "🥚 蛋在微微晃動，快孵化了…" : P.sleeping ? "💤 睡著了…" : P.call ? (P.call.t === "hunger" ? "牠肚子餓了！" : P.call.t === "happy" ? "牠不開心，陪陪牠！" : "牠在鬧脾氣（兩項都滿了），管教一下！") : P.sick ? "🤒 生病了，按💊" : P.poop ? "💩 該清便便了" : "";
   }

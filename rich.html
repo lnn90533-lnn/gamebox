@@ -62,7 +62,7 @@ function nextTurn(g, env) {
     const id = g.order[g.turn];
     if (env.present(id) && !g.broke[id]) break;
   }
-  if (g.round > g.total) { g.round = g.total; g.over = true; return; }
+  if (g.total && g.round > g.total) { g.round = g.total; g.over = true; return; }
   g.phase = "roll"; g.msg = ""; g.mini = null; g.deadline = env.now() + TURN_MS;
 }
 function showThenNext(g, env, msg) {
@@ -125,11 +125,11 @@ let miniKey = "", miniAt = 0, sent = false;
 
 Party.start({
   node: "rich_rooms", icon: "🎲", title: "像素大富翁", min: 2, max: 8,
-  cfg: [{ id: "total", label: "🔁 遊戲圈數（每人擲幾次）：", def: 10, options: [[6, "6 次（快速）"], [10, "10 次（標準）"], [15, "15 次"]] }],
+  cfg: [{ id: "total", label: "🔁 遊戲圈數（每人擲幾次）：", def: 10, options: [[6, "6 次（快速）"], [10, "10 次（標準）"], [15, "15 次"], [0, "♾️ 無盡模式（玩到只剩一人，或房主結束）"]] }],
   rules: "1. 每人 500 金幣（只在本局使用），輪流擲骰。經過起點 +100。<br>2. 停在空地可以買下，別人踩到要付過路費。<br>3. 踩到 🎮 全員玩小遊戲搶金幣：猜拳打魔王、比手速、猜數字。<br>4. 付不出錢就破產。<br>5. <b>計分</b>：現金＋土地價值。",
   html: `<div class="board" id="ri-board"><div class="center" id="ri-center"><div id="ri-info"></div><div id="ri-act"></div><div id="ri-mini"></div></div></div>`,
   init(ids, cfg, env) {
-    const g = { order: shuffled(ids), total: cfg.total || 10, round: 1, turn: 0, coins: {}, pos: {}, owner: {}, broke: {}, scores: {}, log: [], phase: "roll", msg: "", dice: 0, deadline: env.now() + TURN_MS };
+    const g = { order: shuffled(ids), total: cfg.total === 0 ? 0 : (cfg.total || 10), endless: cfg.total === 0, round: 1, turn: 0, coins: {}, pos: {}, owner: {}, broke: {}, scores: {}, log: [], phase: "roll", msg: "", dice: 0, deadline: env.now() + TURN_MS };
     ids.forEach(id => { g.coins[id] = START_COINS; g.pos[id] = 0; });
     score(g);
     return g;
@@ -144,6 +144,7 @@ Party.start({
       m.picks[uid] = v;
       return;
     }
+    if (a.t === "finish" && g.endless && env.isHost && uid === env.uid) { score(g); pushLog(g, "房主結束了無盡模式"); g.over = true; return; }
     if (g.order[g.turn] !== uid) return;
     if (a.t === "roll" && g.phase === "roll") roll(g, env);
     else if (g.phase === "buy" && (a.t === "buy" || a.t === "pass")) {
@@ -181,12 +182,13 @@ Party.start({
       el.className = "tile" + (g.pos[turnId] === i ? " here" : "");
       el.innerHTML = `<div>${t.name}</div>${t.type === "land" ? `<div style="color:#ffd166;">${own ? mark(own) + "租" + t.rent : "$" + t.price}</div>` : ""}<div class="who">${here.map(mark).join("")}</div>`;
     });
-    document.getElementById("ri-info").innerHTML = `<div>第 ${g.round}/${g.total} 圈</div><div class="dice">${g.dice ? "🎲" + g.dice : "🎲"}</div>
+    document.getElementById("ri-info").innerHTML = `<div>${g.endless ? "♾️ 第 " + g.round + " 圈" : "第 " + g.round + "/" + g.total + " 圈"}</div><div class="dice">${g.dice ? "🎲" + g.dice : "🎲"}</div>
       <div>${g.order.map(id => `<div style="font-size:0.8rem;">${mark(id)} ${esc(env.name(id))}${g.broke[id] ? " 💀" : " 💰" + g.coins[id]}</div>`).join("")}</div>
       <p class="note">${esc(g.msg || (turnId === me ? "輪到你了！" : "等 " + env.name(turnId) + " 擲骰"))}</p>`;
     let html = "";
     if (turnId === me && g.phase === "roll") html = `<button class="btn btn-green" data-act='{"t":"roll"}'>🎲 擲骰子</button>`;
     if (turnId === me && g.phase === "buy") html = `<button class="btn btn-primary" data-act='{"t":"buy"}'>🏠 買下（$${TILES[g.pos[me]].price}）</button><button class="btn btn-sec" data-act='{"t":"pass"}'>放棄</button>`;
+    if (g.endless && env.isHost) html += `<button class="btn btn-sec" data-act='{"t":"finish"}' style="margin-top:8px;">🏁 結算並結束遊戲</button>`;
     document.getElementById("ri-act").innerHTML = html;
 
     // 小遊戲區只在開場和送出時重畫，避免打到一半被清掉

@@ -82,7 +82,7 @@ Party.start({
       if (others.filter(id => g.doubt[id]).length > others.length / 2) {
         pushLog(g, "「" + g.last.w + "」被質疑成功，炸彈退回給 " + env.name(g.last.uid));
         g.words = g.words.filter(w => w !== g.last.w);
-        g.count[g.last.uid]--; g.holder = g.last.uid; g.last = null;
+        g.count[g.last.uid]--; g.holder = g.last.uid; g.last = null; g.doubt = {};
         g.deadline += 3000; score(g);
       }
     }

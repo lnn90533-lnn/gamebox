@@ -200,8 +200,9 @@ var Acct = (() => {
   }
   function build() {
     const st = document.createElement("style");
-    st.textContent = `#acct-fab{position:fixed;left:10px;bottom:10px;z-index:150;width:46px;height:46px;border-radius:50%;border:3px solid #000;background:#ffbe0b;font-size:1.3rem;cursor:pointer;box-shadow:3px 3px 0 #000;padding:0}
+    st.textContent = `#acct-fab{position:fixed;left:8px;bottom:8px;z-index:150;width:42px;height:42px;border-radius:50%;border:3px solid #000;background:#ffbe0b;font-size:1.3rem;cursor:pointer;box-shadow:3px 3px 0 #000;padding:0}
 #acct-fab[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;background:#ff4d6d;color:#fff;border:2px solid #000;border-radius:50%;min-width:20px;height:20px;font-size:.75rem;line-height:16px}
+body{padding-bottom:58px}
 #acct-toasts{position:fixed;left:0;right:0;top:8px;z-index:300;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 .acct-toast{pointer-events:auto;background:#2d1b42;border:4px solid #ffbe0b;outline:3px solid #000;padding:10px 14px;max-width:92vw;text-align:center}
 .acct-toast .btn{width:auto;display:inline-block;margin:6px 4px 0;padding:6px 14px}

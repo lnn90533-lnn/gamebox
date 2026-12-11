@@ -53,3 +53,25 @@ input:focus, textarea:focus { border-color: #ffbe0b; }
 .row { display: flex; gap: 8px; align-items: stretch; }
 .row > input { margin-bottom: 0; }
 .row > .btn { width: auto; margin-bottom: 0; white-space: nowrap; }
+
+/* 📱 手機版面（寬度 520px 以下）：縮小邊框與留白，標題與按鈕不換行 */
+@media (max-width: 520px) {
+  header { padding: 8px 10px; gap: 6px; }
+  .logo { font-size: 1.02rem; letter-spacing: 0; text-shadow: 2px 2px 0 #000; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-btns { display: flex; flex-wrap: nowrap; flex-shrink: 0; }
+  .header-btns button, .header-btns a { padding: 5px 8px; font-size: 0.78rem; margin-left: 5px; white-space: nowrap; box-shadow: 2px 2px 0 #000; border-width: 2px; }
+  .main-wrap { padding: 8px; margin: 16px auto 10px; gap: 14px; }
+  .game-area { padding: 18px 10px; border-width: 4px; outline-width: 3px; box-shadow: 4px 4px 0 #000; }
+  .game-area::before, .game-area::after { font-size: 1.4rem; letter-spacing: 2px; }
+  .modal-box { padding: 16px; border-width: 4px; outline-width: 3px; }
+  .pet-card { padding: 10px !important; border-width: 3px !important; box-shadow: 3px 3px 0 #000 !important; }
+  .pet-card h2 { font-size: 1.1rem; }
+  .screen { height: 250px !important; }
+  .sprite { width: 160px !important; height: 160px !important; }
+  .bars { font-size: 0.82rem !important; gap: 4px 8px !important; }
+  #s-hun, #s-hap { font-size: 0.7rem; letter-spacing: -1px; white-space: nowrap; }
+  .acts .btn { font-size: 0.78rem !important; padding: 7px 0 !important; }
+  .egg-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .pet-status-tag { display: inline-block; margin: 2px 0; }
+  .chat-input-row .btn { width: auto; white-space: nowrap; padding: 0 14px; margin-bottom: 0; }
+}

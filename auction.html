@@ -48,7 +48,7 @@ const LOTS = [
 const OPEN_MS = 20000, AFTER_BID_MS = 8000, TARGET_MS = 15000, SOLD_MS = 5000, START_BY_TOTAL = { 5: 100, 8: 150, 12: 200 };
 const effectText = lot => lot.kind ? lot.hint.replace("道具：", "") : (lot.value > 0 ? "+" : "") + lot.value + " 分";
 
-function score(g) { g.order.forEach(id => { g.scores[id] = Math.max(0, (g.points[id] || 0) + Math.floor((g.coins[id] || 0) / 5)); }); }
+function score(g) { g.order.forEach(id => { g.scores[id] = (g.points[id] || 0) + Math.floor((g.coins[id] || 0) / 5); }); }
 function nextLot(g, env) {
   if (g.round >= g.total) { score(g); g.over = true; return; }
   g.lot = g.deck[g.round]; g.round++;

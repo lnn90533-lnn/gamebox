@@ -2,23 +2,100 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "rooms":         { ".read": true, ".write": true },
-    "ab_rooms":      { ".read": true, ".write": true },
-    "spy_rooms":     { ".read": true, ".write": true },
-    "soup_rooms":    { ".read": true, ".write": true },
-    "bingo_rooms":   { ".read": true, ".write": true },
-    "bomb_rooms":    { ".read": true, ".write": true },
-    "auction_rooms": { ".read": true, ".write": true },
-    "rich_rooms":    { ".read": true, ".write": true },
-    "typing":        { ".read": true, ".write": true },
-    "presence":      { ".read": true, ".write": true },
+    "rooms": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": [
+        "isPublic",
+        "lastActive"
+      ]
+    },
+    "ab_rooms": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": [
+        "isPublic",
+        "lastActive"
+      ]
+    },
+    "spy_rooms": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": [
+        "isPublic",
+        "lastActive"
+      ]
+    },
+    "soup_rooms": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": [
+        "isPublic",
+        "lastActive"
+      ]
+    },
+    "bingo_rooms": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": [
+        "isPublic",
+        "lastActive"
+      ]
+    },
+    "bomb_rooms": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": [
+        "isPublic",
+        "lastActive"
+      ]
+    },
+    "auction_rooms": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": [
+        "isPublic",
+        "lastActive"
+      ]
+    },
+    "rich_rooms": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": [
+        "isPublic",
+        "lastActive"
+      ]
+    },
+    "typing": {
+      ".read": true,
+      ".write": true
+    },
+    "presence": {
+      ".read": true,
+      ".write": true
+    },
     "accounts": {
       "$user": {
-        "auth":    { ".read": true, ".write": "!data.exists()" },
-        "profile": { ".read": true, ".write": true },
-        "save":    { ".read": true, ".write": true },
-        "friends": { ".read": true, ".write": true },
-        "invites": { ".read": true, ".write": true }
+        "auth": {
+          ".read": true,
+          ".write": "!data.exists()"
+        },
+        "profile": {
+          ".read": true,
+          ".write": true
+        },
+        "save": {
+          ".read": true,
+          ".write": true
+        },
+        "friends": {
+          ".read": true,
+          ".write": true
+        },
+        "invites": {
+          ".read": true,
+          ".write": true
+        }
       }
     }
   }

@@ -165,7 +165,7 @@ const Party = (() => {
     const i = $("in-chat"), txt = i.value.trim();
     if (!txt || !roomRef) return;
     i.value = "";
-    roomRef.child("chat").push({ name: myName, txt });
+    pushChat(roomRef, myName, txt);
     roomRef.child("lastActive").set(Date.now());
   }
 
@@ -202,7 +202,7 @@ const Party = (() => {
     o.g = clean(g); o.lastActive = Date.now();
     if (g.over) {
       o.state = "end";
-      Object.keys(players()).forEach(id => { o["players/" + id + "/score"] = Math.max(0, Math.round(g.scores[id] || 0)); });
+      Object.keys(players()).forEach(id => { o["players/" + id + "/score"] = Math.round(g.scores[id] || 0); });
     }
     roomRef.update(o);
   }

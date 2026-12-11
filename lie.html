@@ -220,7 +220,7 @@ function setMaxQ(v) { if (roomData && roomData.host === myId) roomRef.update({ m
 function copyInvite() { const u = location.origin + location.pathname + "?room=" + roomCode; navigator.clipboard.writeText(u).then(() => alert("已複製邀請網址：" + u)); }
 function sendChat() {
   const inp = document.getElementById("in-chat"), txt = inp.value.trim(); if (!txt || !roomRef) return;
-  inp.value = ""; roomRef.child("lastActive").set(Date.now()); roomRef.child("chat").push({ name: myName, txt: txt });
+  inp.value = ""; roomRef.child("lastActive").set(Date.now()); pushChat(roomRef, myName, txt);
 }
 function startRound() {
   if (!roomData || roomData.host !== myId) return;

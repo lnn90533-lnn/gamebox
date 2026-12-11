@@ -40,24 +40,23 @@ var db = null;
 
 // 🖼️ 自動將同目錄下的 avatars.jpg 裁切成 9 張高清像素頭貼
 (function loadCustomSheet() {
+  // avatars.jpg 是 3×3 大圖，每格有黑框；下面是每格「框內圖案」在 1254×1254 原圖上的位置（左,上,右,下）
+  const BOX = [[68, 83, 382, 397], [472, 83, 786, 396], [874, 83, 1188, 397], [67, 474, 383, 790], [472, 474, 786, 789], [874, 474, 1188, 788], [68, 865, 382, 1180], [472, 866, 786, 1180], [874, 866, 1188, 1180]];
   const img = new Image();
   img.onload = function() {
-    const w = img.width, h = img.height;
-    const cellW = w / 3, cellH = h / 3;
-    const padX = cellW * 0.19, padY = cellH * 0.19;
-    const cropW = cellW - padX * 2, cropH = cellH - padY * 2;
-    const sheetAvs = [];
-    for (let r = 0; r < 3; r++) {
-      for (let col = 0; col < 3; col++) {
-        const c = document.createElement("canvas");
-        c.width = 80; c.height = 80;
-        c.getContext("2d").drawImage(img, col * cellW + padX, r * cellH + padY, cropW, cropH, 0, 0, 80, 80);
-        sheetAvs.push(c.toDataURL("image/jpeg", 0.88));
-      }
-    }
+    const k = img.width / 1254;
+    const sheetAvs = BOX.map(b => {
+      const c = document.createElement("canvas");
+      c.width = 96; c.height = 96;
+      const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+      g.drawImage(img, b[0] * k, b[1] * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k, 0, 0, 96, 96);
+      return c.toDataURL("image/jpeg", 0.9);
+    });
     const wasDefault = !myAv || AVATARS.includes(myAv);
     AVATARS = sheetAvs;
-    if (wasDefault) { myAv = AVATARS[0]; localStorage.setItem("party_av", myAv); }
+    const ix = parseInt(localStorage.getItem("party_av_idx"), 10);
+    if (ix >= 0 && ix < AVATARS.length) { myAv = AVATARS[ix]; localStorage.setItem("party_av", myAv); }
+    else if (wasDefault) { myAv = AVATARS[0]; localStorage.setItem("party_av", myAv); }
     initProfileUI();
   };
   img.src = "avatars.jpg?v=" + Date.now();
@@ -86,11 +85,11 @@ function initProfileUI() {
   if (!g) return;
   if (!myAv) myAv = AVATARS[0];
   g.innerHTML = "";
-  AVATARS.forEach(url => {
+  AVATARS.forEach((url, idx) => {
     const d = document.createElement("div");
     d.className = "av-opt" + (myAv === url ? " active" : "");
     d.innerHTML = `<img src="${url}" alt="avatar">`;
-    d.onclick = () => { myAv = url; localStorage.setItem("party_av", url); initProfileUI(); if (window.Acct) Acct.saveProfile(); };
+    d.onclick = () => { myAv = url; localStorage.setItem("party_av", url); localStorage.setItem("party_av_idx", String(idx)); initProfileUI(); if (window.Acct) Acct.saveProfile(); };
     g.appendChild(d);
   });
 }
@@ -104,7 +103,7 @@ function uploadAv(inp) {
       const c = document.createElement("canvas"); c.width = 80; c.height = 80;
       c.getContext("2d").drawImage(img, 0, 0, 80, 80);
       myAv = c.toDataURL("image/jpeg", 0.75);
-      localStorage.setItem("party_av", myAv); initProfileUI(); if (window.Acct) Acct.saveProfile(); alert("自訂頭貼已套用！");
+      localStorage.setItem("party_av", myAv); localStorage.removeItem("party_av_idx"); initProfileUI(); if (window.Acct) Acct.saveProfile(); alert("自訂頭貼已套用！");
     };
     img.src = e.target.result;
   };
@@ -123,21 +122,30 @@ function saveProfile() {
 }
 
 function cleanDeadRooms(nodeName) {
+  // 只抓「超過 5 分鐘沒動靜」的房間來檢查，不再每次下載整個節點（節點越大越卡）
   const database = getDb();
   if (!database) return;
   const now = Date.now();
-  database.ref(nodeName).once("value", s => {
+  database.ref(nodeName).orderByChild("lastActive").endAt(now - 300000).once("value", s => {
     const rooms = s.val() || {};
     Object.keys(rooms).forEach(k => {
-      const r = rooms[k];
+      const r = rooms[k] || {};
       const pList = r.players ? Object.values(r.players) : [];
       const anyOnline = pList.some(p => p.online !== false);
       const lastTime = r.lastActive || r.createdAt || 0;
       const isZombie = lastTime > 0 && (now - lastTime > 3600000);
-      if (pList.length === 0 || (!anyOnline && now - lastTime > 300000) || isZombie) {
-        database.ref(nodeName + "/" + k).remove();
-      }
+      if (pList.length === 0 || !anyOnline || isZombie) database.ref(nodeName + "/" + k).remove();
     });
+  });
+}
+
+// 聊天室只留最近 40 則，避免房間資料越滾越大、每次有人說話大家都要重新下載
+function pushChat(roomRef, name, txt) {
+  const chat = roomRef.child("chat");
+  chat.push({ name, txt });
+  chat.once("value", s => {
+    const ks = Object.keys(s.val() || {}).sort();
+    ks.slice(0, Math.max(0, ks.length - 40)).forEach(k => chat.child(k).remove());
   });
 }
 
