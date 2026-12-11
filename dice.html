@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎲 惡魔吹牛骰子 - 友情粉碎雞</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.seats { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px; }
+.seat { border:2px solid #4a2c6b; padding:4px 8px; font-size:0.85rem; background:#1a1025; text-align:center; }
+.seat.turn { border-color:#ffbe0b; background:#4a2c6b; }
+.seat.out { opacity:.4; text-decoration:line-through; }
+.seat .pips { display:block; letter-spacing:1px; font-size:0.8rem; margin-top:2px; }
+.bidbox { text-align:center; background:#fff9fb; color:#1a1025; border:4px solid #ff7597; outline:3px solid #000; box-shadow:5px 5px 0 #000; padding:12px; margin:10px 0; font-weight:bold; font-size:1.1rem; }
+.die { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; background:#fff; color:#1a1025; border:3px solid #000; box-shadow:3px 3px 0 #000; font-size:1.5rem; font-weight:900; margin:3px; }
+.die.devil { background:#ff4d6d; color:#fff; }
+.die.hit { outline:3px solid #8ac926; }
+.die.sm { width:30px; height:30px; font-size:1rem; margin:2px; border-width:2px; box-shadow:2px 2px 0 #000; }
+.mydice { text-align:center; margin:6px 0; }
+.ctl { margin-top:8px; }
+.ctl .qrow { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px; }
+.ctl .qrow button { width:48px; height:48px; font-size:1.4rem; font-weight:900; background:#ffbe0b; border:3px solid #000; box-shadow:3px 3px 0 #000; cursor:pointer; }
+.ctl .qrow b { font-size:1.6rem; min-width:48px; text-align:center; color:#ffbe0b; }
+.faces { display:flex; gap:6px; justify-content:center; margin-bottom:10px; flex-wrap:wrap; }
+.faces button { width:46px; height:46px; font-size:1.3rem; font-weight:900; background:#1a1025; color:#fff; border:3px solid #4a2c6b; cursor:pointer; }
+.faces button.on { background:#4a2c6b; border-color:#8ac926; }
+.faces button:disabled { opacity:.3; cursor:default; }
+.revbox { background:#1a1025; border:2px solid #4a2c6b; padding:8px; margin:6px 0; font-size:0.9rem; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const SHOW_MS = 8000;
+const rnd = n => 1 + Math.floor(Math.random() * n);
+const alive = (g, env) => g.order.filter(id => (g.left[id] || 0) > 0 && env.present(id));
+const totalDice = (g, env) => alive(g, env).reduce((s, id) => s + (g.left[id] || 0), 0);
+function nextAlive(g, env, from) {
+  const i = g.order.indexOf(from);
+  for (let n = 1; n <= g.order.length; n++) {
+    const id = g.order[(i + n) % g.order.length];
+    if ((g.left[id] || 0) > 0 && env.present(id)) return id;
+  }
+  return from;
+}
+function score(g) { g.order.forEach(id => { g.scores[id] = (g.outRank[id] || 0) * 10 + (g.left[id] || 0); }); }
+const okBid = (bid, q, f) => Number.isInteger(q) && Number.isInteger(f) && q >= 1 && f >= 2 && f <= 6 && (!bid || q > bid.q || (q === bid.q && f > bid.f));
+function rollAll(g, env, starter) {
+  g.round++; g.dice = {}; g.bid = null; g.reveal = null; g.phase = "bid";
+  alive(g, env).forEach(id => { g.dice[id] = Array.from({ length: g.left[id] }, () => rnd(6)).sort(); });
+  g.turn = (g.left[starter] > 0 && env.present(starter)) ? starter : nextAlive(g, env, starter);
+  g.deadline = env.now() + g.turnMs;
+  pushLog(g, "第 " + g.round + " 輪：大家重新搖骰，" + env.name(g.turn) + " 先喊");
+}
+function checkEnd(g, env) {
+  const left = alive(g, env);
+  if (left.length > 1) return false;
+  left.forEach(id => { g.outRank[id] = g.order.length + 1; });
+  score(g); g.over = true; return true;
+}
+function eliminate(g, env, id) {
+  g.left[id] = 0; g.outCount = (g.outCount || 0) + 1; g.outRank[id] = g.outCount;
+  pushLog(g, env.name(id) + " 的骰子全沒了，出局！");
+}
+function challenge(g, env, caller) {
+  const b = g.bid, ids = alive(g, env);
+  let cnt = 0; const faces = {};
+  ids.forEach(id => { const d = g.dice[id] || []; faces[id] = d; d.forEach(v => { if (v === b.f || v === 1) cnt++; }); });
+  const ok = cnt >= b.q, loser = ok ? caller : b.uid;
+  g.left[loser] = Math.max(0, g.left[loser] - 1);
+  g.reveal = { caller, bidder: b.uid, q: b.q, f: b.f, cnt, loser, ok: ok ? 1 : 0, faces };
+  g.phase = "show"; g.deadline = env.now() + SHOW_MS;
+  pushLog(g, env.name(caller) + " 開 " + env.name(b.uid) + " 的「" + b.q + " 個 " + b.f + "」：實際 " + cnt + " 個，" + env.name(loser) + " 失去 1 顆骰子");
+  if (g.left[loser] <= 0) eliminate(g, env, loser);
+  g.lastLoser = loser;
+  score(g);
+}
+function autoMove(g, env) {
+  if (g.bid) challenge(g, env, g.turn); else bid(g, env, g.turn, 1, 2);
+}
+function bid(g, env, uid, q, f) {
+  g.bid = { uid, q, f }; g.turn = nextAlive(g, env, uid); g.deadline = env.now() + g.turnMs;
+  pushLog(g, env.name(uid) + " 喊：" + q + " 個 " + f);
+}
+
+Party.start({
+  node: "dice_rooms", icon: "🎲", title: "惡魔吹牛骰子", min: 2, max: 6,
+  cfg: [
+    { id: "dice", label: "🎲 每人幾顆骰子：", def: 4, options: [[3, "3 顆（快速）"], [4, "4 顆"], [5, "5 顆（標準）"]] },
+    { id: "sec", label: "⏳ 每次思考時間：", def: 30, options: [[20, "20 秒"], [30, "30 秒"], [60, "60 秒"]] }
+  ],
+  rules: "1. 每人藏著幾顆骰子，只有自己看得到。每一輪由一人開始，輪流「喊」所有人骰子加起來至少有幾個某點數，例如「5 個 3」。<br>2. 下一位要嘛<b>加碼</b>（數量更多，或數量一樣但點數更大），要嘛按「開！」質疑上一位。<br>3. <b>1 點是惡魔骰</b>：可以當成任何點數（但不能直接喊 1）。<br>4. 開骰後，如果實際數量 ≥ 喊的數量，質疑的人輸，否則喊的人輸。輸的人失去 1 顆骰子，並由他開始下一輪。<br>5. 骰子歸零就出局，活到最後的人獲勝。超過時間會自動「開」或喊最低值。",
+  html: `<div class="seats" id="di-seats"></div><div class="bidbox" id="di-bid"></div>
+    <div class="mydice" id="di-mine"></div><div class="note" id="di-note"></div>
+    <div class="ctl hidden" id="di-ctl"></div><div id="di-rev"></div>`,
+  init(ids, cfg, env) {
+    const n = cfg.dice || 4;
+    const g = { order: shuffled(ids), round: 0, left: {}, scores: {}, outRank: {}, dice: {}, bid: null, log: [], phase: "bid", turnMs: (cfg.sec || 30) * 1000, hideTimer: false };
+    ids.forEach(id => { g.left[id] = n; g.scores[id] = 0; });
+    rollAll(g, { present: () => true, now: env.now, name: env.name }, g.order[0]);
+    score(g);
+    return g;
+  },
+  fix(g) {
+    ["left", "scores", "outRank", "dice"].forEach(k => { g[k] = g[k] || {}; });
+    g.log = g.log || [];
+    g.order.forEach(id => { g.dice[id] = g.dice[id] || []; });
+    if (g.reveal) { g.reveal.faces = g.reveal.faces || {}; Object.keys(g.reveal.faces).forEach(k => { g.reveal.faces[k] = g.reveal.faces[k] || []; }); }
+    return g;
+  },
+  badge(g, id) { return g.phase === "bid" && g.turn === id ? "🎯" : ""; },
+  action(g, uid, a, env) {
+    if (g.phase !== "bid" || uid !== g.turn) return;
+    if (a.t === "bid") {
+      const q = Number(a.q), f = Number(a.f);
+      if (!okBid(g.bid, q, f) || q > totalDice(g, env)) return;
+      bid(g, env, uid, q, f);
+    } else if (a.t === "call" && g.bid) {
+      challenge(g, env, uid);
+    }
+  },
+  tick(g, env) {
+    if (g.phase === "show") {
+      if (env.now() >= g.deadline) {
+        g.order.forEach(id => { if ((g.left[id] || 0) > 0 && !env.present(id)) eliminate(g, env, id); });
+        if (checkEnd(g, env)) return;
+        rollAll(g, env, g.lastLoser);
+      }
+      return;
+    }
+    // 離開的玩家直接出局
+    g.order.forEach(id => { if ((g.left[id] || 0) > 0 && !env.present(id)) eliminate(g, env, id); });
+    score(g);
+    if (checkEnd(g, env)) return;
+    if (!env.present(g.turn) || (g.left[g.turn] || 0) <= 0) { g.turn = nextAlive(g, env, g.turn); g.deadline = env.now() + g.turnMs; }
+    else if (g.bid && (!env.present(g.bid.uid) || (g.left[g.bid.uid] || 0) <= 0)) { g.bid = null; }
+    else if (env.now() >= g.deadline) autoMove(g, env);
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, bidding = g.phase === "bid", myTurn = bidding && g.turn === me, mine = (g.dice[me] || []);
+    const dieH = (v, cls, hit) => `<span class="die ${cls || ""} ${v === 1 ? "devil" : ""} ${hit ? "hit" : ""}">${v === 1 ? "😈" : v}</span>`;
+    $("di-seats").innerHTML = g.order.map(id => {
+      const n = g.left[id] || 0;
+      return `<div class="seat ${bidding && g.turn === id ? "turn" : ""} ${n <= 0 ? "out" : ""}">${esc(env.name(id))}<span class="pips">${n > 0 ? "🎲".repeat(n) : "出局"}</span></div>`;
+    }).join("");
+    const b = g.bid;
+    $("di-bid").innerHTML = g.phase === "show" && g.reveal ? "開骰！" : b ? `${esc(env.name(b.uid))} 喊：<span style="color:#ff4d6d;font-size:1.4rem;">${b.q} 個 ${b.f}</span>` : `第 ${g.round} 輪，還沒有人喊`;
+    const rv = g.reveal;
+    if (g.phase === "show" && rv) {
+      $("di-mine").innerHTML = "";
+      $("di-note").innerText = "";
+      $("di-ctl").classList.add("hidden");
+      $("di-rev").innerHTML = g.order.filter(id => rv.faces[id] && rv.faces[id].length).map(id => `<div class="revbox"><b>${esc(env.name(id))}</b>：${rv.faces[id].map(v => dieH(v, "sm", v === rv.f || v === 1)).join("")}</div>`).join("") +
+        `<div class="q-box" style="text-align:center;">「${rv.q} 個 ${rv.f}」實際有 <b style="color:#ff4d6d">${rv.cnt}</b> 個（含惡魔骰）<br>${rv.ok ? "喊對了！" : "吹牛被抓！"} ${esc(env.name(rv.loser))} 失去 1 顆骰子${(g.left[rv.loser] || 0) <= 0 ? "，出局了" : ""}</div>`;
+      return;
+    }
+    $("di-rev").innerHTML = "";
+    $("di-mine").innerHTML = mine.length ? "你的骰子：<br>" + mine.map(v => dieH(v)).join("") : ((g.left[me] || 0) <= 0 ? "你已經出局，看大家鬥吧" : "");
+    $("di-note").innerText = myTurn ? "輪到你了！" : "輪到 " + env.name(g.turn) + " 思考中...";
+    const ctl = $("di-ctl");
+    ctl.classList.toggle("hidden", !myTurn);
+    if (myTurn) drawCtl(g, env);
+  }
+});
+
+// 喊骰控制區（選擇的數量和點數只存在自己這邊）
+const UI = { q: 1, f: 2, key: "" };
+let lastG = null, lastEnv = null;
+function minQ(bid, f) { return !bid ? 1 : (f > bid.f ? bid.q : bid.q + 1); }
+function drawCtl(g, env) {
+  lastG = g; lastEnv = env;
+  const key = g.round + "|" + (g.bid ? g.bid.q + "_" + g.bid.f : "-");
+  const tot = totalDice(g, env);
+  if (UI.key !== key) { UI.key = key; UI.f = g.bid ? Math.min(6, g.bid.f + (g.bid.f < 6 ? 1 : 0)) : 2; if (g.bid && g.bid.f === 6) UI.f = 6; UI.q = minQ(g.bid, UI.f); }
+  UI.q = Math.max(minQ(g.bid, UI.f), Math.min(tot, UI.q));
+  const valid = okBid(g.bid, UI.q, UI.f) && UI.q <= tot;
+  document.getElementById("di-ctl").innerHTML = `<div class="qrow"><button data-d="q-">−</button><b>${UI.q}</b><span>個</span><button data-d="q+">＋</button></div>
+    <div class="faces">${[2, 3, 4, 5, 6].map(f => `<button data-d="f${f}" class="${UI.f === f ? "on" : ""}" ${minQ(g.bid, f) > tot ? "disabled" : ""}>${f}</button>`).join("")}</div>
+    <button class="btn btn-primary" data-d="bid" ${valid ? "" : "disabled"}>🗣 喊「${UI.q} 個 ${UI.f}」</button>
+    ${g.bid ? `<button class="btn btn-sec" data-d="call">🔍 開！質疑 ${esc(env.name(g.bid.uid))}</button>` : ""}
+    <p class="note">場上共 ${tot} 顆骰子，1 點（😈）算萬能</p>`;
+}
+document.getElementById("di-ctl").addEventListener("click", e => {
+  const b = e.target.closest("[data-d]");
+  if (!b || b.disabled || !lastG) return;
+  const d = b.dataset.d;
+  if (d === "q-") UI.q--; else if (d === "q+") UI.q++;
+  else if (d[0] === "f") UI.f = Number(d.slice(1));
+  else if (d === "bid") { Party.env.act({ t: "bid", q: UI.q, f: UI.f }); return; }
+  else if (d === "call") { Party.env.act({ t: "call" }); return; }
+  drawCtl(lastG, lastEnv);
+});
+</script>
+</body>
+</html>

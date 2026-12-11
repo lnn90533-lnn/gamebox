@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚡ 魔界手速反應王 - 友情粉碎雞</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+#rx-stage { min-height:230px; border:4px solid #000; box-shadow:5px 5px 0 #000; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:14px; margin-bottom:12px; font-weight:900; font-size:1.5rem; color:#fff; background:#1a1025; user-select:none; -webkit-user-select:none; touch-action:manipulation; cursor:pointer; line-height:1.5; }
+#rx-stage small { font-size:0.9rem; font-weight:normal; color:#e0d4f5; display:block; margin-top:6px; }
+#rx-stage.red { background:#c9184a; } #rx-stage.green { background:#2d9d46; } #rx-stage.wait { background:#3a2a55; }
+#rx-stage.done { background:#2a2a3a; cursor:default; }
+#rx-stage .big { font-size:3rem; }
+.chests { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%; margin-top:10px; }
+.chests button { height:72px; font-size:2rem; background:#6b4a2b; border:3px solid #000; box-shadow:3px 3px 0 #000; cursor:pointer; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+.res-line .plus { color:#8ac926; font-weight:bold; white-space:nowrap; } .res-line .minus { color:#ff7597; font-weight:bold; white-space:nowrap; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const TYPES = {
+  light: { name: "🚦 紅綠燈", rule: "等燈號變綠才按！按太早算搶跑 −2 分，越快越高分" },
+  chest: { name: "📦 真假寶箱", rule: "找出和提示一樣的那個寶箱！點錯 −2 分，越快越高分" },
+  smash: { name: "💥 狂點大賽", rule: "5 秒內狂點按鈕，點最多下的人最高分" },
+  stop: { name: "⏱ 3 秒停停停", rule: "開始後在心裡數，剛好 3.00 秒時按停，越接近越高分" }
+};
+const SYMS = ["⭐", "💎", "👑", "🔑", "🍀", "🔥", "🌙", "🎁", "💣", "🍄"];
+const LEAD = 3500, PTS = [5, 3, 2];
+const present = (g, env) => g.order.filter(id => env.present(id));
+function newRound(g, env) {
+  g.round++;
+  g.type = g.types[g.round - 1];
+  const t = g.type;
+  g.goAt = env.now() + LEAD + (t === "light" ? 1500 + Math.floor(Math.random() * 3500) : 0);
+  g.endAt = g.goAt + (t === "light" ? 3500 : t === "chest" ? 7000 : t === "smash" ? 8000 : 9000);
+  g.rec = {}; g.result = null; g.phase = "play";
+  if (t === "chest") { g.chests = shuffled(SYMS).slice(0, 6); g.tsym = g.chests[Math.floor(Math.random() * 6)]; }
+  g.deadline = g.endAt; g.hideTimer = true;
+  pushLog(g, "第 " + g.round + " / " + g.total + " 關：" + TYPES[t].name);
+}
+function metric(g, id) {
+  const r = g.rec[id];
+  if (!r || r.bad) return null;
+  return g.type === "smash" ? -r.n : g.type === "stop" ? r.err : r.ms;
+}
+function resolve(g, env) {
+  const ids = present(g, env), pts = {};
+  const m = {}; ids.forEach(id => { m[id] = metric(g, id); });
+  ids.forEach(id => {
+    const r = g.rec[id];
+    if (r && r.bad) { pts[id] = -2; return; }
+    if (m[id] === null || (g.type === "smash" && r.n <= 0)) { pts[id] = 0; return; }
+    const rank = 1 + ids.filter(o => m[o] !== null && m[o] < m[id]).length;
+    pts[id] = rank <= 3 ? PTS[rank - 1] : 1;
+    if ((g.type === "light" || g.type === "chest") && (!g.fast || r.ms < g.fast.ms)) g.fast = { id, ms: r.ms, name: env.name(id) };
+  });
+  ids.forEach(id => { g.scores[id] = (g.scores[id] || 0) + pts[id]; });
+  g.result = { pts }; g.phase = "show"; g.deadline = env.now() + 6500; g.hideTimer = false;
+  pushLog(g, "第 " + g.round + " 關結算完成");
+}
+
+Party.start({
+  node: "reflex_rooms", icon: "⚡", title: "魔界手速反應王", min: 2, max: 8,
+  cfg: [{ id: "total", label: "🔁 總共幾關：", def: 8, options: [[4, "4 關（快速）"], [8, "8 關（標準）"], [12, "12 關"]] }],
+  rules: "1. 每一關是一個 5 秒左右的小遊戲，共有四種：<b>紅綠燈</b>（等綠燈再按）、<b>真假寶箱</b>（找出指定寶箱）、<b>狂點大賽</b>（5 秒內點越多越好）、<b>3 秒停停停</b>（心裡數 3 秒再按）。<br>2. 每關依表現排名：第 1 名 +5、第 2 名 +3、第 3 名 +2，其他有完成的 +1，沒反應 0 分。<br>3. 搶跑（紅燈時按）或點錯寶箱會被扣 2 分，所以不是亂按就好！<br>4. 全部關卡結束後總分最高者獲勝。手機網路延遲不同，系統是用你按下去的時間來算，不影響公平。",
+  html: `<div class="q-box" style="text-align:center;" id="rx-title"></div><div id="rx-stage" class="wait"></div><div id="rx-res"></div>`,
+  init(ids, cfg, env) {
+    const total = cfg.total || 8, types = [];
+    while (types.length < total) types.push(...shuffled(Object.keys(TYPES)));
+    const g = { order: shuffled(ids), round: 0, total, types: types.slice(0, total), scores: {}, rec: {}, log: [], phase: "play" };
+    ids.forEach(id => { g.scores[id] = 0; });
+    newRound(g, { now: env.now });
+    return g;
+  },
+  fix(g) {
+    ["scores", "rec"].forEach(k => { g[k] = g[k] || {}; });
+    g.log = g.log || []; g.chests = g.chests || [];
+    if (g.result) g.result.pts = g.result.pts || {};
+    return g;
+  },
+  action(g, uid, a, env) {
+    if (g.phase !== "play" || g.rec[uid]) return;
+    const ts = Math.min(Number(a.ts) || env.now(), env.now() + 300), t = g.type;
+    if (a.t === "tap" && (t === "light" || t === "stop")) {
+      if (t === "light") g.rec[uid] = ts < g.goAt ? { bad: 1 } : { ms: Math.round(ts - g.goAt) };
+      else if (ts >= g.goAt) g.rec[uid] = { err: Math.round(Math.abs(ts - g.goAt - 3000)), at: Math.round(ts - g.goAt) };
+    } else if (a.t === "tap" && t === "chest") {
+      if (ts < g.goAt) return;
+      g.rec[uid] = g.chests[Number(a.c)] === g.tsym ? { ms: Math.round(ts - g.goAt) } : { bad: 1 };
+    } else if (a.t === "smash" && t === "smash") {
+      g.rec[uid] = { n: Math.max(0, Math.min(70, Math.floor(Number(a.n) || 0))) };
+    }
+  },
+  tick(g, env) {
+    if (g.phase === "play") {
+      const who = present(g, env).filter(id => env.online(id));
+      const all = who.length > 0 && who.every(id => g.rec[id]);
+      if ((all && env.now() > g.goAt) || env.now() >= g.endAt) resolve(g, env);
+    } else if (g.phase === "show" && env.now() >= g.deadline) {
+      if (g.round >= g.total) g.over = true; else newRound(g, env);
+    }
+  },
+  render(g, env) {
+    cur = g; curEnv = env;
+    if (L.round !== g.round) { L.round = g.round; L.cnt = 0; L.sent = false; L.done = false; L.key = ""; }
+    const T = TYPES[g.type];
+    document.getElementById("rx-title").innerText = "第 " + g.round + " / " + g.total + " 關：" + T.name;
+    const res = document.getElementById("rx-res");
+    if (g.phase === "show" && g.result) {
+      const txt = id => {
+        const r = g.rec[id];
+        if (!r) return g.type === "smash" ? "沒送出" : "沒反應";
+        if (r.bad) return g.type === "light" ? "搶跑！" : "點錯了";
+        return g.type === "smash" ? r.n + " 下" : g.type === "stop" ? "按在 " + (r.at / 1000).toFixed(2) + " 秒（差 " + (r.err / 1000).toFixed(2) + "）" : r.ms + " ms";
+      };
+      const ids = present(g, env).slice().sort((a, b) => (g.result.pts[b] || 0) - (g.result.pts[a] || 0));
+      res.innerHTML = ids.map(id => { const p = g.result.pts[id] || 0; return `<div class="res-line"><span>${esc(env.name(id))}：${txt(id)}</span><span class="${p < 0 ? "minus" : "plus"}">${p > 0 ? "+" : ""}${p}</span></div>`; }).join("");
+    } else res.innerHTML = "";
+    paint();
+  },
+  endHtml(g, env) {
+    return `<div class="res-line"><span>⚡ 最快反應</span><span>${g.fast ? esc(g.fast.name) + "（" + g.fast.ms + " ms）" : "沒有人"}</span></div>`;
+  }
+});
+
+// ---- 畫面每 40 毫秒依時間更新（紅綠燈變色、倒數、連點計數） ----
+let cur = null, curEnv = null;
+const L = { round: 0, cnt: 0, sent: false, done: false, key: "" };
+const stage = () => document.getElementById("rx-stage");
+function setStage(key, cls, html) {
+  if (L.key === key) return false;
+  L.key = key; const s = stage(); s.className = cls; s.innerHTML = html; return true;
+}
+function paint() {
+  const g = cur; if (!g) return;
+  const now = Party.env.now(), me = Party.env.uid, T = TYPES[g.type], mine = g.rec[me];
+  if (g.phase === "show") { setStage("show" + g.round, "done", `<div>${T.name}<small>看看大家的成績</small></div>`); return; }
+  const left = g.goAt - now;
+  if (L.done || mine) {
+    if (g.type === "smash" && !mine) return;
+    setStage("done" + g.round, "done", `<div class="big">✅</div>已記錄，等其他人...`); return;
+  }
+  if (g.type === "light") {
+    if (left > 0) setStage("lr" + g.round, "red", `<div class="big">🔴</div>等綠燈...別按！<small>${T.rule}</small>`);
+    else setStage("lg" + g.round, "green", `<div class="big">🟢</div>按！！！`);
+  } else if (left > 0) {
+    setStage("w" + g.round, "wait", `<div>${T.rule}</div><div class="big" id="rx-cd"></div>`);
+    const cd = document.getElementById("rx-cd"); if (cd) cd.innerText = Math.ceil(left / 1000);
+  } else if (g.type === "chest") {
+    setStage("c" + g.round, "wait", `<div>找出 <span style="font-size:2.4rem">${g.tsym}</span></div><div class="chests">${g.chests.map((s, i) => `<button data-c="${i}">${s}</button>`).join("")}</div>`);
+  } else if (g.type === "smash") {
+    const rem = 5000 + left;
+    if (rem > 0) {
+      if (setStage("s" + g.round, "wait", `<div class="big" id="rx-n">0</div>狂點這裡！<small id="rx-t"></small>`)) L.cnt = 0;
+      document.getElementById("rx-n").innerText = L.cnt; document.getElementById("rx-t").innerText = "剩 " + (rem / 1000).toFixed(1) + " 秒";
+    } else if (!L.sent) { L.sent = true; L.done = true; Party.env.act({ t: "smash", n: L.cnt }); setStage("done" + g.round, "done", `<div class="big">✅</div>你點了 ${L.cnt} 下，等其他人...`); }
+  } else if (g.type === "stop") {
+    const el = -left;
+    setStage("p" + g.round, "wait", `<div class="big" id="rx-sw"></div>在剛好 <b>3.00</b> 秒時按停！<small>數字很快會消失，要靠感覺</small>`);
+    const w = document.getElementById("rx-sw"); if (w) w.innerText = el < 1000 ? (el / 1000).toFixed(2) : "?.??";
+  }
+}
+setInterval(paint, 40);
+document.getElementById("rx-stage").addEventListener("pointerdown", e => {
+  const g = cur; if (!g || g.phase !== "play" || L.done || g.rec[Party.env.uid]) return;
+  const now = Party.env.now();
+  if (g.type === "smash") { if (now >= g.goAt && now < g.goAt + 5000) { L.cnt++; document.getElementById("rx-n").innerText = L.cnt; } return; }
+  const btn = e.target.closest("[data-c]");
+  if (g.type === "chest") {
+    if (!btn || now < g.goAt) return;
+    L.done = true; Party.env.act({ t: "tap", ts: now, c: Number(btn.dataset.c) });
+  } else if (g.type === "light") { L.done = true; Party.env.act({ t: "tap", ts: now }); }
+  else if (g.type === "stop") { if (now < g.goAt) return; L.done = true; Party.env.act({ t: "tap", ts: now }); }
+  paint();
+});
+</script>
+</body>
+</html>

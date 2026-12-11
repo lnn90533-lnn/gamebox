@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💰 魔界黑心分贓 - 友情粉碎雞</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.spots { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin:10px 0; }
+.spot { background:#1a1025; border:3px solid #ffbe0b; box-shadow:4px 4px 0 #000; padding:12px 8px; text-align:center; color:#fff; font-size:0.9rem; cursor:pointer; font-family:inherit; }
+.spot.trap { border-color:#ff5c5c; }
+.spot.sel { background:#4a2c6b; outline:3px solid #8ac926; }
+.spot.dis { cursor:default; opacity:.85; }
+.spot .ic { display:block; margin:0 auto 6px; }
+.spot b { display:block; font-size:1.25rem; color:#ffbe0b; }
+.spot.trap b { color:#ff7597; }
+.spot small { display:block; color:#bba9d9; margin-top:4px; line-height:1.4; }
+.spot .who { display:block; margin-top:6px; color:#8ac926; font-size:0.85rem; word-break:break-all; }
+.hide-btn { margin-top:4px; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; }
+.res-line .plus { color:#8ac926; font-weight:bold; } .res-line .minus { color:#ff7597; font-weight:bold; }
+.pickstate { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:8px 0; }
+.pickstate span { border:2px solid #4a2c6b; padding:2px 8px; font-size:0.8rem; }
+.pickstate span.ok { border-color:#8ac926; color:#8ac926; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const PICK_SEC = 20000, SHOW_SEC = 9000, HIDE_GAIN = 8;
+const rnd = (a, b, step) => a + step * Math.floor(Math.random() * ((b - a) / step + 1));
+const present = (g, env) => g.order.filter(id => env.present(id));
+
+// 產生這一回合的藏寶點：數量依人數，必有陷阱寶庫
+function makeSpots(n) {
+  const cnt = Math.min(5, Math.max(3, Math.ceil(n / 2) + 1)), traps = cnt >= 5 ? 2 : 1, coins = cnt - traps;
+  const list = [];
+  list.push({ v: rnd(70, 100, 10) });
+  for (let i = 1; i < coins; i++) list.push({ v: rnd(15, 50, 5) });
+  for (let i = 0; i < traps; i++) { const v = rnd(50, 90, 10); list.push({ v, trap: 1, pen: Math.floor(v / 2) }); }
+  return shuffled(list);
+}
+function newRound(g, env) {
+  g.round++;
+  g.spots = makeSpots(present(g, env).length);
+  g.picks = {}; g.result = null; g.phase = "pick";
+  g.deadline = env.now() + g.pickMs;
+  pushLog(g, "第 " + g.round + " / " + g.total + " 回合開始，藏寶點已出現！");
+}
+function resolve(g, env) {
+  const n = g.spots.length, groups = g.spots.map(() => []), hide = [], delta = {};
+  present(g, env).forEach(id => {
+    const p = g.picks[id];
+    if (p === undefined || p === null || p < 0 || p >= n) hide.push(id); else groups[p].push(id);
+  });
+  const spots = g.spots.map((s, i) => {
+    const ids = groups[i];
+    let d = 0;
+    if (ids.length) {
+      if (s.trap) d = ids.length === 1 ? s.v : -s.pen;
+      else d = Math.floor(s.v / ids.length);
+      ids.forEach(id => { delta[id] = d; });
+      if (ids.length === 1) g.solo[ids[0]] = (g.solo[ids[0]] || 0) + 1;
+      if (s.trap && ids.length > 1) ids.forEach(id => { g.boom[id] = (g.boom[id] || 0) + 1; });
+    }
+    return { pickers: ids, d };
+  });
+  hide.forEach(id => { delta[id] = HIDE_GAIN; });
+  Object.keys(delta).forEach(id => { g.scores[id] = (g.scores[id] || 0) + delta[id]; });
+  g.result = { spots, hide, delta };
+  g.phase = "show";
+  g.deadline = env.now() + SHOW_SEC;
+  pushLog(g, "第 " + g.round + " 回合結算完成");
+}
+
+Party.start({
+  node: "loot_rooms", icon: "💰", title: "魔界黑心分贓", min: 3, max: 8,
+  cfg: [
+    { id: "total", label: "🔁 總共幾回合：", def: 6, options: [[4, "4 回合（快速）"], [6, "6 回合（標準）"], [8, "8 回合"], [10, "10 回合"]] },
+    { id: "sec", label: "⏳ 每回合選擇時間：", def: 20, options: [[12, "12 秒（緊湊）"], [20, "20 秒（標準）"], [35, "35 秒（悠閒）"]] }
+  ],
+  rules: "1. 每回合會出現幾個藏寶點，每個都標著金幣數或「陷阱寶庫」。所有人同時<b>秘密</b>選一個去搜刮，也可以選「躲起來」（固定 +8）。<br>2. <b>一般寶庫</b>：只有你一個人去就獨吞全部；多人撞在一起就平分（無條件捨去）。<br>3. <b>陷阱寶庫</b>：只有你一個人去就拿走大獎；只要有 2 人以上同時踩進去，每個人都被扣一半的金額。<br>4. 時間到沒選擇的人視為躲起來。全部回合結束後，金幣最多的人獲勝，分數可以是負的。<br>5. 想拿大獎就要預判朋友會不會跟你一樣貪心！",
+  html: `<div class="q-box" style="text-align:center;" id="lo-title"></div><div class="spots" id="lo-spots"></div>
+    <button class="btn btn-sec hide-btn" id="lo-hide">🙈 躲起來（+8）</button>
+    <button class="btn btn-primary hidden" id="lo-lock">🔒 確定選擇</button>
+    <p class="note" id="lo-note"></p><div class="pickstate" id="lo-state"></div><div id="lo-res"></div>`,
+  init(ids, cfg, env) {
+    const g = { order: shuffled(ids), round: 0, total: cfg.total || 6, pickMs: (cfg.sec || 20) * 1000, scores: {}, solo: {}, boom: {}, picks: {}, spots: [], log: [], phase: "pick", result: null };
+    ids.forEach(id => { g.scores[id] = 0; });
+    newRound(g, { present: () => true, now: env.now });
+    return g;
+  },
+  fix(g) {
+    ["scores", "solo", "boom", "picks"].forEach(k => { g[k] = g[k] || {}; });
+    g.spots = g.spots || []; g.log = g.log || [];
+    if (g.result) { g.result.spots = g.result.spots || []; g.result.hide = g.result.hide || []; g.result.delta = g.result.delta || {}; g.result.spots.forEach(s => { s.pickers = s.pickers || []; s.d = s.d || 0; }); }
+    return g;
+  },
+  action(g, uid, a, env) {
+    if (g.phase !== "pick" || a.t !== "pick") return;
+    if (g.picks[uid] !== undefined) return;
+    const s = Math.floor(Number(a.s));
+    if (!(s >= -1 && s < g.spots.length)) return;
+    g.picks[uid] = s;
+  },
+  tick(g, env) {
+    if (g.phase === "pick") {
+      const who = present(g, env).filter(id => env.online(id));
+      const all = who.length > 0 && who.every(id => g.picks[id] !== undefined);
+      if (all || env.now() >= g.deadline) resolve(g, env);
+    } else if (g.phase === "show" && env.now() >= g.deadline) {
+      if (g.round >= g.total) g.over = true; else newRound(g, env);
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, myPick = g.picks[me], locked = myPick !== undefined;
+    if (window.__lootRound !== g.round) { window.__lootRound = g.round; window.__lootSel = null; }
+    const sel = window.__lootSel;
+    $("lo-title").innerText = "第 " + g.round + " / " + g.total + " 回合" + (g.phase === "show" ? "：結算" : "：秘密選擇藏寶點");
+    const r = g.result;
+    $("lo-spots").innerHTML = g.spots.map((s, i) => {
+      const who = g.phase === "show" && r ? (r.spots[i].pickers.length ? r.spots[i].pickers.map(id => esc(env.name(id))).join("、") : "沒人去") : "";
+      const desc = s.trap ? "只有 1 人去才拿得到；2 人以上每人 −" + s.pen : "1 人獨吞；多人平分";
+      const mine = (locked && myPick === i) || (!locked && sel === i);
+      return `<button class="spot ${s.trap ? "trap" : ""} ${mine ? "sel" : ""} ${g.phase !== "pick" || locked ? "dis" : ""}" data-i="${i}">
+        ${pix(s.trap ? "skull" : "chest", 36, "ic")}<b>${s.trap ? "陷阱 " : ""}${s.v}</b><small>${desc}</small>${who ? `<span class="who">${who}${r.spots[i].pickers.length ? "<br>每人 " + (r.spots[i].d >= 0 ? "+" : "") + r.spots[i].d : ""}</span>` : ""}</button>`;
+    }).join("");
+    const pick = g.phase === "pick";
+    $("lo-hide").classList.toggle("hidden", !pick || locked); $("lo-lock").classList.toggle("hidden", !pick || locked || sel === null || sel === undefined);
+    $("lo-note").innerText = pick ? (locked ? "✅ 你已鎖定選擇，等其他人..." : "點一個藏寶點，再按「確定選擇」；沒想法就躲起來") : (g.round >= g.total ? "全部回合結束，準備結算..." : "下一回合準備中...");
+    $("lo-state").innerHTML = pick ? present(g, env).map(id => `<span class="${g.picks[id] !== undefined ? "ok" : ""}">${esc(env.name(id))}${g.picks[id] !== undefined ? " ✔" : ""}</span>`).join("") : "";
+    if (!pick && r) {
+      const hideTxt = r.hide.length ? `<div class="res-line">🙈 躲起來：${r.hide.map(id => esc(env.name(id))).join("、")}（每人 <span class="plus">+${HIDE_GAIN}</span>）</div>` : "";
+      const trapTxt = g.spots.map((s, i) => s.trap && r.spots[i].pickers.length > 1 ? `<div class="res-line">💥 ${r.spots[i].pickers.map(id => esc(env.name(id))).join("、")} 一起踩到陷阱，每人 <span class="minus">${r.spots[i].d}</span></div>` : "").join("");
+      const soloTxt = g.spots.map((s, i) => !s.trap && r.spots[i].pickers.length === 1 ? `<div class="res-line">💰 ${esc(env.name(r.spots[i].pickers[0]))} 獨吞 <span class="plus">+${r.spots[i].d}</span></div>` : "").join("");
+      $("lo-res").innerHTML = soloTxt + trapTxt + hideTxt;
+    } else $("lo-res").innerHTML = "";
+  },
+  endHtml(g, env) {
+    const best = (m) => { let mx = 0; Object.keys(m).forEach(k => { mx = Math.max(mx, m[k]); }); return mx ? g.order.filter(id => (m[id] || 0) === mx).map(id => esc(env.name(id))).join("、") + "（" + mx + " 次）" : "沒有人"; };
+    return `<div class="res-line">🏅 獨吞王：${best(g.solo)}</div><div class="res-line">💥 最常踩陷阱：${best(g.boom)}</div>`;
+  }
+});
+(function () {
+  const $ = id => document.getElementById(id);
+  document.getElementById("lo-spots").addEventListener("click", e => {
+    const b = e.target.closest(".spot");
+    if (!b || b.classList.contains("dis")) return;
+    window.__lootSel = Number(b.dataset.i);
+    $("lo-spots").querySelectorAll(".spot").forEach(x => x.classList.toggle("sel", x === b));
+    $("lo-lock").classList.remove("hidden");
+  });
+  $("lo-lock").onclick = () => { if (window.__lootSel !== null && window.__lootSel !== undefined) Party.env.act({ t: "pick", s: window.__lootSel }); };
+  $("lo-hide").onclick = () => Party.env.act({ t: "pick", s: -1 });
+})();
+</script>
+</body>
+</html>

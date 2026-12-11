@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>📡 波長心電感應 - 友情粉碎雞</title>
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.ends { display:flex; justify-content:space-between; font-weight:bold; font-size:1.05rem; margin-bottom:6px; gap:8px; }
+.ends span { background:#1a1025; border:2px solid #4a2c6b; padding:4px 10px; }
+.ends span:first-child { color:#4cc9f0; border-color:#4cc9f0; } .ends span:last-child { color:#ff7597; border-color:#ff7597; }
+.bar { position:relative; height:64px; border:4px solid #000; box-shadow:4px 4px 0 #000; background:linear-gradient(90deg,#4cc9f0,#b388ff 50%,#ff7597); margin:34px 4px 12px; }
+.zone { position:absolute; top:0; bottom:0; }
+.z1 { background:rgba(255,255,255,.28); } .z2 { background:rgba(255,214,10,.45); } .z3 { background:rgba(255,159,28,.6); } .z4 { background:#8ac926; }
+.mk { position:absolute; top:-30px; transform:translateX(-50%); font-size:0.7rem; background:#1a1025; border:2px solid #fff; padding:0 3px; white-space:nowrap; z-index:2; }
+.mk::after { content:""; position:absolute; left:50%; top:100%; width:2px; height:34px; background:#fff; transform:translateX(-50%); }
+.mk.tg { background:#8ac926; color:#000; border-color:#000; font-weight:bold; z-index:3; }
+.mk.tg::after { background:#8ac926; width:4px; height:64px; }
+.mk.me { border-color:#ffbe0b; color:#ffbe0b; }
+#wa-range { width:100%; margin:6px 0 2px; height:36px; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+.res-line .plus { color:#8ac926; font-weight:bold; }
+.hintbox { font-size:1.5rem; text-align:center; color:#ffbe0b; font-weight:900; margin:8px 0; text-shadow:2px 2px 0 #000; word-break:break-all; }
+.pickstate { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:8px 0; }
+.pickstate span { border:2px solid #4a2c6b; padding:2px 8px; font-size:0.8rem; }
+.pickstate span.ok { border-color:#8ac926; color:#8ac926; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const PAIRS = [["冷", "熱"], ["便宜", "昂貴"], ["難吃", "好吃"], ["安靜", "吵鬧"], ["軟", "硬"], ["普通", "怪異"], ["好笑", "恐怖"], ["小", "大"], ["慢", "快"], ["髒", "乾淨"], ["老", "年輕"], ["弱", "強"], ["討厭", "喜歡"], ["不實用", "實用"], ["無聊", "刺激"], ["俗氣", "高級"], ["不危險", "危險"], ["不浪漫", "浪漫"], ["不可愛", "可愛"], ["不健康", "健康"], ["低調", "張揚"], ["常見", "稀有"], ["難", "簡單"], ["不重要", "重要"], ["不幸運", "幸運"], ["過氣", "流行"], ["不辣", "超辣"], ["淡", "濃"], ["遠", "近"], ["早起的事", "熬夜的事"], ["適合一個人", "適合一群人"], ["男生會做的事", "女生會做的事"], ["不像壞人", "像壞人"], ["不丟臉", "超丟臉"], ["魔界日常", "人間日常"], ["不像小孩", "像小孩"], ["不用腦", "很燒腦"], ["不心動", "超心動"], ["溫柔", "兇狠"], ["不好笑的笑話", "好笑的笑話"]];
+const CLUE_SEC = 45000, GUESS_SEC = 45000, SHOW_SEC = 10000;
+const present = (g, env) => g.order.filter(id => env.present(id));
+const zonePts = d => d <= 3 ? 4 : d <= 8 ? 3 : d <= 15 ? 2 : d <= 25 ? 1 : 0;
+function newRound(g, env) {
+  g.round++;
+  g.giver = g.seq[(g.round - 1) % g.seq.length];
+  g.pair = g.deck[(g.round - 1) % g.deck.length];
+  g.target = 6 + Math.floor(Math.random() * 89);
+  g.hint = ""; g.guesses = {}; g.result = null; g.phase = "clue";
+  g.deadline = env.now() + g.clueMs;
+  pushLog(g, "第 " + g.round + " / " + g.total + " 回合：" + env.name(g.giver) + " 出題（" + g.pair[0] + " ↔ " + g.pair[1] + "）");
+}
+function reveal(g, env) {
+  const guessers = present(g, env).filter(id => id !== g.giver), pts = {}, dist = {};
+  let sum = 0;
+  guessers.forEach(id => {
+    const v = g.guesses[id];
+    if (v === undefined) { pts[id] = 0; return; }
+    dist[id] = Math.abs(v - g.target); pts[id] = zonePts(dist[id]);
+    if (pts[id] === 4) g.perfect[id] = (g.perfect[id] || 0) + 1;
+    sum += pts[id];
+  });
+  const gp = guessers.length ? Math.round(sum / guessers.length) : 0;
+  pts[g.giver] = gp;
+  Object.keys(pts).forEach(id => { g.scores[id] = (g.scores[id] || 0) + pts[id]; });
+  g.result = { pts, dist };
+  g.phase = "show"; g.deadline = env.now() + SHOW_SEC;
+  pushLog(g, "答案在 " + g.target + "，出題者 " + env.name(g.giver) + " 得 " + gp + " 分");
+}
+
+Party.start({
+  node: "wave_rooms", icon: "📡", title: "波長心電感應", min: 3, max: 10,
+  cfg: [
+    { id: "turns", label: "🔁 每人當幾次出題者：", def: 1, options: [[1, "1 次（標準）"], [2, "2 次（較長）"]] },
+    { id: "sec", label: "⏳ 每階段時間：", def: 45, options: [[25, "25 秒（緊湊）"], [45, "45 秒（標準）"], [75, "75 秒（悠閒）"]] }
+  ],
+  rules: "1. 畫面上有一條光譜，左右各是一個相反的詞。每回合輪流有一位「出題者」，只有他看得到答案藏在光譜的哪個位置。<br>2. 出題者要想一個<b>提示詞</b>（詞語或短句都可以，但不能直接寫數字或位置），讓朋友猜出答案的刻度。<br>3. 其他人拖動滑桿，猜答案在哪裡，按「鎖定」送出。<br>4. 猜得越準越高分：誤差 ±3 得 4 分、±8 得 3 分、±15 得 2 分、±25 得 1 分。出題者得到猜題者的<b>平均分數</b>（四捨五入）。<br>5. 每個人輪流當出題者，全部回合結束後總分最高者獲勝。出題者沒在時間內出提示，那一回合跳過。",
+  html: `<div class="q-box" style="text-align:center;" id="wa-title"></div>
+    <div class="ends"><span id="wa-l"></span><span id="wa-r"></span></div>
+    <div class="bar" id="wa-bar"></div>
+    <div class="hintbox hidden" id="wa-hint"></div>
+    <div id="wa-giver" class="hidden"><div class="note" id="wa-gnote"></div><div class="row"><input type="text" id="wa-text" maxlength="14" placeholder="輸入你的提示詞"><button class="btn btn-primary" id="wa-send">送出</button></div></div>
+    <div id="wa-guess" class="hidden"><input type="range" min="0" max="100" value="50" id="wa-range"><div class="note" id="wa-val"></div><button class="btn btn-primary" id="wa-lock">🔒 鎖定答案</button></div>
+    <p class="note" id="wa-note"></p><div class="pickstate" id="wa-state"></div><div id="wa-res"></div>`,
+  init(ids, cfg, env) {
+    const seq = []; for (let k = 0; k < (cfg.turns || 1); k++) seq.push(...shuffled(ids));
+    const g = { order: shuffled(ids), seq, deck: shuffled(PAIRS), round: 0, total: seq.length, clueMs: (cfg.sec || 45) * 1000, scores: {}, perfect: {}, guesses: {}, log: [], phase: "clue" };
+    ids.forEach(id => { g.scores[id] = 0; });
+    newRound(g, { now: env.now, name: env.name });
+    return g;
+  },
+  fix(g) {
+    ["scores", "perfect", "guesses"].forEach(k => { g[k] = g[k] || {}; });
+    g.log = g.log || []; g.pair = g.pair || ["", ""];
+    if (g.result) { g.result.pts = g.result.pts || {}; g.result.dist = g.result.dist || {}; }
+    return g;
+  },
+  badge(g, id) { return g.giver === id ? "🎤" : ""; },
+  action(g, uid, a, env) {
+    if (a.t === "clue" && g.phase === "clue" && uid === g.giver) {
+      const t = String(a.text || "").trim().slice(0, 14);
+      if (!t) return;
+      g.hint = t; g.phase = "guess"; g.deadline = env.now() + g.clueMs;
+      pushLog(g, env.name(uid) + " 給出提示：「" + t + "」");
+    } else if (a.t === "guess" && g.phase === "guess" && uid !== g.giver) {
+      if (g.guesses[uid] !== undefined) return;
+      const v = Math.round(Number(a.v));
+      if (!(v >= 0 && v <= 100)) return;
+      g.guesses[uid] = v;
+    }
+  },
+  tick(g, env) {
+    if (g.phase === "clue") {
+      if (!env.present(g.giver) || env.now() >= g.deadline) {
+        pushLog(g, "出題者沒有出題，這回合跳過");
+        g.result = { pts: {}, dist: {}, skip: 1 }; g.phase = "show"; g.deadline = env.now() + 4000;
+      }
+    } else if (g.phase === "guess") {
+      const who = present(g, env).filter(id => id !== g.giver && env.online(id));
+      const all = who.length > 0 && who.every(id => g.guesses[id] !== undefined);
+      if (all || env.now() >= g.deadline || !env.present(g.giver)) reveal(g, env);
+    } else if (g.phase === "show" && env.now() >= g.deadline) {
+      if (g.round >= g.total) g.over = true; else newRound(g, env);
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, isGiver = g.giver === me;
+    if (window.__waRound !== g.round) { window.__waRound = g.round; $("wa-range").value = 50; window.__waLocked = false; $("wa-text").value = ""; }
+    $("wa-title").innerText = "第 " + g.round + " / " + g.total + " 回合　出題者：" + env.name(g.giver);
+    $("wa-l").innerText = g.pair[0]; $("wa-r").innerText = g.pair[1];
+    const ph = g.phase, showT = ph === "show" || (isGiver && ph !== "show");
+    const r = g.result;
+    // 光譜條
+    let bar = "";
+    if (ph === "show" && r && !r.skip) bar += [[25, 4], [15, 3], [8, 2], [3, 1]].map(([w, z], i) => `<div class="zone z${[1, 2, 3, 4][i]}" style="left:${Math.max(0, g.target - w)}%;width:${Math.min(100, g.target + w) - Math.max(0, g.target - w)}%"></div>`).join("");
+    else if (isGiver) bar += `<div class="zone z4" style="left:${Math.max(0, g.target - 3)}%;width:${Math.min(100, g.target + 3) - Math.max(0, g.target - 3)}%"></div><div class="zone z3" style="left:${Math.max(0, g.target - 8)}%;width:${Math.min(100, g.target + 8) - Math.max(0, g.target - 8)}%;opacity:.5"></div>`;
+    if (showT && !(ph === "show" && r && r.skip)) bar += `<div class="mk tg" style="left:${g.target}%">答案</div>`;
+    if (ph === "show" && r && !r.skip) {
+      const ids = Object.keys(g.guesses).filter(id => id !== g.giver && g.guesses[id] !== undefined);
+      bar += ids.map((id, i) => `<div class="mk ${id === me ? "me" : ""}" style="left:${g.guesses[id]}%;top:${64 + 4 + (i % 3) * 20}px;">${esc(env.name(id).slice(0, 4))}</div>`).join("");
+    }
+    $("wa-bar").innerHTML = bar;
+    $("wa-bar").style.marginBottom = ph === "show" && r && !r.skip ? "70px" : "12px";
+    // 提示詞
+    $("wa-hint").classList.toggle("hidden", !g.hint);
+    $("wa-hint").innerText = g.hint ? "💬 " + g.hint : "";
+    // 出題者輸入
+    $("wa-giver").classList.toggle("hidden", !(isGiver && ph === "clue"));
+    $("wa-gnote").innerText = "答案在光譜的 " + g.target + "%（綠色區域附近），想一個提示詞讓大家猜到！";
+    // 猜題者滑桿
+    const canGuess = ph === "guess" && !isGiver, locked = g.guesses[me] !== undefined;
+    $("wa-guess").classList.toggle("hidden", !canGuess);
+    if (canGuess) {
+      if (locked) { $("wa-range").value = g.guesses[me]; $("wa-range").disabled = true; } else $("wa-range").disabled = false;
+      $("wa-val").innerText = (locked ? "已鎖定：" : "你猜的位置：") + $("wa-range").value + "%";
+      $("wa-lock").disabled = locked; $("wa-lock").innerText = locked ? "✅ 已鎖定" : "🔒 鎖定答案";
+    }
+    $("wa-note").innerText = ph === "clue" ? (isGiver ? "" : env.name(g.giver) + " 正在想提示詞...") : ph === "guess" ? (isGiver ? "等大家猜..." : locked ? "等其他人鎖定..." : "拖動滑桿猜答案位置") : (r && r.skip ? "這回合跳過" : (g.round >= g.total ? "全部回合結束，準備結算..." : "下一回合準備中..."));
+    $("wa-state").innerHTML = ph === "guess" ? present(g, env).filter(id => id !== g.giver).map(id => `<span class="${g.guesses[id] !== undefined ? "ok" : ""}">${esc(env.name(id))}${g.guesses[id] !== undefined ? " ✔" : ""}</span>`).join("") : "";
+    if (ph === "show" && r && !r.skip) {
+      $("wa-res").innerHTML = present(g, env).map(id => id === g.giver ? `<div class="res-line"><span>🎤 ${esc(env.name(id))}（出題者）</span><span class="plus">+${r.pts[id] || 0}</span></div>` : `<div class="res-line"><span>${esc(env.name(id))}：猜 ${g.guesses[id] === undefined ? "沒猜" : g.guesses[id] + "（差 " + r.dist[id] + "）"}</span><span class="plus">+${r.pts[id] || 0}</span></div>`).join("");
+    } else $("wa-res").innerHTML = "";
+  },
+  endHtml(g, env) {
+    let mx = 0; Object.keys(g.perfect).forEach(k => { mx = Math.max(mx, g.perfect[k]); });
+    return `<div class="res-line"><span>📡 心電感應王（最多次精準命中）</span><span>${mx ? g.order.filter(id => (g.perfect[id] || 0) === mx).map(id => esc(env.name(id))).join("、") + "（" + mx + " 次）" : "沒有人"}</span></div>`;
+  }
+});
+(function () {
+  const $ = id => document.getElementById(id);
+  $("wa-range").oninput = () => { $("wa-val").innerText = "你猜的位置：" + $("wa-range").value + "%"; };
+  $("wa-lock").onclick = () => Party.env.act({ t: "guess", v: Number($("wa-range").value) });
+  const send = () => { const t = $("wa-text").value.trim(); if (!t) return; if (/\d/.test(t)) return alert("提示詞不能包含數字！"); Party.env.act({ t: "clue", text: t }); };
+  $("wa-send").onclick = send;
+  $("wa-text").onkeydown = e => { if (e.key === "Enter") send(); };
+})();
+</script>
+</body>
+</html>

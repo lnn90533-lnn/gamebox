@@ -272,3 +272,6 @@ img.pix { image-rendering: pixelated; vertical-align: middle; flex-shrink: 0; }
   .pixel-top .logo { font-size: 1rem; }
 }
 @media (max-width: 400px) { .pixel-grid { grid-template-columns: 1fr; } }
+
+.pixel-card.c-gold { border-color: #ffc928; } .pixel-card.c-rose { border-color: #ff8fa3; } .pixel-card.c-sky { border-color: #7aa2ff; }
+.pixel-card.c-lime { border-color: #c0e218; }
