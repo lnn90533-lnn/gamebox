@@ -70,7 +70,8 @@ const EGGS = [
   { id: 1, name: "魔界小蝠蛋", pet: "小蝠", cost: 0 }, { id: 2, name: "暗夜喵喵蛋", pet: "墨墨", cost: 100 },
   { id: 3, name: "一目怪蛋", pet: "小目", cost: 100 }, { id: 4, name: "棉花幽靈蛋", pet: "棉棉", cost: 150 },
   { id: 5, name: "紫霧毛球蛋", pet: "毛毛", cost: 150 }, { id: 6, name: "冷漠蝠蝠蛋", pet: "黑嚕", cost: 200 },
-  { id: 7, name: "縫縫怪人蛋", pet: "縫縫", cost: 200 }
+  { id: 7, name: "縫縫怪人蛋", pet: "縫縫", cost: 200 },
+  { id: 8, name: "骷髏兜帽蛋", pet: "骨骨", cost: 250 }, { id: 9, name: "星星絨絨蛋", pet: "絨絨", cost: 250 }
 ];
 const STAGE = ["蛋", "幼年期", "成長期", "魔王型"], ICON = ["🥚", "🐣", "👾", "👑"];
 const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -197,7 +198,7 @@ function eggsHtml() {
     const own = S.owned.includes(e.id), on = S.active === e.id, st = own && S.pets[e.id] ? S.pets[e.id].stage : 0;
     return `<div class="egg-card ${on ? "on" : ""}"><img src="${PET_SPRITES[e.id + "_" + (own ? st : 0)]}" ${own ? "" : 'style="filter:brightness(0) opacity(.5)"'}><br><b>${e.name}</b><br>${own ? (on ? "✅ 照顧中" : STAGE[st]) : "💰 " + e.cost}
       ${on ? "" : `<button class="btn ${own ? "btn-green" : "btn-primary"}" data-egg="${e.id}">${own ? "換牠照顧" : "帶回家"}</button>`}</div>`;
-  }).join("") + [8, 9].map(n => `<div class="egg-card"><div style="font-size:3rem;">❔</div><b>神秘蛋 ${n}</b><br>敬請期待</div>`).join("");
+  }).join("");
 }
 function pickEgg(id) {
   const e = EGGS.find(x => x.id === id); sim(pet(), Date.now());
