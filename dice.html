@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🎲 惡魔吹牛骰子 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
 <script>
 ["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
   var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
@@ -18,10 +24,11 @@
 .seat.out { opacity:.4; text-decoration:line-through; }
 .seat .pips { display:block; letter-spacing:1px; font-size:0.8rem; margin-top:2px; }
 .bidbox { text-align:center; background:#fff9fb; color:#1a1025; border:4px solid #ff7597; outline:3px solid #000; box-shadow:5px 5px 0 #000; padding:12px; margin:10px 0; font-weight:bold; font-size:1.1rem; }
-.die { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; background:#fff; color:#1a1025; border:3px solid #000; box-shadow:3px 3px 0 #000; font-size:1.5rem; font-weight:900; margin:3px; }
+.die { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; background:#fff; color:#1a1025; border:3px solid #000; box-shadow:3px 3px 0 #000; font-size:1.5rem; font-weight:900; line-height:1; margin:3px; vertical-align:middle; }
 .die.devil { background:#ff4d6d; color:#fff; }
-.die.hit { outline:3px solid #8ac926; }
-.die.sm { width:30px; height:30px; font-size:1rem; margin:2px; border-width:2px; box-shadow:2px 2px 0 #000; }
+.die.hit { box-shadow:3px 3px 0 #000, inset 0 0 0 3px #8ac926; }
+.die.sm { width:34px; height:34px; font-size:1.1rem; margin:2px; border-width:2px; box-shadow:2px 2px 0 #000; }
+.die.sm.hit { box-shadow:2px 2px 0 #000, inset 0 0 0 3px #8ac926; }
 .mydice { text-align:center; margin:6px 0; }
 .ctl { margin-top:8px; }
 .ctl .qrow { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px; }
@@ -31,7 +38,7 @@
 .faces button { width:46px; height:46px; font-size:1.3rem; font-weight:900; background:#1a1025; color:#fff; border:3px solid #4a2c6b; cursor:pointer; }
 .faces button.on { background:#4a2c6b; border-color:#8ac926; }
 .faces button:disabled { opacity:.3; cursor:default; }
-.revbox { background:#1a1025; border:2px solid #4a2c6b; padding:8px; margin:6px 0; font-size:0.9rem; }
+.revbox { display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; background:#1a1025; border:2px solid #4a2c6b; padding:8px; margin:6px 0; font-size:0.9rem; }
 </style>
 </head>
 <body>

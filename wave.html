@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>📡 波長心電感應 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
 <script>
 ["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
   var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
@@ -15,7 +21,7 @@
 .ends { display:flex; justify-content:space-between; font-weight:bold; font-size:1.05rem; margin-bottom:6px; gap:8px; }
 .ends span { background:#1a1025; border:2px solid #4a2c6b; padding:4px 10px; }
 .ends span:first-child { color:#4cc9f0; border-color:#4cc9f0; } .ends span:last-child { color:#ff7597; border-color:#ff7597; }
-.bar { position:relative; height:64px; border:4px solid #000; box-shadow:4px 4px 0 #000; background:linear-gradient(90deg,#4cc9f0,#b388ff 50%,#ff7597); margin:34px 4px 12px; }
+.bar { touch-action:none; cursor:pointer; position:relative; height:64px; border:4px solid #000; box-shadow:4px 4px 0 #000; background:linear-gradient(90deg,#4cc9f0,#b388ff 50%,#ff7597); margin:34px 4px 12px; }
 .zone { position:absolute; top:0; bottom:0; }
 .z1 { background:rgba(255,255,255,.28); } .z2 { background:rgba(255,214,10,.45); } .z3 { background:rgba(255,159,28,.6); } .z4 { background:#8ac926; }
 .mk { position:absolute; top:-30px; transform:translateX(-50%); font-size:0.7rem; background:#1a1025; border:2px solid #fff; padding:0 3px; white-space:nowrap; z-index:2; }
@@ -23,7 +29,6 @@
 .mk.tg { background:#8ac926; color:#000; border-color:#000; font-weight:bold; z-index:3; }
 .mk.tg::after { background:#8ac926; width:4px; height:64px; }
 .mk.me { border-color:#ffbe0b; color:#ffbe0b; }
-#wa-range { width:100%; margin:6px 0 2px; height:36px; }
 .res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
 .res-line .plus { color:#8ac926; font-weight:bold; }
 .hintbox { font-size:1.5rem; text-align:center; color:#ffbe0b; font-weight:900; margin:8px 0; text-shadow:2px 2px 0 #000; word-break:break-all; }
@@ -78,8 +83,8 @@ Party.start({
     <div class="ends"><span id="wa-l"></span><span id="wa-r"></span></div>
     <div class="bar" id="wa-bar"></div>
     <div class="hintbox hidden" id="wa-hint"></div>
-    <div id="wa-giver" class="hidden"><div class="note" id="wa-gnote"></div><div class="row"><input type="text" id="wa-text" maxlength="14" placeholder="輸入你的提示詞"><button class="btn btn-primary" id="wa-send">送出</button></div></div>
-    <div id="wa-guess" class="hidden"><input type="range" min="0" max="100" value="50" id="wa-range"><div class="note" id="wa-val"></div><button class="btn btn-primary" id="wa-lock">🔒 鎖定答案</button></div>
+    <div id="wa-giver" class="hidden" style="border:3px solid #ffbe0b;padding:10px;margin-bottom:10px;background:#2a1a40;"><div class="note" id="wa-gnote"></div><div class="row"><input type="text" id="wa-text" maxlength="14" placeholder="輸入你的提示詞"><button class="btn btn-primary" id="wa-send">送出</button></div></div>
+    <div id="wa-guess" class="hidden"><div class="note" id="wa-val"></div><button class="btn btn-primary" id="wa-lock">🔒 鎖定答案</button></div>
     <p class="note" id="wa-note"></p><div class="pickstate" id="wa-state"></div><div id="wa-res"></div>`,
   init(ids, cfg, env) {
     const seq = []; for (let k = 0; k < (cfg.turns || 1); k++) seq.push(...shuffled(ids));
@@ -110,7 +115,7 @@ Party.start({
   },
   tick(g, env) {
     if (g.phase === "clue") {
-      if (!env.present(g.giver) || env.now() >= g.deadline) {
+      if (!env.present(g.giver) || !env.online(g.giver) || env.now() >= g.deadline) {
         pushLog(g, "出題者沒有出題，這回合跳過");
         g.result = { pts: {}, dist: {}, skip: 1 }; g.phase = "show"; g.deadline = env.now() + 4000;
       }
@@ -124,7 +129,8 @@ Party.start({
   },
   render(g, env) {
     const $ = id => document.getElementById(id), me = env.uid, isGiver = g.giver === me;
-    if (window.__waRound !== g.round) { window.__waRound = g.round; $("wa-range").value = 50; window.__waLocked = false; $("wa-text").value = ""; }
+    window.__waG = g;
+    if (window.__waRound !== g.round) { window.__waRound = g.round; window.__waVal = 50; $("wa-text").value = ""; }
     $("wa-title").innerText = "第 " + g.round + " / " + g.total + " 回合　出題者：" + env.name(g.giver);
     $("wa-l").innerText = g.pair[0]; $("wa-r").innerText = g.pair[1];
     const ph = g.phase, showT = ph === "show" || (isGiver && ph !== "show");
@@ -133,6 +139,8 @@ Party.start({
     let bar = "";
     if (ph === "show" && r && !r.skip) bar += [[25, 4], [15, 3], [8, 2], [3, 1]].map(([w, z], i) => `<div class="zone z${[1, 2, 3, 4][i]}" style="left:${Math.max(0, g.target - w)}%;width:${Math.min(100, g.target + w) - Math.max(0, g.target - w)}%"></div>`).join("");
     else if (isGiver) bar += `<div class="zone z4" style="left:${Math.max(0, g.target - 3)}%;width:${Math.min(100, g.target + 3) - Math.max(0, g.target - 3)}%"></div><div class="zone z3" style="left:${Math.max(0, g.target - 8)}%;width:${Math.min(100, g.target + 8) - Math.max(0, g.target - 8)}%;opacity:.5"></div>`;
+    const canGuess = ph === "guess" && !isGiver, locked = g.guesses[me] !== undefined;
+    if (canGuess) bar += `<div class="mk me" style="left:${locked ? g.guesses[me] : window.__waVal}%">你</div>`;
     if (showT && !(ph === "show" && r && r.skip)) bar += `<div class="mk tg" style="left:${g.target}%">答案</div>`;
     if (ph === "show" && r && !r.skip) {
       const ids = Object.keys(g.guesses).filter(id => id !== g.giver && g.guesses[id] !== undefined);
@@ -145,13 +153,11 @@ Party.start({
     $("wa-hint").innerText = g.hint ? "💬 " + g.hint : "";
     // 出題者輸入
     $("wa-giver").classList.toggle("hidden", !(isGiver && ph === "clue"));
-    $("wa-gnote").innerText = "答案在光譜的 " + g.target + "%（綠色區域附近），想一個提示詞讓大家猜到！";
+    $("wa-gnote").innerText = "🎤 輪到你出題！答案在光譜的 " + g.target + "%（綠色區域附近），想一個提示詞讓大家猜到！";
     // 猜題者滑桿
-    const canGuess = ph === "guess" && !isGiver, locked = g.guesses[me] !== undefined;
     $("wa-guess").classList.toggle("hidden", !canGuess);
     if (canGuess) {
-      if (locked) { $("wa-range").value = g.guesses[me]; $("wa-range").disabled = true; } else $("wa-range").disabled = false;
-      $("wa-val").innerText = (locked ? "已鎖定：" : "你猜的位置：") + $("wa-range").value + "%";
+      $("wa-val").innerText = locked ? "已鎖定：" + g.guesses[me] + "%" : "👆 在上面的光譜條上按住拖動，你猜的位置：" + window.__waVal + "%";
       $("wa-lock").disabled = locked; $("wa-lock").innerText = locked ? "✅ 已鎖定" : "🔒 鎖定答案";
     }
     $("wa-note").innerText = ph === "clue" ? (isGiver ? "" : env.name(g.giver) + " 正在想提示詞...") : ph === "guess" ? (isGiver ? "等大家猜..." : locked ? "等其他人鎖定..." : "拖動滑桿猜答案位置") : (r && r.skip ? "這回合跳過" : (g.round >= g.total ? "全部回合結束，準備結算..." : "下一回合準備中..."));
@@ -167,8 +173,20 @@ Party.start({
 });
 (function () {
   const $ = id => document.getElementById(id);
-  $("wa-range").oninput = () => { $("wa-val").innerText = "你猜的位置：" + $("wa-range").value + "%"; };
-  $("wa-lock").onclick = () => Party.env.act({ t: "guess", v: Number($("wa-range").value) });
+  const bar = $("wa-bar");
+  let drag = false;
+  const setFrom = e => {
+    const g = window.__waG; if (!g || g.phase !== "guess" || g.giver === Party.env.uid || g.guesses[Party.env.uid] !== undefined) return;
+    const r = bar.getBoundingClientRect();
+    window.__waVal = Math.max(0, Math.min(100, Math.round((e.clientX - r.left) / r.width * 100)));
+    const m = bar.querySelector(".mk.me"); if (m) m.style.left = window.__waVal + "%";
+    $("wa-val").innerText = "👆 在上面的光譜條上按住拖動，你猜的位置：" + window.__waVal + "%";
+  };
+  bar.addEventListener("pointerdown", e => { drag = true; try { bar.setPointerCapture(e.pointerId); } catch (x) {} setFrom(e); e.preventDefault(); });
+  bar.addEventListener("pointermove", e => { if (drag) setFrom(e); });
+  const end = () => { drag = false; };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+  $("wa-lock").onclick = () => Party.env.act({ t: "guess", v: window.__waVal });
   const send = () => { const t = $("wa-text").value.trim(); if (!t) return; if (/\d/.test(t)) return alert("提示詞不能包含數字！"); Party.env.act({ t: "clue", text: t }); };
   $("wa-send").onclick = send;
   $("wa-text").onkeydown = e => { if (e.key === "Enter") send(); };

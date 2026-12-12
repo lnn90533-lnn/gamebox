@@ -1,37 +1,6 @@
-// 🤪 本地端即時繪製 12 款保底迷因頭貼（當 avatars.jpg 尚未載入時自動補位）
-const MEME_LIST = [
-  { bg: "#ffe066", face: "🐶", tag: "蛤？" },
-  { bg: "#ff8787", face: "🤡", tag: "小丑" },
-  { bg: "#74c0fc", face: "😭", tag: "破防" },
-  { bg: "#b197fc", face: "😎", tag: "大佬" },
-  { bg: "#8ce99a", face: "🐸", tag: "吃瓜" },
-  { bg: "#ffa8a8", face: "😱", tag: "驚呆" },
-  { bg: "#ffd43b", face: "😅", tag: "流汗" },
-  { bg: "#63e6be", face: "🙄", tag: "白眼" },
-  { bg: "#faa2c1", face: "😈", tag: "壞笑" },
-  { bg: "#a5d8ff", face: "🗿", tag: "石化" },
-  { bg: "#ffc078", face: "🐱", tag: "委屈" },
-  { bg: "#d0bfff", face: "🤪", tag: "發瘋" }
-];
-
-function makeMemeAv(item) {
-  const c = document.createElement("canvas");
-  c.width = 80; c.height = 80;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = item.bg;
-  ctx.fillRect(0, 0, 80, 80);
-  ctx.strokeStyle = "#000"; ctx.lineWidth = 6;
-  ctx.strokeRect(0, 0, 80, 80);
-  ctx.font = "44px sans-serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(item.face, 40, 34);
-  ctx.fillStyle = "#000"; ctx.fillRect(6, 56, 68, 20);
-  ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif";
-  ctx.fillText(item.tag, 40, 66);
-  return c.toDataURL("image/jpeg", 0.8);
-}
-
-let AVATARS = MEME_LIST.map(makeMemeAv);
+// 頭貼：由 avatars.jpg 裁切而來（載入前先用單色小圖占位）
+const AV_PLACEHOLDER = "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#4a2c6b"/></svg>');
+let AVATARS = [];
 let myId = localStorage.getItem("party_uid") || ("u_" + Math.random().toString(36).slice(2, 9));
 localStorage.setItem("party_uid", myId);
 let myAv = localStorage.getItem("party_av") || "";
@@ -83,7 +52,7 @@ function initProfileUI() {
   if (inp) inp.value = myName;
   const g = document.getElementById("av-grid");
   if (!g) return;
-  if (!myAv) myAv = AVATARS[0];
+  if (!myAv && AVATARS.length) myAv = AVATARS[0];
   g.innerHTML = "";
   AVATARS.forEach((url, idx) => {
     const d = document.createElement("div");
@@ -114,7 +83,7 @@ function uploadAv(inp) {
 function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-function safeAv(av) { return /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+\/=]+$/.test(av || "") ? av : AVATARS[0]; }
+function safeAv(av) { return /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+\/=]+$/.test(av || "") ? av : (AVATARS[0] || AV_PLACEHOLDER); }
 function avHtml(av) { const src = safeAv(av); return `<img src="${src}" class="av-img">`; }
 function saveProfile() {
   myName = document.getElementById("in-name").value.trim(); localStorage.setItem("party_name", myName);
