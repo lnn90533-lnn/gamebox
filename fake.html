@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎭 假畫家混進來了 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+#fk-cv { width:100%; background:#fff8e7; border:4px solid #000; box-shadow:4px 4px 0 #000; touch-action:none; display:block; margin:8px 0; }
+#fk-cv.mine { border-color:#ffbe0b; cursor:crosshair; }
+.fk-word { text-align:center; font-size:1.15rem; font-weight:900; padding:8px; border:3px solid #4a2c6b; background:#1a1025; margin-bottom:6px; }
+.fk-word.fake { border-color:#ff4d6d; color:#ff4d6d; }
+.fk-word.real { border-color:#8ac926; color:#8ac926; }
+.pickstate { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:6px 0; }
+.pickstate span { border:2px solid #4a2c6b; padding:2px 8px; font-size:0.8rem; display:inline-flex; align-items:center; gap:5px; }
+.pickstate span.cur { border-color:#ffbe0b; color:#ffbe0b; font-weight:bold; }
+.pickstate i { width:12px; height:12px; display:inline-block; border:2px solid #000; }
+.vbtns { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:8px 0; }
+.vbtns .btn.on { outline:4px solid #ffbe0b; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+.res-line .plus { color:#8ac926; font-weight:bold; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const TOPICS = [
+  { c: "動物", w: ["貓", "大象", "長頸鹿", "企鵝", "烏龜", "蝴蝶", "魚", "兔子", "蛇", "螃蟹", "蜘蛛", "青蛙"] },
+  { c: "食物", w: ["漢堡", "披薩", "冰淇淋", "西瓜", "蛋糕", "壽司", "麵包", "蘋果", "香蕉", "甜甜圈", "荷包蛋", "玉米"] },
+  { c: "交通工具", w: ["腳踏車", "飛機", "火車", "汽車", "帆船", "直升機", "火箭", "公車", "摩托車", "熱氣球"] },
+  { c: "日常物品", w: ["雨傘", "眼鏡", "鑰匙", "剪刀", "時鐘", "電話", "燈泡", "帽子", "椅子", "吉他", "書", "行李箱"] },
+  { c: "地點", w: ["學校", "醫院", "海邊", "城堡", "金字塔", "圖書館", "遊樂園", "高山", "沙漠", "便利商店"] },
+  { c: "運動", w: ["籃球", "游泳", "足球", "滑雪", "拳擊", "羽球", "保齡球", "跳繩", "釣魚", "騎馬"] },
+  { c: "魔界", w: ["骷髏", "惡魔", "南瓜燈", "水晶球", "魔法棒", "蝙蝠", "幽靈", "棺材", "掃帚", "寶箱"] },
+  { c: "大自然", w: ["太陽", "月亮", "彩虹", "火山", "閃電", "雪人", "仙人掌", "大樹", "瀑布", "雲"] }
+];
+const COLORS = ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#b388ff", "#ff9f1c", "#4cc9f0", "#ff8fa3"];
+const VOTE_MS = 45000, GUESS_MS = 30000, SHOW_MS = 12000;
+const present = (g, env) => g.seq.filter(id => env.present(id));
+function newRound(g, env) {
+  g.round++;
+  const t = g.deck[(g.round - 1) % g.deck.length];
+  g.topic = t.c; g.word = t.w[Math.floor(Math.random() * t.w.length)];
+  g.cands = shuffled([g.word].concat(shuffled(t.w.filter(x => x !== g.word)).slice(0, 7)));
+  g.fake = g.fakeSeq[(g.round - 1) % g.fakeSeq.length];
+  g.strokes = []; g.votes = {}; g.result = null; g.turn = 0; g.phase = "draw";
+  g.deadline = env.now() + g.strokeMs;
+  pushLog(g, "第 " + g.round + " / " + g.total + " 回合開始，類別：" + g.topic);
+}
+const curOf = g => g.seq[g.turn % g.seq.length];
+function endDraw(g, env) {
+  g.phase = "vote"; g.votes = {}; g.deadline = env.now() + VOTE_MS;
+}
+function finish(g, env) {
+  g.phase = "show"; g.deadline = env.now() + SHOW_MS;
+  const r = g.result, others = g.seq.filter(id => id !== g.fake);
+  r.pts = {};
+  if (!r.caught) { r.pts[g.fake] = 3; }
+  else if (r.ok) { r.pts[g.fake] = 2; }
+  else others.forEach(id => { r.pts[id] = 2; });
+  Object.keys(r.pts).forEach(id => { g.scores[id] = (g.scores[id] || 0) + r.pts[id]; });
+  pushLog(g, "答案是「" + g.word + "」，假畫家是 " + env.name(g.fake) + (r.caught ? (r.ok ? "（被抓到但猜中了題目）" : "（被抓到了）") : "（成功混過去）"));
+}
+function tally(g, env) {
+  const counts = {};
+  Object.keys(g.votes).forEach(u => { const v = g.votes[u]; counts[v] = (counts[v] || 0) + 1; });
+  const mx = Math.max(0, ...Object.values(counts));
+  const top = Object.keys(counts).filter(k => counts[k] === mx);
+  const caught = top.length === 1 && top[0] === g.fake;
+  g.result = { counts, caught, ok: false, guess: "" };
+  if (caught && env.present(g.fake)) { g.phase = "guess"; g.deadline = env.now() + GUESS_MS; }
+  else if (caught) finish(g, env);
+  else finish(g, env);
+}
+
+Party.start({
+  node: "fake_rooms", icon: "🎭", title: "假畫家混進來了", min: 3, max: 8,
+  cfg: [
+    { id: "rounds", label: "🔁 回合數（每回合換一位假畫家）：", def: 3, options: [[2, "2 回合"], [3, "3 回合"], [4, "4 回合"]] },
+    { id: "sec", label: "⏳ 每一筆的時間：", def: 25, options: [[15, "15 秒（緊湊）"], [25, "25 秒（標準）"], [40, "40 秒（悠閒）"]] }
+  ],
+  rules: "1. 每回合所有人都看到「類別」，其中只有<b>假畫家</b>不知道題目，其他人都看得到題目。<br>2. 大家輪流在同一張畫布上畫<b>一筆</b>（一次不離開手指的線），總共繞兩圈。<br>3. 不能畫得太明顯，免得被假畫家看出題目；也不能畫得太模糊，免得被誤認成假畫家。<br>4. 畫完後投票找出假畫家，得票最多且<b>只有一人</b>的人才算被抓到。<br>5. 假畫家沒被抓到：假畫家 +3 分。<br>6. 被抓到後，假畫家有一次機會從 8 個選項中猜題目：猜中假畫家 +2 分，猜錯則其他人各 +2 分。",
+  html: `<div class="q-box" style="text-align:center;" id="fk-title"></div>
+    <div class="fk-word" id="fk-word"></div>
+    <canvas id="fk-cv" width="400" height="300"></canvas>
+    <div class="pickstate" id="fk-legend"></div>
+    <div id="fk-vote"></div>
+    <p class="note" id="fk-note"></p><div id="fk-res"></div>`,
+  init(ids, cfg, env) {
+    const order = shuffled(ids);
+    const g = { order, seq: shuffled(ids), fakeSeq: shuffled(ids), deck: shuffled(TOPICS), round: 0, total: cfg.rounds || 3, strokeMs: (cfg.sec || 25) * 1000, scores: {}, strokes: [], votes: {}, log: [], phase: "draw" };
+    ids.forEach(id => { g.scores[id] = 0; });
+    newRound(g, { now: env.now, name: env.name });
+    return g;
+  },
+  fix(g) {
+    ["scores", "votes"].forEach(k => { g[k] = g[k] || {}; });
+    g.strokes = g.strokes || []; g.log = g.log || []; g.cands = g.cands || [];
+    if (g.result) g.result.counts = g.result.counts || {}, g.result.pts = g.result.pts || {};
+    return g;
+  },
+  badge(g, id) { return g.phase === "show" && g.fake === id ? "🎭" : (g.phase === "draw" && curOf(g) === id ? "✏️" : ""); },
+  action(g, uid, a, env) {
+    if (a.t === "stroke" && g.phase === "draw" && uid === curOf(g)) {
+      const p = String(a.p || "");
+      if (!/^[\d,;]{3,1500}$/.test(p)) return;
+      g.strokes.push({ u: uid, p });
+      g.turn++; g.deadline = env.now() + g.strokeMs;
+      if (g.turn >= g.seq.length * 2) endDraw(g, env);
+    } else if (a.t === "vote" && g.phase === "vote") {
+      if (uid === a.v || g.seq.indexOf(uid) < 0 || g.seq.indexOf(a.v) < 0) return;
+      g.votes[uid] = a.v;
+    } else if (a.t === "guess" && g.phase === "guess" && uid === g.fake) {
+      if (g.cands.indexOf(a.v) < 0) return;
+      g.result.guess = a.v; g.result.ok = a.v === g.word;
+      finish(g, env);
+    }
+  },
+  tick(g, env) {
+    if (g.phase === "draw") {
+      const cur = curOf(g);
+      if (!env.present(cur) || !env.online(cur) || env.now() >= g.deadline) {
+        g.turn++; g.deadline = env.now() + g.strokeMs;
+        if (g.turn >= g.seq.length * 2) endDraw(g, env);
+      }
+    } else if (g.phase === "vote") {
+      const who = present(g, env).filter(id => env.online(id));
+      if ((who.length > 0 && who.every(id => g.votes[id] !== undefined)) || env.now() >= g.deadline) tally(g, env);
+    } else if (g.phase === "guess") {
+      if (env.now() >= g.deadline || !env.present(g.fake)) finish(g, env);
+    } else if (g.phase === "show" && env.now() >= g.deadline) {
+      if (g.round >= g.total) g.over = true; else newRound(g, env);
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, ph = g.phase, cur = curOf(g);
+    window.__fkG = g;
+    const myTurn = ph === "draw" && cur === me;
+    $("fk-title").innerText = "第 " + g.round + " / " + g.total + " 回合　類別：" + g.topic;
+    const w = $("fk-word");
+    if (ph === "show" || ph === "guess" && me !== g.fake) {
+      w.className = "fk-word real"; w.innerText = ph === "show" ? "題目：" + g.word + "　假畫家：" + env.name(g.fake) : "假畫家被抓到了！正在猜題目…";
+    } else if (me === g.fake) { w.className = "fk-word fake"; w.innerText = "🎭 你是假畫家！看別人畫什麼，偷偷混進去"; }
+    else { w.className = "fk-word real"; w.innerText = "題目：" + g.word; }
+    // 畫布
+    const cv = $("fk-cv"), ctx = cv.getContext("2d");
+    cv.className = myTurn ? "mine" : "";
+    ctx.clearRect(0, 0, 400, 300); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 5;
+    const draw = (p, col) => {
+      const pts = p.split(";").map(s => s.split(",").map(Number));
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.beginPath();
+      pts.forEach((q, i) => { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+      if (pts.length === 1) { ctx.arc(pts[0][0], pts[0][1], 2.5, 0, 7); ctx.fill(); } else ctx.stroke();
+    };
+    g.strokes.forEach(s => draw(s.p, COLORS[Math.max(0, g.order.indexOf(s.u)) % COLORS.length]));
+    if (window.__fkLen !== g.strokes.length) { window.__fkLen = g.strokes.length; window.__fkPts = null; }
+    if (window.__fkPts && window.__fkPts.length) draw(window.__fkPts.map(q => q.join(",")).join(";"), COLORS[Math.max(0, g.order.indexOf(me)) % COLORS.length]);
+    window.__fkMine = myTurn;
+    // 圖例
+    $("fk-legend").innerHTML = g.seq.map(id => `<span class="${ph === "draw" && cur === id ? "cur" : ""}"><i style="background:${COLORS[Math.max(0, g.order.indexOf(id)) % COLORS.length]}"></i>${esc(env.name(id))}${ph === "draw" && cur === id ? " ✏️" : ""}</span>`).join("");
+    // 投票 / 猜題
+    let v = "";
+    if (ph === "vote") {
+      v = `<div class="note">🗳️ 你覺得誰是假畫家？（已投 ${Object.keys(g.votes).length} / ${present(g, env).length} 人）</div><div class="vbtns">` +
+        present(g, env).filter(id => id !== me).map(id => `<button class="btn btn-sec ${g.votes[me] === id ? "on" : ""}" data-act='${JSON.stringify({ t: "vote", v: id })}'>${esc(env.name(id))}</button>`).join("") + `</div>`;
+    } else if (ph === "guess" && me === g.fake) {
+      v = `<div class="note">🎯 你被抓到了！從下面選出你覺得的題目（類別：${esc(g.topic)}）</div><div class="vbtns">` +
+        g.cands.map(c => `<button class="btn btn-primary" data-act='${JSON.stringify({ t: "guess", v: c })}'>${esc(c)}</button>`).join("") + `</div>`;
+    }
+    $("fk-vote").innerHTML = v;
+    $("fk-note").innerText = ph === "draw" ? (myTurn ? "✏️ 輪到你了！在畫布上畫一筆（手指不離開），放開就送出" : "等 " + env.name(cur) + " 畫一筆...（第 " + (Math.floor(g.turn / g.seq.length) + 1) + " 圈）")
+      : ph === "vote" ? "" : ph === "guess" ? (me === g.fake ? "" : "等假畫家猜題目...") : "";
+    // 結果
+    const r = g.result;
+    if (ph === "show" && r) {
+      $("fk-res").innerHTML = `<div class="res-line"><span>${r.caught ? (r.ok ? "🎭 假畫家被抓到，但猜中了「" + esc(g.word) + "」" : "🔍 假畫家被抓到了！" + (r.guess ? "猜成「" + esc(r.guess) + "」" : "")) : "🎭 假畫家成功混過去了！"}</span></div>` +
+        g.seq.map(id => `<div class="res-line"><span>${id === g.fake ? "🎭 " : ""}${esc(env.name(id))}（得 ${r.counts[id] || 0} 票）</span><span class="plus">+${r.pts[id] || 0}</span></div>`).join("");
+    } else $("fk-res").innerHTML = "";
+  },
+  endHtml(g, env) {
+    return `<div class="res-line"><span>🎭 感謝大家的畫功！</span></div>`;
+  }
+});
+(function () {
+  const cv = document.getElementById("fk-cv");
+  let down = false;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(400, Math.round((e.clientX - r.left) / r.width * 400))), Math.max(0, Math.min(300, Math.round((e.clientY - r.top) / r.height * 300)))]; };
+  cv.addEventListener("pointerdown", e => {
+    if (!window.__fkMine) return;
+    down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    window.__fkPts = [pos(e)]; paint(); e.preventDefault();
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!down || !window.__fkPts) return;
+    const q = pos(e), l = window.__fkPts[window.__fkPts.length - 1];
+    if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) >= 4 && window.__fkPts.length < 90) { window.__fkPts.push(q); paint(); }
+  });
+  const end = () => {
+    if (!down) return; down = false;
+    const pts = window.__fkPts; if (!pts || !window.__fkMine) return;
+    Party.env.act({ t: "stroke", p: pts.map(q => q.join(",")).join(";") });
+  };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  function paint() {
+    const g = window.__fkG; if (!g) return;
+    const ctx = cv.getContext("2d"), pts = window.__fkPts; if (!pts) return;
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 5;
+    ctx.strokeStyle = COLORS[Math.max(0, g.order.indexOf(Party.env.uid)) % COLORS.length]; ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath(); pts.forEach((q, i) => { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    if (pts.length === 1) { ctx.arc(pts[0][0], pts[0][1], 2.5, 0, 7); ctx.fill(); } else ctx.stroke();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // 派對遊戲共用房間：配對、聊天、斷線重連、結算獎勵
 // 玩家操作丟進 actions，由房主依序處理，避免多人同時寫入打架
 const Party = (() => {
-  const ICONS = { soup_rooms: "turtle", bingo_rooms: "crystal", bomb_rooms: "bomb", auction_rooms: "gem", rich_rooms: "dice", loot_rooms: "chest", dice_rooms: "skull", wave_rooms: "spk2", reflex_rooms: "hourglass" };
+  const ICONS = { soup_rooms: "turtle", bingo_rooms: "crystal", bomb_rooms: "bomb", auction_rooms: "gem", rich_rooms: "dice", loot_rooms: "chest", dice_rooms: "skull", wave_rooms: "spk2", reflex_rooms: "hourglass", fake_rooms: "magnifier" };
   let G, roomCode = "", roomRef = null, room = null, joined = false, offset = 0, connRef = null;
   const $ = id => document.getElementById(id);
   const now = () => Date.now() + offset;

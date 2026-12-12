@@ -27,6 +27,7 @@
 <body>
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script src="soups_more.js"></script>
 <script>
 const SOUPS = [
   ["男人走進餐廳要了一杯水，服務生卻突然大聲嚇他。男人笑著道謝，沒喝水就走了。", "男人一直打嗝才想喝水。服務生用嚇他的方式幫他止嗝，打嗝停了，水也不需要了。", ["男人身體有點不舒服", "服務生的舉動其實是在幫他"]],
@@ -42,6 +43,7 @@ const SOUPS = [
   ["他在大雨中走路，沒撐傘也沒戴帽子，頭髮卻一根都沒濕。", "他是光頭，沒有頭髮。", ["他的外表有個特徵", "跟頭髮有關"]],
   ["她把手上的東西丟出去，沒有人幫忙也沒有繩子，東西卻自己回到她手上。", "她是往正上方丟，東西掉下來就回到手上了。", ["丟出去的方向很重要", "沒有用到任何特殊道具"]]
 ];
+if (typeof SOUPS_MORE !== "undefined") SOUPS.push(...SOUPS_MORE);
 const MARKS = ["是", "不是", "無關", "猜中"], COLORS = ["#8ac926", "#ff7597", "#bbb", "#ffbe0b"];
 
 function newBowl(g, env) {
