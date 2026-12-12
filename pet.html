@@ -63,13 +63,14 @@
   <div class="pet-card"><h2 style="margin-top:0;">🥚 蛋收藏</h2><p class="note">用金幣把蛋帶回家，一次只能照顧一隻，其他的會「暫停」不會變壞。</p><div class="egg-grid" id="eggs"></div></div>
 </div></div>
 <div class="modal hidden" id="m-rule"><div class="modal-box" style="max-height:90vh;overflow-y:auto;"><h2>📖 養成說明</h2><p style="font-size:.9rem;">
-🥚 蛋放著幾分鐘就會孵化，之後依序成長。<br>🍙 <b>吃飯</b>花 1 飼料，補飽足；🍬 <b>零食</b>花 5 金幣，補開心但會變胖，吃太多也容易生病。<br>💩 便便要清，不然會不開心、生病。🤒 生病了按 💊。<br>❗ 寵物叫你代表餓了或不開心，15 分鐘內沒處理會記一次「失誤」。兩項都滿卻還在叫是在撒嬌，這時按 📣 <b>管教</b>可加紀律。<br>🎮 小遊戲猜贏 3 局可以加開心、減體重，每天最多賺 20 金幣。<br>💡 晚上 22:00～07:00 是睡覺時間，要關燈；開燈超過 1 小時算失誤，半夜開燈吵醒牠會不開心。<br>🌟 好好照顧（失誤 ≤ 8、紀律 ≥ 25、體重 ≤ 25）長大後會進化成魔王型，否則是「成年期（普通型）」。<br>🎁 登入後寵物會存到雲端，換手機也能繼續養。</p><button class="btn btn-primary" id="m-rule-ok">知道了</button></div></div>
+🥚 蛋放著幾分鐘就會孵化，之後依序成長。<br>🍙 <b>吃飯</b>花 1 飼料，補飽足；🍬 <b>零食</b>花 5 金幣，補開心但會變胖，吃太多也容易生病。<br>💩 便便要清，不然會不開心、生病。🤒 生病了按 💊。<br>❗ 寵物叫你代表餓了或不開心，15 分鐘內沒處理會記一次「失誤」。飽足和開心都有 2 顆心以上卻還在叫是在撒嬌（白天才會出現，會保留 90 分鐘），這時按 📣 <b>管教</b>可加紀律。<br>🎮 小遊戲猜贏 3 局可以加開心、減體重，每天最多賺 20 金幣。<br>💡 晚上 22:00～07:00 是睡覺時間，要關燈；開燈超過 1 小時算失誤，半夜開燈吵醒牠會不開心。<br>🌟 好好照顧（失誤 ≤ 8、紀律 ≥ 25、體重 ≤ 25）長大後會進化成魔王型，否則是「成年期（普通型）」。<br>🎁 登入後寵物會存到雲端，換手機也能繼續養。</p><button class="btn btn-primary" id="m-rule-ok">知道了</button></div></div>
 <div class="modal hidden" id="m-game"><div class="modal-box"><h2 id="g-title">🎮 小遊戲</h2><div id="g-body"></div><button class="btn btn-sec" id="g-close" style="margin-top:10px;">關閉</button></div></div>
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="pet_sprites.js?v=2"><\/script>');</script>
 <script>
 // ===== 可調整的數值 =====
 const HATCH_MIN = 3, TEEN_MIN = 12 * 60, BOSS_MIN = 48 * 60;      // 孵化 / 幼年→成長 / 成長→成年 所需分鐘（活著的時間）
+const FAKE = { stat: 2, p: .04, keep: 90 };                       // 撒嬌：飽足/開心門檻、每 5 分鐘機率、保留分鐘
 const BOSS_NEED = { mis: 8, disc: 25, weight: 25 };                // 進化魔王的條件
 const MAX_OFFLINE = 7 * 24 * 60, STEP = 5;                         // 離線最多補算 7 天，每 5 分鐘算一次
 const EGGS = [
@@ -143,12 +144,12 @@ function step(P, ts) {
   const c = P.call;
   if (c) {
     if ((c.t === "hunger" && P.hunger >= 1) || (c.t === "happy" && P.happy >= 1)) P.call = null;
-    else if (ts - c.since >= 15 * 60000) { if (c.t === "fake") P.call = null; else if (!c.mis) { mistake(P); c.mis = 1; } }
+    else if (ts - c.since >= (c.t === "fake" ? FAKE.keep : 15) * 60000) { if (c.t === "fake") P.call = null; else if (!c.mis) { mistake(P); c.mis = 1; } }
   }
   if (!P.call) {
     if (P.hunger < 1) P.call = { t: "hunger", since: ts };
     else if (P.happy < 1) P.call = { t: "happy", since: ts };
-    else if (P.hunger >= 3.5 && P.happy >= 3.5 && !night && Math.random() < .02) P.call = { t: "fake", since: ts };
+    else if (P.hunger >= FAKE.stat && P.happy >= FAKE.stat && !night && Math.random() < FAKE.p) P.call = { t: "fake", since: ts };
   }
 }
 
@@ -271,7 +272,7 @@ function render() {
   const eg = JSON.stringify([S.active, S.owned, S.pets[S.active].stage, W.coins >= 200 ? 2 : W.coins >= 100 ? 1 : 0]);
   if ($("eggs").getAttribute("data-k") !== eg) { $("eggs").innerHTML = eggsHtml(); $("eggs").setAttribute("data-k", eg); }
   if (!$("msg").textContent || Date.now() - msgT > 6000) {
-    $("msg").textContent = P.stage === 0 ? "🥚 蛋在微微晃動，快孵化了…" : P.sleeping ? "💤 睡著了…" : P.call ? (P.call.t === "hunger" ? "牠肚子餓了！" : P.call.t === "happy" ? "牠不開心，陪陪牠！" : "牠在鬧脾氣（兩項都滿了），管教一下！") : P.sick ? "🤒 生病了，按💊" : P.poop ? "💩 該清便便了" : "";
+    $("msg").textContent = P.stage === 0 ? "🥚 蛋在微微晃動，快孵化了…" : P.sleeping ? "💤 睡著了…" : P.call ? (P.call.t === "hunger" ? "牠肚子餓了！" : P.call.t === "happy" ? "牠不開心，陪陪牠！" : "牠在鬧脾氣（吃飽又開心卻在亂叫），管教一下！") : P.sick ? "🤒 生病了，按💊" : P.poop ? "💩 該清便便了" : "";
   }
 }
 function tick() {
