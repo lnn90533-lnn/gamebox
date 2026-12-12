@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🃏 魔界記憶翻牌 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.mgrid { display:grid; gap:6px; margin:10px 0; }
+.mc { aspect-ratio:1; border:3px solid #000; box-shadow:2px 2px 0 #000; font-size:1.7rem; display:flex; align-items:center; justify-content:center; cursor:pointer; user-select:none; background:repeating-linear-gradient(45deg,#4a2c6b,#4a2c6b 6px,#3b1d5e 6px,#3b1d5e 12px); color:transparent; padding:0; }
+.mc.up { background:#fff8e7; color:#000; }
+.mc.got { background:#2a1a40; color:#fff; opacity:.75; cursor:default; border-color:#8ac926; }
+.mc.got small { position:absolute; }
+.mgrid.c4 { grid-template-columns:repeat(4,1fr); } .mgrid.c5 { grid-template-columns:repeat(5,1fr); } .mgrid.c6 { grid-template-columns:repeat(6,1fr); }
+.mgrid.c6 .mc { font-size:1.2rem; } .mgrid.c5 .mc { font-size:1.4rem; }
+.mc:disabled { cursor:default; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+.res-line .plus { color:#8ac926; font-weight:bold; }
+.turnbar { text-align:center; font-weight:bold; padding:6px; border:3px solid #4a2c6b; background:#1a1025; margin-bottom:4px; }
+.turnbar.me { border-color:#ffbe0b; color:#ffbe0b; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const FACES = ["🦇","💀","🎃","👻","🔮","🗝️","🕯️","🍄","🐙","🐸","🦉","🕷️","🌙","⚡","🍖","💎","🪄","🧪","🐈‍⬛","👑","🔥","🎲","📜","⚔️","🛡️","🐍","🌹","🍷","🧿","🦴"];
+const HOLD_MS = 1500;
+const alive = (g, env) => g.seq.filter(id => env.present(id));
+function nextTurn(g, env) {
+  const ids = alive(g, env); if (!ids.length) { g.over = true; return; }
+  let i = g.seq.indexOf(g.cur), k = 0;
+  do { i = (i + 1) % g.seq.length; k++; } while (!env.present(g.seq[i]) && k <= g.seq.length);
+  g.cur = g.seq[i]; g.up = []; g.phase = "pick"; g.deadline = env.now() + g.turnMs;
+}
+Party.start({
+  node: "mem_rooms", icon: "🃏", title: "魔界記憶翻牌", min: 2, max: 6,
+  cfg: [
+    { id: "pairs", label: "🃏 牌數：", def: 10, options: [[6, "12 張（輕鬆）"], [10, "20 張（標準）"], [15, "30 張（挑戰）"]] },
+    { id: "sec", label: "⏳ 每次翻牌時間：", def: 15, options: [[10, "10 秒"], [15, "15 秒"], [25, "25 秒"]] }
+  ],
+  rules: "1. 輪流翻牌，每次翻<b>兩張</b>。<br>2. 兩張一樣就算配對成功：得 1 分，並且<b>可以繼續翻</b>。<br>3. 不一樣就蓋回去，換下一個人，記住別人翻過的牌！<br>4. 超過時間會隨機幫你翻牌。<br>5. 全部配完後，配對最多的人獲勝。",
+  html: `<div class="turnbar" id="me-turn"></div><div class="mgrid" id="me-grid"></div><p class="note" id="me-note"></p><div id="me-res"></div>`,
+  init(ids, cfg, env) {
+    const pairs = cfg.pairs || 10, faces = shuffled(FACES).slice(0, pairs);
+    const cards = shuffled(faces.concat(faces));
+    const seq = shuffled(ids);
+    const g = { order: seq, seq, cards, cols: pairs <= 6 ? 4 : pairs <= 10 ? 5 : 6, turnMs: (cfg.sec || 15) * 1000, got: {}, up: [], cur: seq[0], phase: "pick", scores: {}, log: [] };
+    ids.forEach(id => { g.scores[id] = 0; });
+    g.deadline = env.now() + g.turnMs;
+    return g;
+  },
+  fix(g) { g.scores = g.scores || {}; g.got = g.got || {}; g.up = g.up || []; g.log = g.log || []; return g; },
+  badge(g, id) { return g.cur === id ? "🃏" : ""; },
+  action(g, uid, a, env) { if (a.t === "flip" && uid === g.cur) flip(g, +a.i, env); },
+  tick(g, env) {
+    if (Object.keys(g.got).length >= g.cards.length) { g.over = true; return; }
+    if (g.phase === "hold") { if (env.now() >= g.deadline) nextTurn(g, env); return; }
+    if (!env.present(g.cur) || !env.online(g.cur)) { nextTurn(g, env); return; }
+    if (env.now() >= g.deadline) {
+      const free = g.cards.map((_, i) => i).filter(i => g.got[i] === undefined && g.up.indexOf(i) < 0);
+      if (free.length) flip(g, free[Math.floor(Math.random() * free.length)], env);
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid;
+    const t = $("me-turn"); t.className = "turnbar" + (g.cur === me ? " me" : "");
+    t.innerText = g.cur === me ? "🃏 輪到你了！翻兩張牌" : "輪到 " + env.name(g.cur) + " 翻牌";
+    const gr = $("me-grid"); gr.className = "mgrid c" + g.cols;
+    const canFlip = g.cur === me && g.phase === "pick";
+    gr.innerHTML = g.cards.map((c, i) => {
+      const got = g.got[i] !== undefined, up = g.up.indexOf(i) >= 0;
+      return `<button class="mc ${got ? "got" : up ? "up" : ""}" data-i="${i}" ${(!canFlip || got || up) ? "disabled" : ""}>${(got || up) ? c : "？"}</button>`;
+    }).join("");
+    gr.querySelectorAll("button").forEach(b => b.onclick = () => Party.env.act({ t: "flip", i: +b.dataset.i }));
+    $("me-note").innerText = "已配對：" + Object.keys(g.got).length / 2 + " / " + g.cards.length / 2 + " 組　" + g.seq.map(id => env.name(id) + " " + (g.scores[id] || 0)).join("、");
+  },
+  endHtml(g, env) { return `<div class="res-line"><span>🃏 全部配對完成！</span></div>`; }
+});
+function flip(g, i, env) {
+  if (g.phase !== "pick" || !(i >= 0 && i < g.cards.length) || g.got[i] !== undefined || g.up.indexOf(i) >= 0) return;
+  g.up.push(i);
+  if (g.up.length === 2) {
+    const [a, b] = g.up;
+    if (g.cards[a] === g.cards[b]) {
+      g.got[a] = g.cur; g.got[b] = g.cur; g.scores[g.cur] = (g.scores[g.cur] || 0) + 1; g.up = []; g.deadline = env.now() + g.turnMs;
+      pushLog(g, env.name(g.cur) + " 配對成功 " + g.cards[a]);
+    } else { g.phase = "hold"; g.deadline = env.now() + HOLD_MS; }
+  } else g.deadline = env.now() + g.turnMs;
+}
+</script>
+</body>
+</html>

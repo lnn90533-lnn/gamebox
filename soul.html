@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎨 魔界靈魂畫手 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+#so-cv { width:100%; background:#fff8e7; border:4px solid #000; box-shadow:4px 4px 0 #000; touch-action:none; display:block; margin:8px 0; }
+#so-cv.mine { border-color:#ffbe0b; cursor:crosshair; }
+.so-word { text-align:center; font-size:1.3rem; font-weight:900; padding:8px; border:3px solid #4a2c6b; background:#1a1025; margin-bottom:6px; letter-spacing:4px; }
+.so-word.me { border-color:#ffbe0b; color:#ffbe0b; }
+.so-word.end { border-color:#8ac926; color:#8ac926; }
+.tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; margin:4px 0 8px; }
+.tools .sw { width:30px; height:30px; border:3px solid #000; cursor:pointer; padding:0; }
+.tools .sw.on { outline:4px solid #ffbe0b; }
+.tools .btn { width:auto; padding:6px 10px; margin:0; font-size:.85rem; }
+.feed { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:.85rem; min-height:24px; max-height:130px; overflow:auto; }
+.feed div { padding:1px 0; } .feed .ok { color:#8ac926; font-weight:bold; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+.res-line .plus { color:#8ac926; font-weight:bold; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const WORDS = ["太陽","月亮","彩虹","雨傘","眼鏡","蛋糕","披薩","漢堡","香蕉","西瓜","冰淇淋","企鵝","大象","長頸鹿","烏龜","蝴蝶","蜘蛛","兔子","恐龍","鯨魚","腳踏車","飛機","火箭","帆船","火車","熱氣球","城堡","燈塔","金字塔","雪人","聖誕樹","南瓜燈","骷髏","幽靈","惡魔","蝙蝠","水晶球","魔法棒","掃帚","寶箱","吉他","鋼琴","望遠鏡","時鐘","鑰匙","剪刀","電視","行李箱","機器人","外星人","美人魚","海盜","吸血鬼","女巫","皇冠","流星","火山","仙人掌","章魚","螃蟹"];
+const COLS = ["#222222", "#ff595e", "#1982c4", "#8ac926", "#ff9f1c", "#b388ff", "#fff8e7"];
+const SHOW_MS = 8000;
+const present = (g, env) => g.order.filter(id => env.present(id));
+function newRound(g, env) {
+  g.turn++;
+  g.drawer = g.seq[g.turn - 1];
+  g.word = g.deck[(g.turn - 1) % g.deck.length];
+  g.strokes = []; g.correct = {}; g.feed = []; g.hintOn = false; g.phase = "draw";
+  g.deadline = env.now() + g.drawMs; g.start = env.now();
+  pushLog(g, "第 " + g.turn + " / " + g.total + " 回合：" + env.name(g.drawer) + " 開始作畫");
+}
+function endRound(g, env, why) {
+  g.phase = "show"; g.deadline = env.now() + SHOW_MS;
+  const n = Object.keys(g.correct).length;
+  g.drawPts = n * 2; g.scores[g.drawer] = (g.scores[g.drawer] || 0) + g.drawPts;
+  pushLog(g, "答案是「" + g.word + "」，" + n + " 人猜對" + (why ? "（" + why + "）" : ""));
+}
+Party.start({
+  node: "soul_rooms", icon: "🎨", title: "魔界靈魂畫手", min: 3, max: 10,
+  cfg: [
+    { id: "turns", label: "🔁 每人當幾次畫家：", def: 1, options: [[1, "1 次（標準）"], [2, "2 次（較長）"]] },
+    { id: "sec", label: "⏳ 每回合作畫時間：", def: 70, options: [[45, "45 秒（緊湊）"], [70, "70 秒（標準）"], [100, "100 秒（悠閒）"]] }
+  ],
+  rules: "1. 每回合輪流指定一位<b>畫家</b>，只有他看得到題目，要用畫的讓大家猜。<br>2. 畫家<b>不能寫字、不能寫數字</b>，也不能用嘴巴或聊天室提示（這是君子協定）。<br>3. 其他人在輸入框打出答案，猜對立刻得分：第 1 個猜對 +5、第 2 個 +4，依序遞減，最低 +1。<br>4. 畫家每有一個人猜對就 +2 分。<br>5. 時間過半會公開題目的第一個字。全員猜對或時間到就結束該回合。<br>6. 畫家可以換顏色、粗細、橡皮擦，也能回上一筆。",
+  html: `<div class="q-box" style="text-align:center;" id="so-title"></div>
+    <div class="so-word" id="so-word"></div>
+    <canvas id="so-cv" width="400" height="300"></canvas>
+    <div class="tools hidden" id="so-tools"></div>
+    <div id="so-guess" class="hidden"><div class="row"><input type="text" id="so-text" maxlength="12" placeholder="輸入你的答案"><button class="btn btn-primary" id="so-send">猜！</button></div></div>
+    <div class="feed" id="so-feed"></div>
+    <p class="note" id="so-note"></p><div id="so-res"></div>`,
+  init(ids, cfg, env) {
+    const seq = []; for (let k = 0; k < (cfg.turns || 1); k++) seq.push(...shuffled(ids));
+    const g = { order: shuffled(ids), seq, deck: shuffled(WORDS), turn: 0, total: seq.length, drawMs: (cfg.sec || 70) * 1000, scores: {}, strokes: [], correct: {}, feed: [], log: [], phase: "draw" };
+    ids.forEach(id => { g.scores[id] = 0; });
+    newRound(g, { now: env.now, name: env.name });
+    return g;
+  },
+  fix(g) {
+    g.scores = g.scores || {}; g.correct = g.correct || {}; g.strokes = g.strokes || []; g.feed = g.feed || []; g.log = g.log || [];
+    return g;
+  },
+  badge(g, id) { return g.drawer === id && g.phase === "draw" ? "🎨" : ""; },
+  action(g, uid, a, env) {
+    if (g.phase !== "draw") return;
+    if (uid === g.drawer) {
+      if (a.t === "stroke") {
+        const p = String(a.p || ""), c = COLS.indexOf(a.c) >= 0 ? a.c : COLS[0], w = [4, 10, 20].indexOf(a.w) >= 0 ? a.w : 4;
+        if (!/^[\d,;]{3,1500}$/.test(p) || g.strokes.length >= 150) return;
+        g.strokes.push({ p, c, w });
+      } else if (a.t === "undo") g.strokes.pop();
+      else if (a.t === "clear") g.strokes = [];
+    } else if (a.t === "guess") {
+      if (g.correct[uid] !== undefined) return;
+      const t = String(a.text || "").trim().slice(0, 12);
+      if (!t) return;
+      if (t === g.word) {
+        const rank = Object.keys(g.correct).length + 1;
+        g.correct[uid] = rank; g.scores[uid] = (g.scores[uid] || 0) + Math.max(1, 6 - rank);
+        g.feed.push("✅ " + env.name(uid) + " 猜對了！（+" + Math.max(1, 6 - rank) + "）");
+      } else g.feed.push(env.name(uid) + "：" + t);
+      if (g.feed.length > 12) g.feed = g.feed.slice(-12);
+    }
+  },
+  tick(g, env) {
+    if (g.phase === "draw") {
+      if (!env.present(g.drawer) || !env.online(g.drawer)) { endRound(g, env, "畫家離開了"); return; }
+      const who = present(g, env).filter(id => id !== g.drawer && env.online(id));
+      if (!g.hintOn && env.now() >= g.start + g.drawMs / 2) g.hintOn = true;
+      if (who.length > 0 && who.every(id => g.correct[id] !== undefined)) endRound(g, env, "全員猜對");
+      else if (env.now() >= g.deadline) endRound(g, env, "時間到");
+    } else if (g.phase === "show" && env.now() >= g.deadline) {
+      if (g.turn >= g.total) g.over = true; else newRound(g, env);
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, ph = g.phase, isD = g.drawer === me, mine = isD && ph === "draw";
+    window.__soG = g; window.__soMine = mine;
+    $("so-title").innerText = "第 " + g.turn + " / " + g.total + " 回合　畫家：" + env.name(g.drawer);
+    const w = $("so-word");
+    if (ph === "show") { w.className = "so-word end"; w.innerText = "答案：" + g.word; }
+    else if (isD) { w.className = "so-word me"; w.innerText = "🎨 請畫：" + g.word; }
+    else { w.className = "so-word"; const ch = [...g.word]; w.innerText = ch.map((c, i) => (g.hintOn && i === 0) ? c : "○").join(" ") + "　（" + ch.length + " 個字）"; }
+    const cv = $("so-cv"), ctx = cv.getContext("2d");
+    cv.className = mine ? "mine" : "";
+    ctx.clearRect(0, 0, 400, 300);
+    g.strokes.forEach(s => soDraw(ctx, s.p, s.c, s.w));
+    if (window.__soLen !== g.strokes.length || window.__soTurn !== g.turn) { window.__soLen = g.strokes.length; window.__soTurn = g.turn; window.__soPts = null; }
+    if (window.__soPts && window.__soPts.length) soDraw(ctx, window.__soPts.map(q => q.join(",")).join(";"), window.__soTool.c, window.__soTool.w);
+    // 工具列
+    const tl = $("so-tools"); tl.classList.toggle("hidden", !mine);
+    if (mine && !tl.dataset.built) {
+      tl.dataset.built = 1;
+      tl.innerHTML = COLS.map((c, i) => `<button class="sw" data-c="${c}" style="background:${c}" title="${i === 6 ? "橡皮擦" : "顏色"}">${i === 6 ? "🧽" : ""}</button>`).join("") +
+        `<button class="btn btn-sec" data-w="4">細</button><button class="btn btn-sec" data-w="10">中</button><button class="btn btn-sec" data-w="20">粗</button><button class="btn btn-sec" id="so-undo">↩ 上一筆</button><button class="btn btn-sec" id="so-clear">🗑 清空</button>`;
+    }
+    soToolUi();
+    // 猜題輸入
+    const done = g.correct[me] !== undefined;
+    $("so-guess").classList.toggle("hidden", !(ph === "draw" && !isD && !done));
+    $("so-feed").innerHTML = g.feed.map(f => `<div class="${f.indexOf("✅") === 0 ? "ok" : ""}">${esc(f)}</div>`).join("") || `<div style="opacity:.6">大家的猜測會顯示在這裡…</div>`;
+    $("so-feed").scrollTop = 9999;
+    $("so-note").innerText = ph === "draw" ? (isD ? "你是畫家！不能寫字、不能用嘴巴提示，用畫的讓大家猜。（" + Object.keys(g.correct).length + " 人猜對）" : done ? "✅ 你猜對了！等其他人..." : "看畫猜答案，打字後按 Enter！") : "";
+    const pts = {}; if (ph === "show") { /* 分數已累計於 scores，這裡只列猜對順序 */ }
+    if (ph === "show") {
+      const ids = Object.keys(g.correct).sort((a, b) => g.correct[a] - g.correct[b]);
+      $("so-res").innerHTML = (ids.length ? ids.map(id => `<div class="res-line"><span>第 ${g.correct[id]} 個猜對：${esc(env.name(id))}</span><span class="plus">+${Math.max(1, 6 - g.correct[id])}</span></div>`).join("") : `<div class="res-line"><span>沒有人猜對…</span></div>`) +
+        `<div class="res-line"><span>🎨 畫家 ${esc(env.name(g.drawer))}</span><span class="plus">+${g.drawPts || 0}</span></div>`;
+    } else $("so-res").innerHTML = "";
+  },
+  endHtml(g, env) { return `<div class="res-line"><span>🎨 感謝每一位靈魂畫手！</span></div>`; }
+});
+window.__soTool = { c: COLS[0], w: 4 };
+function soDraw(ctx, p, c, w) {
+  const pts = p.split(";").map(s => s.split(",").map(Number));
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = w; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.beginPath();
+  pts.forEach((q, i) => { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+  if (pts.length === 1) { ctx.arc(pts[0][0], pts[0][1], w / 2, 0, 7); ctx.fill(); } else ctx.stroke();
+}
+function soToolUi() {
+  document.querySelectorAll("#so-tools .sw").forEach(b => b.classList.toggle("on", b.dataset.c === window.__soTool.c));
+  document.querySelectorAll("#so-tools [data-w]").forEach(b => b.style.outline = (+b.dataset.w === window.__soTool.w) ? "3px solid #ffbe0b" : "");
+}
+(function () {
+  const $ = id => document.getElementById(id), cv = $("so-cv");
+  let down = false;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(400, Math.round((e.clientX - r.left) / r.width * 400))), Math.max(0, Math.min(300, Math.round((e.clientY - r.top) / r.height * 300)))]; };
+  const paint = () => { const p = window.__soPts; if (p) soDraw(cv.getContext("2d"), p.map(q => q.join(",")).join(";"), window.__soTool.c, window.__soTool.w); };
+  cv.addEventListener("pointerdown", e => { if (!window.__soMine) return; down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} window.__soPts = [pos(e)]; paint(); e.preventDefault(); });
+  cv.addEventListener("pointermove", e => {
+    if (!down || !window.__soPts) return;
+    const q = pos(e), l = window.__soPts[window.__soPts.length - 1];
+    if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) >= 3 && window.__soPts.length < 220) { window.__soPts.push(q); paint(); }
+  });
+  const end = () => {
+    if (!down) return; down = false;
+    const pts = window.__soPts; if (!pts || !window.__soMine) return;
+    Party.env.act({ t: "stroke", p: pts.map(q => q.join(",")).join(";"), c: window.__soTool.c, w: window.__soTool.w });
+  };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  $("so-tools").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.c) { window.__soTool.c = b.dataset.c; if (b.dataset.c === COLS[6] && window.__soTool.w < 10) window.__soTool.w = 20; }
+    else if (b.dataset.w) window.__soTool.w = +b.dataset.w;
+    else if (b.id === "so-undo") Party.env.act({ t: "undo" });
+    else if (b.id === "so-clear") Party.env.act({ t: "clear" });
+    soToolUi();
+  });
+  const send = () => { const t = $("so-text").value.trim(); if (!t) return; Party.env.act({ t: "guess", text: t }); $("so-text").value = ""; };
+  $("so-send").onclick = send;
+  $("so-text").onkeydown = e => { if (e.key === "Enter") send(); };
+})();
+</script>
+</body>
+</html>

@@ -222,7 +222,7 @@ function hydratePix() {
 }
 function decorateRoom() {
   const page = (location.pathname.split("/").pop() || "index.html").replace(".html", "");
-  const order = ["lie", "ab", "soup", "spy", "bingo", "bomb", "auction", "rich", "loot", "dice", "wave", "reflex", "fake"];
+  const order = ["lie", "ab", "soup", "spy", "bingo", "bomb", "auction", "rich", "loot", "dice", "wave", "reflex", "fake", "soul"];
   const k = order.indexOf(page);
   if (k < 0 || typeof PIX === "undefined") return;
   const cs = ["reaper", "fluff", "blackcat", "whitecat", "pirate", "xeye", "wand", "bat"];

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎨 魔界傳話畫畫 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+#tc-cv { width:100%; background:#fff8e7; border:4px solid #000; box-shadow:4px 4px 0 #000; touch-action:none; display:block; margin:8px 0; }
+#tc-cv.mine { border-color:#ffbe0b; cursor:crosshair; }
+.tc-svg { width:100%; background:#fff8e7; border:4px solid #000; box-shadow:4px 4px 0 #000; display:block; margin:8px 0; }
+.tc-word { text-align:center; font-size:1.2rem; font-weight:900; padding:8px; border:3px solid #ffbe0b; background:#1a1025; margin-bottom:6px; color:#ffbe0b; }
+.tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; margin:4px 0 8px; }
+.tools .sw { width:30px; height:30px; border:3px solid #000; cursor:pointer; padding:0; }
+.tools .sw.on { outline:4px solid #ffbe0b; }
+.tools .btn { width:auto; padding:6px 10px; margin:0; font-size:.85rem; }
+.chain { border:3px solid #4a2c6b; background:#1a1025; padding:8px; margin:8px 0; }
+.chain .who { font-size:.85rem; color:#b388ff; margin-top:4px; }
+.chain .gs { font-size:1.15rem; font-weight:900; text-align:center; padding:6px; color:#8ac926; word-break:break-all; }
+.chain .gs.bad { color:#ff7597; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+.res-line .plus { color:#8ac926; font-weight:bold; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const WORDS = ["太陽","月亮","彩虹","雨傘","眼鏡","蛋糕","披薩","漢堡","西瓜","冰淇淋","企鵝","大象","長頸鹿","烏龜","蝴蝶","蜘蛛","兔子","恐龍","鯨魚","腳踏車","飛機","火箭","帆船","火車","熱氣球","城堡","燈塔","雪人","聖誕樹","南瓜燈","骷髏","幽靈","惡魔","蝙蝠","水晶球","魔法棒","掃帚","寶箱","吉他","鋼琴","望遠鏡","時鐘","鑰匙","剪刀","電視","機器人","外星人","美人魚","海盜","吸血鬼","女巫","皇冠","流星","火山","仙人掌","章魚","螃蟹","打噴嚏","洗澡","騎馬","放風箏","吃火鍋","釣魚","跳繩"];
+const COLS = ["#222222", "#ff595e", "#1982c4", "#8ac926", "#ff9f1c", "#b388ff"];
+const GRACE = 2500, REV_MS = 3500;
+const stepsFor = n => n % 2 === 0 ? n : n - 1;
+function chainOf(g, uid, step) { const i = g.seq.indexOf(uid); return i < 0 ? -1 : ((i - step) % g.seq.length + g.seq.length) % g.seq.length; }
+function svgOf(d) {
+  if (!d) return `<svg class="tc-svg" viewBox="0 0 400 300"></svg>`;
+  let out = "";
+  d.split("~").forEach(s => {
+    const [ci, w, p] = s.split("|"); if (!p) return;
+    const pts = p.split(";").map(q => q.split(",").map(Number)), col = COLS[+ci] || COLS[0];
+    if (pts.length === 1) out += `<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="${(+w) / 2}" fill="${col}"/>`;
+    else out += `<polyline fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(q => q.join(",")).join(" ")}"/>`;
+  });
+  return `<svg class="tc-svg" viewBox="0 0 400 300">${out}</svg>`;
+}
+function startStep(g, env) { g.sub = {}; g.deadline = env.now() + (g.step % 2 === 0 ? g.drawMs : g.guessMs); }
+function itemFor(g, uid, step) { return (g.chains[chainOf(g, uid, step)] || [])[step - 1]; }
+function closeStep(g, env) {
+  g.seq.forEach(uid => {
+    const c = chainOf(g, uid, g.step), isDraw = g.step % 2 === 0;
+    g.chains[c] = g.chains[c] || [];
+    g.chains[c][g.step] = { u: uid, d: g.sub[uid] !== undefined ? g.sub[uid] : (isDraw ? "" : "？？？") };
+  });
+  g.step++;
+  if (g.step >= g.steps) { score(g, env); g.phase = "reveal"; g.rc = 0; g.rj = 0; g.deadline = env.now() + REV_MS; }
+  else { g.phase = "step"; startStep(g, env); }
+}
+function score(g, env) {
+  g.seq.forEach((_, c) => {
+    const ch = g.chains[c], w = g.words[c];
+    ch.forEach((it, i) => { if (i % 2 === 1 && it.d === w) g.scores[it.u] = (g.scores[it.u] || 0) + 1; });
+    if (ch[ch.length - 1].d === w) ch.forEach(it => { g.scores[it.u] = (g.scores[it.u] || 0) + 2; });
+  });
+}
+Party.start({
+  node: "tele_rooms", icon: "🎨", title: "魔界傳話畫畫", min: 3, max: 8,
+  cfg: [{ id: "sec", label: "⏳ 畫畫時間：", def: 60, options: [[40, "40 秒（緊湊）"], [60, "60 秒（標準）"], [90, "90 秒（悠閒）"]] }],
+  rules: "1. 每人先拿到一個秘密題目並<b>畫出來</b>。<br>2. 接著把畫傳給下一個人，他只能看畫，<b>寫下他猜的題目</b>。<br>3. 再傳給下一位，他只看那段文字，把它<b>畫出來</b>……畫與猜輪流進行，直到繞完一圈。<br>4. 最後公開每一條傳話鏈，看題目是怎麼一路歪掉的！<br>5. 計分：你猜的跟原題<b>一字不差</b> +1 分；整條鏈最後一個人還猜對原題，鏈上所有人再各 +2 分。<br>6. 人數為單數時，最後一棒不畫圖，所以少一步。",
+  html: `<div class="q-box" style="text-align:center;" id="tc-title"></div>
+    <div class="tc-word hidden" id="tc-word"></div>
+    <div id="tc-prev"></div>
+    <canvas id="tc-cv" width="400" height="300" class="hidden"></canvas>
+    <div class="tools hidden" id="tc-tools"></div>
+    <div id="tc-guess" class="hidden"><div class="row"><input type="text" id="tc-text" maxlength="14" placeholder="你猜這是什麼？"></div></div>
+    <button class="btn btn-primary hidden" id="tc-done">✅ 完成，送出！</button>
+    <p class="note" id="tc-note"></p><div id="tc-rev"></div>`,
+  init(ids, cfg, env) {
+    const seq = shuffled(ids), words = shuffled(WORDS).slice(0, seq.length);
+    const g = { order: seq, seq, words, steps: stepsFor(seq.length), step: 0, drawMs: (cfg.sec || 60) * 1000, guessMs: 30000, scores: {}, chains: {}, sub: {}, log: [], phase: "step" };
+    ids.forEach(id => { g.scores[id] = 0; });
+    startStep(g, { now: env.now });
+    return g;
+  },
+  fix(g) { g.scores = g.scores || {}; g.sub = g.sub || {}; g.chains = g.chains || {}; g.log = g.log || []; g.words = g.words || []; return g; },
+  action(g, uid, a, env) {
+    if (a.t !== "submit" || g.phase !== "step" || g.sub[uid] !== undefined || g.seq.indexOf(uid) < 0) return;
+    let d = String(a.d || "");
+    if (g.step % 2 === 0) { if (!/^[\d,;|~]{0,9000}$/.test(d)) return; }
+    else { d = d.trim().slice(0, 14) || "？？？"; }
+    g.sub[uid] = d;
+  },
+  tick(g, env) {
+    if (g.phase === "step") {
+      const who = g.seq.filter(id => env.present(id) && env.online(id));
+      if ((who.length > 0 && who.every(id => g.sub[id] !== undefined)) || env.now() >= g.deadline + GRACE) closeStep(g, env);
+    } else if (g.phase === "reveal" && env.now() >= g.deadline) {
+      const ch = g.chains[g.rc] || [];
+      if (g.rj < ch.length) { g.rj++; g.deadline = env.now() + REV_MS; }
+      else if (g.rc + 1 < g.seq.length) { g.rc++; g.rj = 0; g.deadline = env.now() + REV_MS; }
+      else g.over = true;
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, show = (id, on) => $(id).classList.toggle("hidden", !on);
+    window.__tcG = g;
+    if (g.phase === "reveal") {
+      ["tc-word", "tc-prev", "tc-cv", "tc-tools", "tc-guess", "tc-done"].forEach(i => show(i, false)); show("tc-prev", true);
+      $("tc-title").innerText = "📖 公開傳話鏈 " + (g.rc + 1) + " / " + g.seq.length;
+      const ch = g.chains[g.rc] || [];
+      let h = `<div class="chain"><div class="tc-word">原題：${esc(g.words[g.rc])}（${esc(env.name(g.seq[g.rc]))} 拿到）</div>`;
+      for (let i = 0; i < Math.min(g.rj, ch.length); i++) {
+        const it = ch[i];
+        h += i % 2 === 0 ? svgOf(it.d) + `<div class="who">🎨 ${esc(env.name(it.u))} 畫的</div>` : `<div class="gs ${it.d === g.words[g.rc] ? "" : "bad"}">${esc(it.d)}</div><div class="who">💭 ${esc(env.name(it.u))} 猜的</div>`;
+      }
+      $("tc-prev").innerHTML = h + `</div>`; $("tc-note").innerText = "公開中…（目前總分：" + g.seq.map(id => env.name(id) + " " + (g.scores[id] || 0)).join("、") + "）";
+      return;
+    }
+    const isDraw = g.step % 2 === 0, mine = chainOf(g, me, g.step), done = g.sub[me] !== undefined;
+    $("tc-title").innerText = "第 " + (g.step + 1) + " / " + g.steps + " 步：" + (isDraw ? "畫畫" : "猜答案");
+    if (window.__tcStep !== g.step) { window.__tcStep = g.step; window.__tcStrokes = []; window.__tcPts = null; $("tc-text").value = ""; window.__tcTool = { c: 0, w: 4 }; }
+    show("tc-word", isDraw && !done); show("tc-cv", isDraw); show("tc-tools", isDraw && !done); show("tc-guess", !isDraw && !done); show("tc-done", !done); show("tc-prev", !isDraw);
+    $("tc-done").innerText = isDraw ? "✅ 畫好了，送出！" : "✅ 送出答案";
+    if (isDraw) {
+      const word = g.step === 0 ? g.words[mine] : (itemFor(g, me, g.step) || {}).d || "？？？";
+      $("tc-word").innerText = "請畫出：" + word;
+      const cv = $("tc-cv"); cv.className = done ? "" : "mine"; window.__tcMine = !done;
+      tcRedraw();
+      if (!done && !$("tc-tools").dataset.built) {
+        $("tc-tools").dataset.built = 1;
+        $("tc-tools").innerHTML = COLS.map((c, i) => `<button class="sw" data-c="${i}" style="background:${c}"></button>`).join("") + `<button class="btn btn-sec" data-w="4">細</button><button class="btn btn-sec" data-w="10">粗</button><button class="btn btn-sec" id="tc-undo">↩ 上一筆</button>`;
+      }
+      tcToolUi();
+    } else {
+      const it = itemFor(g, me, g.step);
+      $("tc-prev").innerHTML = `<div class="note" style="text-align:center">看看這幅畫，猜猜它畫的是什麼：</div>` + svgOf(it && it.d);
+    }
+    const n = g.seq.filter(id => g.sub[id] !== undefined).length;
+    $("tc-note").innerText = done ? "✅ 已送出，等其他人…（" + n + " / " + g.seq.length + "）" : (isDraw ? "手指在畫布上畫，時間到會自動送出" : "打下你的答案，時間到會自動送出");
+    $("tc-rev").innerHTML = "";
+  },
+  endHtml(g, env) {
+    return g.seq.map((_, c) => { const ch = g.chains[c] || []; return `<div class="chain"><div class="tc-word">原題：${esc(g.words[c])}</div>` + ch.map((it, i) => i % 2 === 0 ? svgOf(it.d) + `<div class="who">🎨 ${esc(env.name(it.u))}</div>` : `<div class="gs ${it.d === g.words[c] ? "" : "bad"}">${esc(it.d)}</div><div class="who">💭 ${esc(env.name(it.u))}</div>`).join("") + `</div>`; }).join("");
+  }
+});
+window.__tcTool = { c: 0, w: 4 }; window.__tcStrokes = [];
+function tcDrawOne(ctx, s) {
+  const [ci, w, p] = s.split("|"); const pts = p.split(";").map(q => q.split(",").map(Number)), col = COLS[+ci] || COLS[0];
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = +w; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.beginPath();
+  pts.forEach((q, i) => { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+  if (pts.length === 1) { ctx.arc(pts[0][0], pts[0][1], +w / 2, 0, 7); ctx.fill(); } else ctx.stroke();
+}
+function tcRedraw() {
+  const cv = document.getElementById("tc-cv"), ctx = cv.getContext("2d"); ctx.clearRect(0, 0, 400, 300);
+  const g = window.__tcG;
+  if (g && g.phase === "step" && g.sub[Party.env.uid] !== undefined) { const m = g.sub[Party.env.uid]; m.split("~").forEach(s => s && tcDrawOne(ctx, s)); return; }
+  window.__tcStrokes.forEach(s => tcDrawOne(ctx, s));
+  if (window.__tcPts) tcDrawOne(ctx, window.__tcTool.c + "|" + window.__tcTool.w + "|" + window.__tcPts.map(q => q.join(",")).join(";"));
+}
+function tcToolUi() {
+  document.querySelectorAll("#tc-tools .sw").forEach(b => b.classList.toggle("on", +b.dataset.c === window.__tcTool.c));
+  document.querySelectorAll("#tc-tools [data-w]").forEach(b => b.style.outline = (+b.dataset.w === window.__tcTool.w) ? "3px solid #ffbe0b" : "");
+}
+function tcSubmit() {
+  const g = window.__tcG; if (!g || g.phase !== "step" || g.sub[Party.env.uid] !== undefined) return;
+  if (g.step % 2 === 0) Party.env.act({ t: "submit", d: window.__tcStrokes.join("~").slice(0, 9000) });
+  else Party.env.act({ t: "submit", d: document.getElementById("tc-text").value });
+}
+(function () {
+  const $ = id => document.getElementById(id), cv = $("tc-cv"); let down = false;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(400, Math.round((e.clientX - r.left) / r.width * 400))), Math.max(0, Math.min(300, Math.round((e.clientY - r.top) / r.height * 300)))]; };
+  cv.addEventListener("pointerdown", e => { if (!window.__tcMine) return; down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} window.__tcPts = [pos(e)]; tcRedraw(); e.preventDefault(); });
+  cv.addEventListener("pointermove", e => { if (!down || !window.__tcPts) return; const q = pos(e), l = window.__tcPts[window.__tcPts.length - 1]; if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) >= 3 && window.__tcPts.length < 200) { window.__tcPts.push(q); tcRedraw(); } });
+  const end = () => { if (!down) return; down = false; const p = window.__tcPts; window.__tcPts = null; if (!p || !window.__tcMine) return; window.__tcStrokes.push(window.__tcTool.c + "|" + window.__tcTool.w + "|" + p.map(q => q.join(",")).join(";")); tcRedraw(); };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  $("tc-tools").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.c) window.__tcTool.c = +b.dataset.c; else if (b.dataset.w) window.__tcTool.w = +b.dataset.w; else if (b.id === "tc-undo") { window.__tcStrokes.pop(); tcRedraw(); } tcToolUi(); });
+  $("tc-done").onclick = tcSubmit;
+  $("tc-text").onkeydown = e => { if (e.key === "Enter") tcSubmit(); };
+  setInterval(() => { const g = window.__tcG; if (g && g.phase === "step" && Party.env.now() >= g.deadline && g.sub[Party.env.uid] === undefined) tcSubmit(); }, 400);
+})();
+</script>
+</body>
+</html>
