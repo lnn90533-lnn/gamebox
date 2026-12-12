@@ -1,6 +1,7 @@
 // 派對遊戲共用房間：配對、聊天、斷線重連、結算獎勵
 // 玩家操作丟進 actions，由房主依序處理，避免多人同時寫入打架
 const Party = (() => {
+  const ICONS = { soup_rooms: "turtle", bingo_rooms: "crystal", bomb_rooms: "bomb", auction_rooms: "gem", rich_rooms: "dice", loot_rooms: "chest", dice_rooms: "skull", wave_rooms: "spk2", reflex_rooms: "hourglass" };
   let G, roomCode = "", roomRef = null, room = null, joined = false, offset = 0, connRef = null;
   const $ = id => document.getElementById(id);
   const now = () => Date.now() + offset;
@@ -22,23 +23,23 @@ const Party = (() => {
     const cfg = (G.cfg || []).map(c => `<label style="color:#ffbe0b;font-weight:bold;display:block;margin-bottom:6px;">${c.label}</label>
       <select id="cfg-${c.id}">${c.options.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`).join("");
     document.body.insertAdjacentHTML("afterbegin", `
-<header><div class="logo">${G.icon} ${G.title}</div><div class="header-btns">
-  <a href="index.html">🏠 大廳</a><button id="btn-rule">📖 規則</button><button class="danger hidden" id="btn-leave">🚪 離開</button></div></header>
+<header><div class="logo"><span data-pix="${ICONS[G.node]||"star"}" data-s="26"></span>${G.title}</div><div class="header-btns">
+  <a href="index.html"><span data-pix="house" data-s="18"></span>大廳</a><button id="btn-rule"><span data-pix="book" data-s="18"></span>規則</button><button class="danger hidden" id="btn-leave"><span data-pix="door" data-s="18"></span>離開</button></div></header>
 <div id="live-scores" class="hidden"></div>
 <div class="main-wrap">
   <div class="game-area" id="v-lobby">
     <h2>設定你的像素角色</h2><div class="av-grid" id="av-grid"></div>
-    <label class="btn btn-sec" style="text-align:center;display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
+    <label class="btn btn-sec" style="text-align:center;display:block;"><span data-pix="camera" data-s="20"></span>上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
     <input type="text" id="in-name" placeholder="輸入你的大名..." maxlength="10" oninput="saveProfile()">
-    <button class="btn btn-primary" id="btn-quick">🎲 隨機配對（公開房）</button>
-    <button class="btn btn-green" id="btn-create">🏠 建立私人房間</button>
+    <button class="btn btn-primary" id="btn-quick"><span data-pix="dice" data-s="20"></span>隨機配對（公開房）</button>
+    <button class="btn btn-green" id="btn-create"><span data-pix="house" data-s="20"></span>建立私人房間</button>
     <div style="display:flex;gap:8px;"><input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="margin-bottom:0;text-transform:uppercase;">
       <button class="btn btn-sec" id="btn-join" style="width:120px;margin-bottom:0;">加入</button></div>
   </div>
   <div class="game-area hidden" id="v-game">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
       <div>房號：<b id="ui-code" style="color:#ffbe0b;font-size:1.2rem;"></b> <span id="ui-pub" style="font-size:0.85rem;color:#ff7597;"></span></div>
-      <span class="room-tools"><button class="btn btn-sec" id="btn-invite" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">🔗 複製邀請</button> <button class="btn btn-green" id="btn-invfr" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;">👥 邀請好友</button></span></div>
+      <span class="room-tools"><button class="btn btn-sec" id="btn-invite" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;"><span data-pix="mail" data-s="18"></span>複製邀請</button> <button class="btn btn-green" id="btn-invfr" style="width:auto;padding:6px 12px;margin:0;font-size:0.85rem;"><span data-pix="people" data-s="18"></span>邀請好友</button></span></div>
     <div id="area-wait" style="text-align:center;">
       <p>等待玩家加入中（需要 ${G.min}～${G.max} 人）...</p><div class="player-list" id="ui-plist"></div>
       <div id="host-cfg">${cfg}</div>
@@ -46,11 +47,11 @@ const Party = (() => {
       <p class="note" id="txt-wait">等待房主開始遊戲...</p>
     </div>
     <div id="area-play" class="hidden"><div class="timer" id="ui-time"></div>${G.html}<div class="game-log" id="ui-log"></div></div>
-    <div id="area-end" class="hidden"><h2>🏆 最終排行榜</h2><div id="ui-ranks"></div><div id="ui-endextra"></div>
+    <div id="area-end" class="hidden"><h2><span data-pix="crown" data-s="24"></span>最終排行榜</h2><div id="ui-ranks"></div><div id="ui-endextra"></div>
       <p id="ui-reward" style="text-align:center;color:#8ac926;font-weight:bold;margin:12px 0;"></p>
       <button class="btn btn-primary" id="btn-restart">🔄 再來一局</button><p class="note" id="txt-end">等待房主決定是否再來一局...</p></div>
   </div>
-  <div class="chat-area hidden" id="v-chat"><h2 style="font-size:1.1rem;margin-bottom:10px;">💬 魔界即時聊天室</h2>
+  <div class="chat-area hidden" id="v-chat"><h2 style="font-size:1.1rem;margin-bottom:10px;"><span data-pix="chat" data-s="22"></span>魔界即時聊天室</h2>
     <div class="chat-log" id="ui-chat"></div><div id="ui-typing" class="note" style="min-height:1.2em;margin:2px 0;color:#ffbe0b;"></div>
     <div class="chat-input-row"><input type="text" id="in-chat" placeholder="聊天..." maxlength="40"><button class="btn btn-green" id="btn-chat">送出</button></div></div>
 </div>

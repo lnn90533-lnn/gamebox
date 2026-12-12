@@ -209,5 +209,26 @@ function joinBlocked(room, uid) {
   return !!room && room.state && room.state !== "wait" && !(room.players && room.players[uid]);
 }
 
-document.write('<script src="pixicons.js?v=1"><\/script>');
+document.write('<script src="pixicons.js?v=3"><\/script>');
 document.write('<script src="account.js?v=' + Date.now() + '"><\/script>');
+
+
+// 把 <span data-pix="名稱" data-s="大小"> 換成像素圖示；並替每個遊戲頁的外框放上不重複的角色裝飾
+function hydratePix() {
+  document.querySelectorAll("span[data-pix]").forEach(el => {
+    const n = el.getAttribute("data-pix"), sz = +el.getAttribute("data-s") || 24;
+    if (typeof pix === "function" && PIX[n]) el.outerHTML = pix(n, sz, el.className);
+  });
+}
+function decorateRoom() {
+  const page = (location.pathname.split("/").pop() || "index.html").replace(".html", "");
+  const order = ["lie", "ab", "soup", "spy", "bingo", "bomb", "auction", "rich", "loot", "dice", "wave", "reflex"];
+  const k = order.indexOf(page);
+  if (k < 0 || typeof PIX === "undefined") return;
+  const cs = ["reaper", "fluff", "blackcat", "whitecat", "pirate", "xeye", "wand", "bat"];
+  const put = (el, cls, name) => { if (el && PIX["c_" + name]) el.insertAdjacentHTML("beforeend", `<img class="deco-img ${cls}" src="${PIX["c_" + name]}" alt="">`); };
+  put(document.querySelector(".game-area"), "deco-tl", cs[k % 8]);
+  put(document.querySelector(".game-area"), "deco-br", cs[(k + 3) % 8]);
+  put(document.querySelector(".chat-area"), "deco-tr", cs[(k + 5) % 8]);
+}
+document.addEventListener("DOMContentLoaded", () => { hydratePix(); decorateRoom(); });

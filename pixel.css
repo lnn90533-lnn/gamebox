@@ -282,3 +282,10 @@ img.pix { image-rendering: pixelated; vertical-align: middle; flex-shrink: 0; }
 
 .pixel-card.c-gold { border-color: #ffc928; } .pixel-card.c-rose { border-color: #ff8fa3; } .pixel-card.c-sky { border-color: #7aa2ff; }
 .pixel-card.c-lime { border-color: #c0e218; }
+
+.pixel-card .card-art { width: 100%; height: auto; display: block; cursor: pointer; filter: drop-shadow(3px 3px 0 #000); transition: transform .1s; }
+.pixel-card .card-art:hover { transform: translate(-2px,-2px); }
+img.pix { image-rendering: auto; }
+img.pix.px { image-rendering: pixelated; }
+.pixel-deco { filter: drop-shadow(3px 3px 0 #000) drop-shadow(0 0 6px rgba(190,120,255,.6)); }
+@media (max-width: 650px) { .pixel-card { padding: 7px 6px; } }

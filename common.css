@@ -12,10 +12,8 @@ header { background: #2d1b42; padding: 12px 20px; display: flex; justify-content
 
 /* 👾 像素風：理事長愛心＋草莓＋小花獵奇可愛大看板 */
 .game-area { flex: 2; background: #2d1b42; padding: 28px 22px; display: flex; flex-direction: column; justify-content: center; border: 6px solid #ff7597; outline: 4px solid #000; box-shadow: 8px 8px 0px #000; position: relative; margin-top: 14px; }
-.game-area::before { content: "👾💖🍓"; position: absolute; top: -26px; left: 16px; font-size: 1.9rem; filter: drop-shadow(3px 3px 0px #000); pointer-events: none; letter-spacing: 4px; }
-.game-area::after { content: "🌼🍓👾"; position: absolute; bottom: -24px; right: 16px; font-size: 1.9rem; filter: drop-shadow(3px 3px 0px #000); pointer-events: none; letter-spacing: 4px; }
 
-.chat-area { flex: 1; background: #2d1b42; padding: 15px; display: flex; flex-direction: column; min-height: 520px; height: auto; border: 6px solid #8ac926; outline: 4px solid #000; box-shadow: 8px 8px 0px #000; margin-top: 14px; }
+.chat-area { position: relative; flex: 1; background: #2d1b42; padding: 15px; display: flex; flex-direction: column; min-height: 520px; height: auto; border: 6px solid #8ac926; outline: 4px solid #000; box-shadow: 8px 8px 0px #000; margin-top: 14px; }
 @media (max-width: 768px) { .main-wrap { flex-direction: column; } .chat-area { min-height: 260px; height: auto; } }
 .hidden { display: none !important; }
 h2 { color: #ffbe0b; margin-bottom: 15px; text-align: center; text-shadow: 2px 2px 0px #000; letter-spacing: 1px; }
@@ -63,7 +61,6 @@ input:focus, textarea:focus { border-color: #ffbe0b; }
   .header-btns button, .header-btns a { padding: 5px 8px; font-size: 0.78rem; margin-left: 5px; white-space: nowrap; box-shadow: 2px 2px 0 #000; border-width: 2px; }
   .main-wrap { padding: 8px; margin: 16px auto 10px; gap: 14px; }
   .game-area { padding: 18px 10px; border-width: 4px; outline-width: 3px; box-shadow: 4px 4px 0 #000; }
-  .game-area::before, .game-area::after { font-size: 1.4rem; letter-spacing: 2px; }
   .modal-box { padding: 16px; border-width: 4px; outline-width: 3px; }
   .pet-card { padding: 10px !important; border-width: 3px !important; box-shadow: 3px 3px 0 #000 !important; }
   .pet-card h2 { font-size: 1.1rem; }
@@ -81,3 +78,12 @@ input:focus, textarea:focus { border-color: #ffbe0b; }
   #acct-fab img { width: 22px; height: 22px; }
   body { padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
 }
+
+img.pix { vertical-align: middle; image-rendering: auto; }
+img.pix.px { image-rendering: pixelated; }
+.btn img.pix, .header-btns img.pix, h2 img.pix, .logo img.pix { margin-right: 5px; margin-top: -2px; }
+.deco-img { position: absolute; pointer-events: none; z-index: 3; filter: drop-shadow(3px 3px 0 #000) drop-shadow(0 0 6px rgba(190,120,255,.55)); }
+.deco-tl { top: -36px; left: 10px; width: 68px; height: 68px; transform: rotate(-5deg); }
+.deco-br { bottom: -34px; right: 10px; width: 64px; height: 64px; }
+.deco-tr { top: -34px; right: 12px; width: 60px; height: 60px; transform: rotate(5deg); }
+@media (max-width: 520px) { .deco-tl, .deco-br { width: 50px; height: 50px; } .deco-tr { width: 46px; height: 46px; } .deco-tl { top: -28px; } .deco-br { bottom: -26px; } .deco-tr { top: -26px; } }

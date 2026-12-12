@@ -33,11 +33,11 @@
 </head>
 <body>
 <header>
-  <div class="logo">🕵️ 誰是臥底</div>
+  <div class="logo"><span data-pix="magnifier" data-s="26"></span>誰是臥底</div>
   <div class="header-btns">
-    <a href="index.html">🏠 大廳</a>
-    <button onclick="document.getElementById('m-rule').classList.remove('hidden')">📖 規則</button>
-    <button class="danger hidden" id="btn-leave" onclick="leaveRoom()">🚪 離開</button>
+    <a href="index.html"><span data-pix="house" data-s="18"></span>大廳</a>
+    <button onclick="document.getElementById('m-rule').classList.remove('hidden')"><span data-pix="book" data-s="18"></span>規則</button>
+    <button class="danger hidden" id="btn-leave" onclick="leaveRoom()"><span data-pix="door" data-s="18"></span>離開</button>
   </div>
 </header>
 <div id="live-scores" class="hidden"></div>
@@ -45,10 +45,10 @@
   <div class="game-area" id="v-lobby">
     <h2>選擇你的像素特務頭貼</h2>
     <div class="av-grid" id="av-grid"></div>
-    <label class="btn btn-sec" style="text-align:center; display:block;">📷 上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
+    <label class="btn btn-sec" style="text-align:center; display:block;"><span data-pix="camera" data-s="20"></span>上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
     <input type="text" id="in-name" placeholder="輸入你的大名..." maxlength="10" oninput="saveProfile()">
-    <button class="btn btn-primary" onclick="quickMatch()">🎲 隨機配對（公開房）</button>
-    <button class="btn btn-green" onclick="createRoom(false)">🏠 建立私人房間</button>
+    <button class="btn btn-primary" onclick="quickMatch()"><span data-pix="dice" data-s="20"></span>隨機配對（公開房）</button>
+    <button class="btn btn-green" onclick="createRoom(false)"><span data-pix="house" data-s="20"></span>建立私人房間</button>
     <div style="display:flex; gap:8px;">
       <input type="text" id="in-code" placeholder="輸入4碼房號" maxlength="4" style="margin-bottom:0; text-transform:uppercase;">
       <button class="btn btn-sec" style="width:120px; margin-bottom:0;" onclick="joinByCode()">加入</button>
@@ -58,8 +58,8 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
       <div>房號：<b id="ui-code" style="color:#ffbe0b; font-size:1.2rem;">----</b> <span id="ui-pub" style="font-size:0.85rem; color:#ff7597;"></span></div>
       <span class="room-tools">
-      <button class="btn btn-sec" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="copyInvite()">🔗 複製邀請</button>
-      <button class="btn btn-green" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="Acct.open()">👥 邀請好友</button>
+      <button class="btn btn-sec" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="copyInvite()"><span data-pix="mail" data-s="18"></span>複製邀請</button>
+      <button class="btn btn-green" style="width:auto; padding:6px 12px; margin:0; font-size:0.85rem;" onclick="Acct.open()"><span data-pix="people" data-s="18"></span>邀請好友</button>
       </span>
     </div>
 
@@ -111,7 +111,7 @@
     </div>
 
     <div id="area-end" class="hidden">
-      <h2>🏆 最終排行榜</h2>
+      <h2><span data-pix="crown" data-s="24"></span>最終排行榜</h2>
       <div id="ui-ranks" style="margin-bottom:15px;"></div>
       <p id="ui-reward" style="text-align:center; color:#8ac926; font-weight:bold; margin-bottom:12px;"></p>
       <button class="btn btn-primary hidden" id="btn-restart" onclick="resetLobby()">🔄 再來一場（回設定）</button>
@@ -119,7 +119,7 @@
     </div>
   </div>
   <div class="chat-area hidden" id="v-chat">
-    <h2 style="font-size:1.1rem; margin-bottom:10px;">💬 魔界即時聊天室</h2>
+    <h2 style="font-size:1.1rem; margin-bottom:10px;"><span data-pix="chat" data-s="22"></span>魔界即時聊天室</h2>
     <div class="chat-log" id="ui-chat"></div>
     <div id="ui-typing" class="note" style="min-height:1.2em;margin:2px 0;color:#ffbe0b;"></div>
     <div class="chat-input-row">
