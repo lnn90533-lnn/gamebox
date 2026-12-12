@@ -28,7 +28,7 @@ const Party = (() => {
 <div id="live-scores" class="hidden"></div>
 <div class="main-wrap">
   <div class="game-area" id="v-lobby">
-    <h2>設定你的像素角色</h2><div class="av-grid" id="av-grid"></div>
+    <h2>設定你的角色</h2><div class="av-grid" id="av-grid"></div>
     <label class="btn btn-sec" style="text-align:center;display:block;"><span data-pix="camera" data-s="20"></span>上傳自訂圖片頭貼<input type="file" accept="image/*" style="display:none" onchange="uploadAv(this)"></label>
     <input type="text" id="in-name" placeholder="輸入你的大名..." maxlength="10" oninput="saveProfile()">
     <button class="btn btn-primary" id="btn-quick"><span data-pix="dice" data-s="20"></span>隨機配對（公開房）</button>
