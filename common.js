@@ -35,6 +35,8 @@ var db = null;
     try {
       if (!firebase.apps.length) {
         firebase.initializeApp({
+          apiKey: (typeof FB_API_KEY !== "undefined" && FB_API_KEY) || undefined,
+          authDomain: "lnn-party-hub.firebaseapp.com", projectId: "lnn-party-hub",
           databaseURL: "https://lnn-party-hub-default-rtdb" + ".asia-southeast1.firebasedatabase.app"
         });
       }

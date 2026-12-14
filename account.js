@@ -9,6 +9,46 @@ var Acct = (() => {
   const hex = b => Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
   const unhex = s => new Uint8Array(s.match(/../g).map(h => parseInt(h, 16)));
   const R = p => getDb().ref("accounts/" + p);
+  // ===== 匿名登入（每個裝置一張通行證）與「這台裝置是帳號主人」的憑證 =====
+  const SESS = "party_sess";
+  let authP = null, authUid = "", needRelogin = false;
+  function ensureAuth() {
+    if (authP) return authP;
+    authP = new Promise((res, rej) => {
+      try {
+        getDb();
+        if (typeof firebase === "undefined" || !firebase.auth) return rej(new Error("連線元件尚未載入"));
+        const a = firebase.auth(), done = u => { authUid = u.uid; res(u.uid); };
+        const off = a.onAuthStateChanged(u => {
+          off();
+          if (u) return done(u);
+          a.signInAnonymously().then(r => done(r.user)).catch(() => rej(new Error("匿名登入失敗：請確認 fbconfig.js 有填 API 金鑰，且 Firebase 已啟用匿名登入")));
+        });
+      } catch (e) { rej(e); }
+    });
+    authP.catch(() => { authP = null; });
+    return authP;
+  }
+  const sessionOK = () => !!authUid && LS.getItem(SESS) === authUid;
+  function failGuard() {
+    const lk = JSON.parse(LS.getItem("party_login_fail") || "{}");
+    if (lk.until && Date.now() < lk.until) throw new Error("輸入錯誤太多次，請 " + Math.ceil((lk.until - Date.now()) / 1000) + " 秒後再試");
+    return lk;
+  }
+  function failMark(lk) {
+    const n = (lk.n || 0) + 1;
+    LS.setItem("party_login_fail", JSON.stringify(n >= 5 ? { n: 0, until: Date.now() + 30000 * Math.min(8, n - 4) } : { n }));
+  }
+  // 用密碼向資料庫證明「我是這個帳號」：規則會比對雜湊，對了才建立這台裝置的憑證
+  async function claimSession(k, pw) {
+    const uid = await ensureAuth(), lk = failGuard();
+    const salt = (await R(k + "/auth/salt").once("value")).val();
+    if (!salt) { failMark(lk); throw new Error("帳號或密碼錯誤"); }
+    const h = await hashPw(pw, salt);
+    try { await R(k + "/session/" + uid).set(h); } catch (e) { failMark(lk); throw new Error("帳號或密碼錯誤"); }
+    LS.removeItem("party_login_fail"); LS.setItem(SESS, uid); needRelogin = false;
+    return uid;
+  }
   let panelMsg = "", pulled = false, pushTimer = null, ctx = null, friendsCache = {}, names = {}, online = {}, invites = {}, onPulled = null;
 
   async function hashPw(pw, saltHex) {
@@ -39,7 +79,10 @@ var Acct = (() => {
   }
   function push() {
     if (!logged() || !getDb() || !pulled) return;
-    R(key() + "/save").set(localSave()).catch(() => {});
+    ensureAuth().then(() => {
+      if (!sessionOK()) { needRelogin = true; renderPanel(); dot(); return; }
+      return R(key() + "/save").set(localSave());
+    }).catch(() => {});
   }
   function pull() {
     if (!logged() || !getDb()) return Promise.resolve(false);
@@ -66,25 +109,21 @@ var Acct = (() => {
     if (pw.length < 6) throw new Error("密碼至少 6 個字");
     if (/^(.)\1+$/.test(pw) || ["123456", "1234567", "12345678", "password", "qwerty", "abc123", "111111", "000000", "123123", "654321"].indexOf(pw.toLowerCase()) >= 0 || pw.toLowerCase() === user.toLowerCase()) throw new Error("這個密碼太好猜了，請換一個");
     if (!getDb()) throw new Error("連線元件尚未載入");
+    const uid = await ensureAuth();
     const k = user.toLowerCase(), salt = hex(crypto.getRandomValues(new Uint8Array(16))), h = await hashPw(pw, salt);
-    const res = await R(k + "/auth").transaction(cur => cur ? undefined : { user, salt, hash: h, createdAt: Date.now() });
-    if (!res.committed) throw new Error("這個帳號已經有人用了");
-    LS.setItem("party_acct", k); touch();
+    try { await R(k + "/auth").set({ user, salt, hash: h, createdAt: Date.now() }); }
+    catch (e) { throw new Error("這個帳號已經有人用了（或規則尚未更新）"); }
+    await R(k + "/session/" + uid).set(h);
+    LS.setItem(SESS, uid); LS.setItem("party_acct", k); touch();
     await R(k + "/profile").set({ name: LS.getItem("party_name") || user, av: LS.getItem("party_av") || "" });
     pulled = true; await R(k + "/save").set(localSave());
     enter(k, user, null);
   }
   async function login(user, pw) {
     if (!getDb()) throw new Error("連線元件尚未載入");
-    const lk = JSON.parse(LS.getItem("party_login_fail") || "{}");
-    if (lk.until && Date.now() < lk.until) throw new Error("輸入錯誤太多次，請 " + Math.ceil((lk.until - Date.now()) / 1000) + " 秒後再試");
-    const k = user.toLowerCase(), s = await R(k + "/auth").once("value"), a = s.val();
-    if (!a || (await hashPw(pw, a.salt)) !== a.hash) {
-      const n = ((lk.n || 0) + 1);
-      LS.setItem("party_login_fail", JSON.stringify(n >= 5 ? { n: 0, until: Date.now() + 30000 * Math.min(8, n - 4) } : { n }));
-      throw new Error("帳號或密碼錯誤");
-    }
-    LS.removeItem("party_login_fail");
+    const k = user.toLowerCase();
+    await claimSession(k, pw);
+    const a = { user: (await R(k + "/auth/user").once("value")).val() || user };
     const [p, sv] = await Promise.all([R(k + "/profile").once("value"), R(k + "/save").once("value")]);
     const v = sv.val(); let ts = 0; try { ts = v ? JSON.parse(v).ts || 0 : 0; } catch (e) {}
     if (v && ts >= localTs()) applySave(v);   // 雲端較新（或同樣新）：用雲端
@@ -92,14 +131,15 @@ var Acct = (() => {
   }
   function logout() {
     if (!confirm("確定登出？\n這台裝置上的寵物與錢包會清掉，但雲端有存檔，下次登入就會回來。")) return;
-    if (getDb()) getDb().ref("presence/" + key()).remove();
+    if (getDb()) { getDb().ref("presence/" + key()).remove(); if (authUid) R(key() + "/session/" + authUid).remove().catch(() => {}); }
+    LS.removeItem(SESS);
     ["party_acct", "party_acct_name", "party_pet_wallet_v1", "party_pet_v2", "party_pet", "party_prog_v1", "party_save_ts"].forEach(x => LS.removeItem(x));
     LS.setItem("party_uid", "u_" + Math.random().toString(36).slice(2, 9));
     location.reload();
   }
   function saveProfile() {
     if (!logged() || !getDb()) return;
-    R(key() + "/profile").set({ name: LS.getItem("party_name") || "", av: LS.getItem("party_av") || "" }).catch(() => {});
+    ensureAuth().then(() => { if (sessionOK()) return R(key() + "/profile").set({ name: LS.getItem("party_name") || "", av: LS.getItem("party_av") || "" }); }).catch(() => {});
     getDb().ref("presence/" + key() + "/name").set(LS.getItem("party_name") || "").catch(() => {});
   }
 
@@ -108,6 +148,7 @@ var Acct = (() => {
     const k = user.trim().toLowerCase();
     if (!k) throw new Error("請輸入好友帳號");
     if (k === key()) throw new Error("不能加自己");
+    await ensureAuth(); if (!sessionOK()) throw new Error("請先重新輸入密碼（見上方提示）");
     const ex = await R(k + "/auth/user").once("value");
     if (!ex.exists()) throw new Error("找不到這個帳號");
     const mine = (await R(key() + "/friends/" + k).once("value")).val();
@@ -118,6 +159,7 @@ var Acct = (() => {
     return ok ? "已成為好友！" : "好友邀請已送出";
   }
   function setFriend(k, val) {   // val: "ok" 接受 / null 刪除或拒絕
+    if (!sessionOK()) { panelMsg = "請先重新輸入密碼"; renderPanel(); return; }
     const u = {}; u[key() + "/friends/" + k] = val; u[k + "/friends/" + key()] = val;
     return getDb().ref("accounts").update(u);
   }
@@ -135,7 +177,7 @@ var Acct = (() => {
   }
   function dot() {
     const n = Object.values(friendsCache).filter(v => v === "in").length + Object.keys(invites).length;
-    const b = $("acct-fab"); if (b) b.dataset.n = n ? String(n) : "";
+    const b = $("acct-fab"); if (b) b.dataset.n = needRelogin ? "!" : n ? String(n) : "";
   }
   function setupPresence() {
     const p = getDb().ref("presence/" + key());
@@ -148,7 +190,7 @@ var Acct = (() => {
 
   // ===== 邀請 =====
   function invite(toKey) {
-    if (!ctx) return;
+    if (!ctx || !sessionOK()) return;
     R(toKey + "/invites").push({ from: LS.getItem("party_name") || LS.getItem("party_acct_name"), page: ctx.page, code: ctx.code, title: ctx.title, t: Date.now() });
   }
   function renderToasts() {
@@ -186,6 +228,18 @@ var Acct = (() => {
         try { await fn($("ac-user").value.trim(), $("ac-pw").value); } catch (e) { $("ac-msg").textContent = e.message || String(e); }
       };
       $("ac-login").onclick = () => go(login); $("ac-reg").onclick = () => go(register);
+      return;
+    }
+    if (needRelogin) {
+      box.innerHTML = `<p class="note" style="color:#ffbe0b;">🔐 為了安全，網站更新了登入方式。請再輸入一次「${esc(LS.getItem("party_acct_name"))}」的密碼，這台裝置才能繼續同步與加好友（你的資料都還在）。</p>
+        <input type="password" id="ac-pw" placeholder="密碼" autocomplete="current-password">
+        <p class="note" id="ac-msg" style="color:#ff7597;">${esc(panelMsg)}</p>
+        <div class="row"><button class="btn btn-primary" id="ac-relogin">確認</button><button class="btn btn-sec" id="ac-out">登出</button></div>`;
+      $("ac-out").onclick = logout;
+      $("ac-relogin").onclick = async () => {
+        panelMsg = "";
+        try { await claimSession(key(), $("ac-pw").value); pulled = false; await pull(); renderPanel(); dot(); } catch (e) { panelMsg = e.message || String(e); renderPanel(); }
+      };
       return;
     }
     const ks = Object.keys(friendsCache), inn = ks.filter(k => friendsCache[k] === "in"), ok = ks.filter(k => friendsCache[k] === "ok"), out = ks.filter(k => friendsCache[k] === "out");
@@ -228,7 +282,8 @@ body{padding-bottom:58px}
     if (!logged()) return;
     const go = () => {
       if (!getDb()) return setTimeout(go, 300);
-      setupPresence(); watchFriends(); pull();
+      setupPresence(); watchFriends();
+      ensureAuth().then(() => { if (!sessionOK()) { needRelogin = true; dot(); } pull(); }).catch(() => { pull(); });
       document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
     };
     go();
