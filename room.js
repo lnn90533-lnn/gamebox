@@ -219,6 +219,12 @@ const Party = (() => {
     const box = $("ui-chat");
     box.innerHTML = Object.values(room.chat || {}).slice(-30).map(m => `<div class="chat-msg"><b style="color:#ff7597;">${esc(m.name)}：</b>${esc(m.txt)}</div>`).join("");
     box.scrollTop = box.scrollHeight;
+    if (window.Snd) {
+      if (st === "play" && window.__lastSt && window.__lastSt !== "play") Snd.play("start");
+      const nc = Object.keys(room.chat || {}).length;
+      if (window.__lastChat !== undefined && nc > window.__lastChat) Snd.play("chat");
+      window.__lastChat = nc; window.__lastSt = st;
+    }
     show("area-wait", st === "wait"); show("area-play", st === "play"); show("area-end", st === "end");
     if (st === "wait") {
       show("host-cfg", host); show("btn-start", host); show("txt-wait", !host);
@@ -250,6 +256,7 @@ const Party = (() => {
         if (!room || room.state !== "play" || !room.g) return;
         const d = room.g.deadline;
         $("ui-time").innerText = room.g.unlimited ? "♾️ 無限時間" : d && !room.g.hideTimer ? "⏳ " + Math.max(0, Math.ceil((d - now()) / 1000)) + "s" : "";
+        if (window.Snd && d && !room.g.hideTimer && !room.g.unlimited) Snd.tick(Math.ceil((d - now()) / 1000));
         if (G.frame) G.frame(G.fix(clean(room.g)), env);
         hostTick();
       }, 250);

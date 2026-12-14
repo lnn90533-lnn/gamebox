@@ -19,12 +19,12 @@ var Acct = (() => {
   // ===== 雲端存檔：寵物 + 錢包，時間較新者為準 =====
   const localTs = () => Number(LS.getItem("party_save_ts")) || 0;
   function localSave() {
-    return JSON.stringify({ ts: localTs(), wallet: LS.getItem("party_pet_wallet_v1") || "", pet: LS.getItem("party_pet_v2") || "", badge: LS.getItem("party_pet") || "" });
+    return JSON.stringify({ ts: localTs(), wallet: LS.getItem("party_pet_wallet_v1") || "", pet: LS.getItem("party_pet_v2") || "", badge: LS.getItem("party_pet") || "", prog: LS.getItem("party_prog_v1") || "" });
   }
   function applySave(s) {
     try {
       const o = JSON.parse(s);
-      ["party_pet_wallet_v1:wallet", "party_pet_v2:pet", "party_pet:badge"].forEach(p => {
+      ["party_pet_wallet_v1:wallet", "party_pet_v2:pet", "party_pet:badge", "party_prog_v1:prog"].forEach(p => {
         const [k, f] = p.split(":"); if (o[f]) LS.setItem(k, o[f]); else LS.removeItem(k);
       });
       LS.setItem("party_save_ts", String(o.ts || 0));
@@ -63,7 +63,8 @@ var Acct = (() => {
   }
   async function register(user, pw) {
     if (!NAME_RE.test(user)) throw new Error("帳號要 2～12 字，只能用中英文、數字、底線");
-    if (pw.length < 4) throw new Error("密碼至少 4 個字");
+    if (pw.length < 6) throw new Error("密碼至少 6 個字");
+    if (/^(.)\1+$/.test(pw) || ["123456", "1234567", "12345678", "password", "qwerty", "abc123", "111111", "000000", "123123", "654321"].indexOf(pw.toLowerCase()) >= 0 || pw.toLowerCase() === user.toLowerCase()) throw new Error("這個密碼太好猜了，請換一個");
     if (!getDb()) throw new Error("連線元件尚未載入");
     const k = user.toLowerCase(), salt = hex(crypto.getRandomValues(new Uint8Array(16))), h = await hashPw(pw, salt);
     const res = await R(k + "/auth").transaction(cur => cur ? undefined : { user, salt, hash: h, createdAt: Date.now() });
@@ -75,8 +76,15 @@ var Acct = (() => {
   }
   async function login(user, pw) {
     if (!getDb()) throw new Error("連線元件尚未載入");
+    const lk = JSON.parse(LS.getItem("party_login_fail") || "{}");
+    if (lk.until && Date.now() < lk.until) throw new Error("輸入錯誤太多次，請 " + Math.ceil((lk.until - Date.now()) / 1000) + " 秒後再試");
     const k = user.toLowerCase(), s = await R(k + "/auth").once("value"), a = s.val();
-    if (!a || (await hashPw(pw, a.salt)) !== a.hash) throw new Error("帳號或密碼錯誤");
+    if (!a || (await hashPw(pw, a.salt)) !== a.hash) {
+      const n = ((lk.n || 0) + 1);
+      LS.setItem("party_login_fail", JSON.stringify(n >= 5 ? { n: 0, until: Date.now() + 30000 * Math.min(8, n - 4) } : { n }));
+      throw new Error("帳號或密碼錯誤");
+    }
+    LS.removeItem("party_login_fail");
     const [p, sv] = await Promise.all([R(k + "/profile").once("value"), R(k + "/save").once("value")]);
     const v = sv.val(); let ts = 0; try { ts = v ? JSON.parse(v).ts || 0 : 0; } catch (e) {}
     if (v && ts >= localTs()) applySave(v);   // 雲端較新（或同樣新）：用雲端
@@ -85,7 +93,7 @@ var Acct = (() => {
   function logout() {
     if (!confirm("確定登出？\n這台裝置上的寵物與錢包會清掉，但雲端有存檔，下次登入就會回來。")) return;
     if (getDb()) getDb().ref("presence/" + key()).remove();
-    ["party_acct", "party_acct_name", "party_pet_wallet_v1", "party_pet_v2", "party_pet", "party_save_ts"].forEach(x => LS.removeItem(x));
+    ["party_acct", "party_acct_name", "party_pet_wallet_v1", "party_pet_v2", "party_pet", "party_prog_v1", "party_save_ts"].forEach(x => LS.removeItem(x));
     LS.setItem("party_uid", "u_" + Math.random().toString(36).slice(2, 9));
     location.reload();
   }
@@ -169,7 +177,7 @@ var Acct = (() => {
     if (!logged()) {
       box.innerHTML = `<p class="note">登入後，寵物、金幣與頭貼可以在不同手機／電腦同步，也能加好友、邀請好友一起玩。</p>
         <input type="text" id="ac-user" placeholder="帳號（2～12 字）" maxlength="12" autocomplete="username">
-        <input type="password" id="ac-pw" placeholder="密碼（至少 4 字）" autocomplete="current-password">
+        <input type="password" id="ac-pw" placeholder="密碼（至少 6 字）" autocomplete="current-password">
         <p class="note" id="ac-msg" style="color:#ff7597;"></p>
         <div class="row"><button class="btn btn-primary" id="ac-login">登入</button><button class="btn btn-green" id="ac-reg">註冊新帳號</button></div>
         <p class="note">⚠️ 這是小型派對網站，安全性不比銀行。請不要使用你在其他網站用過的密碼。</p>`;

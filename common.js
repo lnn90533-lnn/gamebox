@@ -148,6 +148,8 @@ function claimReward(players, uid, gameKey) {
   const me = players[uid];
   if (!me) return "";
   const ids = Object.keys(players), score = me.score || 0;
+  const page = (location.pathname.split("/").pop() || "").replace(".html", "");
+  const rank0 = 1 + ids.filter(id => (players[id].score || 0) > score).length;
   let msg;
   if (score <= 0) {
     msg = "本局沒有得分，沒有獎勵，下次加油！";
@@ -173,6 +175,7 @@ function claimReward(players, uid, gameKey) {
       msg = "第 " + rank + " 名，前三名才有獎勵，下次加油！";
     }
   }
+  if (window.Quest) { try { const q = Quest.record(page, rank0, ids.length, score); if (q) msg += "\n" + q; } catch (e) {} }
   done[gameKey] = msg;
   localStorage.setItem("party_reward_result_v1", JSON.stringify(Object.fromEntries(Object.entries(done).slice(-50))));
   return msg;
@@ -210,6 +213,7 @@ function joinBlocked(room, uid) {
 }
 
 document.write('<script src="pixicons.js?v=3"><\/script>');
+document.write('<script src="quest.js?v=' + Date.now() + '"><\/script>');
 document.write('<script src="account.js?v=' + Date.now() + '"><\/script>');
 
 
