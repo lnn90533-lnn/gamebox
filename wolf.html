@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🐺 魔界狼人殺 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.banner { text-align:center; font-weight:900; font-size:1.1rem; padding:8px; border:3px solid #4a2c6b; background:#1a1025; margin-bottom:6px; }
+.banner.night { background:#0d0a1f; border-color:#3a3a8a; color:#9fb0ff; } .banner.day { background:#3a2a10; border-color:#ffbe0b; color:#ffbe0b; }
+.role { text-align:center; padding:8px; border:3px solid #ffbe0b; background:#2a1a40; margin:6px 0; }
+.role b { font-size:1.2rem; display:block; } .role.wolf { border-color:#ff4d6d; } .role.wolf b { color:#ff4d6d; }
+.tgt { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:8px 0; }
+.tgt .btn.on { outline:4px solid #ffbe0b; }
+.roster { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:6px 0; }
+.roster span { border:2px solid #4a2c6b; padding:2px 8px; font-size:.85rem; }
+.roster span.dead { opacity:.45; text-decoration:line-through; }
+.roster span.w { border-color:#ff4d6d; color:#ff4d6d; }
+.dawn { background:#1a1025; border:2px solid #4a2c6b; padding:8px 10px; margin:6px 0; line-height:1.6; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+.res-line .plus { color:#8ac926; font-weight:bold; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const RN = { wolf: "🐺 狼人", seer: "🔮 預言家", witch: "🧪 女巫", vil: "🧑 平民" };
+const NIGHT_MS = 25000, SHOW_MS = 12000;
+const alive = g => g.order.filter(id => !g.dead[id]);
+const isW = (g, id) => g.roles[id] === "wolf";
+const actor = (g, env, role) => g.order.find(id => g.roles[id] === role && !g.dead[id] && env.present(id) && env.online(id));
+function setPhase(g, env, ph, role) {
+  g.phase = ph;
+  g.deadline = env.now() + (role === null || actor(g, env, role) ? NIGHT_MS : 5000 + Math.floor(Math.random() * 6000));
+  if (role !== null && !actor(g, env, role)) g.fakeWait = 1; else g.fakeWait = 0;
+}
+function winner(g) {
+  const a = alive(g), w = a.filter(id => isW(g, id)).length;
+  if (w === 0) return "good";
+  if (w >= a.length - w) return "wolf";
+  return "";
+}
+function endGame(g, env, who) {
+  g.winner = who; g.phase = "reveal"; g.deadline = env.now() + SHOW_MS;
+  g.order.forEach(id => { const win = (who === "wolf") === isW(g, id); if (win) g.scores[id] = (g.scores[id] || 0) + 3 + (g.dead[id] ? 0 : 1); });
+  pushLog(g, who === "wolf" ? "狼人獲勝！" : "好人獲勝！");
+}
+function startNight(g, env) { g.night++; g.wv = {}; g.seerDone = 0; g.witchDone = 0; g.saved = 0; g.poison = ""; g.victim = ""; setPhase(g, env, "night_wolf", "wolf"); }
+function resolveWolf(g, env) {
+  const c = {}; Object.keys(g.wv).forEach(u => { c[g.wv[u]] = (c[g.wv[u]] || 0) + 1; });
+  let pool = Object.keys(c); const mx = Math.max(0, ...Object.values(c)); pool = pool.filter(k => c[k] === mx);
+  if (!pool.length) pool = alive(g).filter(id => !isW(g, id));
+  g.victim = pool[Math.floor(Math.random() * pool.length)] || "";
+  setPhase(g, env, "night_seer", "seer");
+}
+function dawn(g, env) {
+  const died = [];
+  if (g.victim && !g.saved) { g.dead[g.victim] = 1; died.push(g.victim); }
+  if (g.poison && !g.dead[g.poison]) { g.dead[g.poison] = 1; died.push(g.poison); }
+  g.dawn = died.length ? "☀️ 天亮了。昨晚死亡的是：" + died.map(id => env.name(id)).join("、") : "☀️ 天亮了。昨晚是平安夜，沒有人死亡。";
+  pushLog(g, g.dawn);
+  const w = winner(g); if (w) { endGame(g, env, w); return; }
+  g.phase = "day"; g.votes = {}; g.deadline = env.now() + g.dayMs;
+}
+function execute(g, env) {
+  const c = {}; Object.keys(g.votes).forEach(u => { if (!g.dead[u]) c[g.votes[u]] = (c[g.votes[u]] || 0) + 1; });
+  const mx = Math.max(0, ...Object.values(c)), top = Object.keys(c).filter(k => c[k] === mx);
+  if (top.length === 1) { const id = top[0]; g.dead[id] = 1; g.dawn = "⚖️ 投票結果：" + env.name(id) + " 被放逐了，身分是「" + RN[g.roles[id]] + "」"; }
+  else g.dawn = "⚖️ 投票平手或沒有人投票，沒有人被放逐";
+  pushLog(g, g.dawn);
+  const w = winner(g); if (w) { endGame(g, env, w); return; }
+  startNight(g, env);
+}
+Party.start({
+  node: "wolf_rooms", icon: "🐺", title: "魔界狼人殺", min: 5, max: 10,
+  cfg: [{ id: "day", label: "☀️ 白天討論＋投票時間：", def: 120, options: [[75, "75 秒（緊湊）"], [120, "2 分鐘（標準）"], [240, "4 分鐘（慢慢吵）"]] }],
+  rules: "1. 每人有秘密身分：<b>狼人</b>（5～6 人 1 隻、7～8 人 2 隻、9～10 人 3 隻）、<b>預言家</b>、<b>女巫</b>，其餘是<b>平民</b>。<br>2. 夜晚：狼人投票選一人殺害；預言家查驗一人是不是狼人；女巫有一瓶解藥（救昨晚被殺的人）和一瓶毒藥（毒死一人），各只能用一次，每晚最多用一瓶。<br>3. 白天：公布死者，大家在聊天室討論，然後投票放逐一人（平手則無人出局），被放逐者會公開身分。<br>4. 狼人全部出局，好人獲勝；狼人數量大於等於好人，狼人獲勝。<br>5. 死掉的人請保持安靜，不要在聊天室透露資訊。獲勝陣營每人 +3 分，存活者再 +1。",
+  html: `<div class="banner" id="wf-banner"></div><div class="role" id="wf-role"></div><div class="roster" id="wf-roster"></div>
+    <div class="dawn hidden" id="wf-dawn"></div><div id="wf-act"></div><p class="note" id="wf-note"></p><div id="wf-res"></div>`,
+  init(ids, cfg, env) {
+    const n = ids.length, wc = n >= 9 ? 3 : n >= 7 ? 2 : 1, sh = shuffled(ids), roles = {};
+    sh.forEach((id, i) => { roles[id] = i < wc ? "wolf" : i === wc ? "seer" : i === wc + 1 ? "witch" : "vil"; });
+    const g = { order: shuffled(ids), roles, dead: {}, night: 0, dayMs: (cfg.day || 120) * 1000, scores: {}, wv: {}, votes: {}, seen: {}, saveUsed: 0, poisonUsed: 0, log: [], phase: "night_wolf", dawn: "" };
+    ids.forEach(id => { g.scores[id] = 0; });
+    g.night = 1; g.phase = "night_wolf"; g.fakeWait = 0; g.deadline = env.now() + NIGHT_MS;
+    return g;
+  },
+  fix(g) { ["roles", "dead", "wv", "votes", "seen", "scores"].forEach(k => { g[k] = g[k] || {}; }); g.log = g.log || []; return g; },
+  badge(g, id) { return g.dead[id] ? "💀" : ""; },
+  action(g, uid, a, env) {
+    if (g.dead[uid] && g.phase !== "reveal") return;
+    const okT = (v, ex) => v && g.order.indexOf(v) >= 0 && !g.dead[v] && v !== ex;
+    if (a.t === "wolfvote" && g.phase === "night_wolf" && isW(g, uid) && okT(a.v) && !isW(g, a.v)) g.wv[uid] = a.v;
+    else if (a.t === "check" && g.phase === "night_seer" && g.roles[uid] === "seer" && !g.seerDone && okT(a.v, uid)) { g.seen[a.v] = isW(g, a.v) ? 1 : 0; g.seerDone = 1; }
+    else if (a.t === "witch" && g.phase === "night_witch" && g.roles[uid] === "witch" && !g.witchDone) {
+      if (a.k === "save" && !g.saveUsed && g.victim) { g.saved = 1; g.saveUsed = 1; g.witchDone = 1; }
+      else if (a.k === "poison" && !g.poisonUsed && okT(a.v, uid)) { g.poison = a.v; g.poisonUsed = 1; g.witchDone = 1; }
+      else if (a.k === "pass") g.witchDone = 1;
+    } else if (a.t === "vote" && g.phase === "day" && okT(a.v, uid)) g.votes[uid] = a.v;
+  },
+  tick(g, env) {
+    const late = env.now() >= g.deadline;
+    if (g.phase === "night_wolf") {
+      const ws = alive(g).filter(id => isW(g, id) && env.present(id) && env.online(id));
+      if (g.fakeWait ? late : (ws.every(id => g.wv[id]) || late)) resolveWolf(g, env);
+    } else if (g.phase === "night_seer") { if (g.fakeWait ? late : (g.seerDone || late)) setPhase(g, env, "night_witch", "witch"); }
+    else if (g.phase === "night_witch") { if (g.fakeWait ? late : (g.witchDone || late)) dawn(g, env); }
+    else if (g.phase === "day") {
+      const who = alive(g).filter(id => env.present(id) && env.online(id));
+      if ((who.length && who.every(id => g.votes[id])) || late) execute(g, env);
+    } else if (g.phase === "reveal" && late) g.over = true;
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, role = g.roles[me], dead = !!g.dead[me], ph = g.phase;
+    const night = ph.indexOf("night") === 0;
+    const bn = $("wf-banner"); bn.className = "banner " + (night ? "night" : "day");
+    bn.innerText = ph === "reveal" ? (g.winner === "wolf" ? "🐺 狼人獲勝！" : "🧑 好人獲勝！") : night ? "🌙 第 " + g.night + " 夜：天黑請閉眼" : "☀️ 第 " + g.night + " 天：討論與投票";
+    $("wf-role").className = "role " + (role === "wolf" ? "wolf" : "");
+    const mates = role === "wolf" ? g.order.filter(id => isW(g, id) && id !== me).map(id => env.name(id)) : [];
+    $("wf-role").innerHTML = `<b>你的身分：${RN[role]}${dead ? "（已出局）" : ""}</b>` + (role === "wolf" && mates.length ? `<div class="note">你的同伴：${esc(mates.join("、"))}</div>` : "") + (role === "seer" ? `<div class="note">查驗紀錄：${Object.keys(g.seen).map(id => esc(env.name(id)) + (g.seen[id] ? "＝狼人" : "＝好人")).join("、") || "（尚無）"}</div>` : "") + (role === "witch" ? `<div class="note">解藥：${g.saveUsed ? "已用" : "可用"}　毒藥：${g.poisonUsed ? "已用" : "可用"}</div>` : "");
+    $("wf-roster").innerHTML = g.order.map(id => `<span class="${g.dead[id] ? "dead" : ""} ${(isW(g, id) && (ph === "reveal" || (role === "wolf" && !dead && false))) ? "w" : ""}">${esc(env.name(id))}${ph === "reveal" ? "（" + RN[g.roles[id]] + "）" : ""}${g.dead[id] ? " 💀" : ""}</span>`).join("");
+    const dw = $("wf-dawn"); dw.classList.toggle("hidden", !(g.dawn && !night)); dw.innerText = g.dawn || "";
+    const tg = (list, act, key, sel) => `<div class="tgt">` + list.map(id => `<button class="btn btn-sec ${sel === id ? "on" : ""}" data-act='${JSON.stringify(Object.assign({}, act, { v: id }))}'>${esc(env.name(id))}</button>`).join("") + `</div>`;
+    let h = "", note = "";
+    const others = alive(g).filter(id => id !== me);
+    if (dead && ph !== "reveal") note = "你已出局，請安靜旁觀，不要在聊天室透露任何資訊。";
+    else if (ph === "night_wolf") {
+      if (role === "wolf") { h = `<div class="note">🐺 選一個要殺的人（同伴的投票：${g.order.filter(id => isW(g, id) && g.wv[id]).map(id => esc(env.name(id)) + "→" + esc(env.name(g.wv[id]))).join("、") || "尚無"}）</div>` + tg(alive(g).filter(id => !isW(g, id)), { t: "wolfvote" }, "", g.wv[me]); }
+      else note = "夜晚降臨… 狼人正在行動";
+    } else if (ph === "night_seer") {
+      if (role === "seer") h = g.seerDone ? `<div class="note">你已查驗完畢，結果在上面的紀錄。</div>` : `<div class="note">🔮 選一個人查驗他是不是狼人</div>` + tg(others.filter(id => g.seen[id] === undefined), { t: "check" });
+      else note = "夜晚降臨… 預言家正在行動";
+    } else if (ph === "night_witch") {
+      if (role === "witch") {
+        const vic = g.victim && !g.dead[g.victim] ? env.name(g.victim) : "";
+        h = g.witchDone ? `<div class="note">你已做出選擇。</div>` : `<div class="note">🧪 今晚被狼人殺害的是：<b>${esc(vic || "（沒有人）")}</b></div>` +
+          `<div class="tgt"><button class="btn btn-primary" ${g.saveUsed || !vic ? "disabled" : ""} data-act='{"t":"witch","k":"save"}'>💊 用解藥救他</button><button class="btn btn-sec" data-act='{"t":"witch","k":"pass"}'>⏭️ 什麼都不做</button></div>` +
+          (g.poisonUsed ? "" : `<div class="note">☠️ 或用毒藥毒一個人：</div>` + tg(others, { t: "witch", k: "poison" }));
+      } else note = "夜晚降臨… 女巫正在行動";
+    } else if (ph === "day") {
+      const n = Object.keys(g.votes).filter(u => !g.dead[u]).length;
+      h = `<div class="note">🗳️ 投票放逐一人（已投 ${n} / ${alive(g).length}）</div>` + tg(others, { t: "vote" }, "", g.votes[me]);
+      note = "在聊天室討論吧！可以隨時改票，全員投完會立刻結算。";
+    } else if (ph === "reveal") note = "遊戲結束，揭曉所有人的身分！";
+    $("wf-act").innerHTML = h; $("wf-note").innerText = note;
+    $("wf-res").innerHTML = "";
+  },
+  endHtml(g, env) {
+    return `<div class="res-line"><span>${g.winner === "wolf" ? "🐺 狼人陣營獲勝" : "🧑 好人陣營獲勝"}</span></div>` + g.order.map(id => `<div class="res-line"><span>${esc(env.name(id))}</span><span>${RN[g.roles[id]]}${g.dead[id] ? " 💀" : ""}</span></div>`).join("");
+  }
+});
+</script>
+</body>
+</html>

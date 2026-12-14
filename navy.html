@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚓ 魔界海戰 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
+<script>
+["firebase-app-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.ng { max-width:440px; display:grid; grid-template-columns:repeat(8,1fr); gap:3px; margin:6px 0; }
+.nc { aspect-ratio:1; border:2px solid #000; background:#1d3b6b; display:flex; align-items:center; justify-content:center; font-size:1.05rem; padding:0; color:#fff; cursor:default; }
+.nc.sh { background:#3a6ea5; } .nc.me { background:#8a8fa8; }
+.nc.hit { background:#ff4d6d; } .nc.miss { background:#16315a; color:#9bc; }
+.nc.sunk { background:#7a0f2a; }
+.nc.try { cursor:crosshair; } .nc.try:active { background:#ffbe0b; }
+.nlab { font-size:.85rem; color:#b388ff; margin-top:6px; font-weight:bold; }
+.nbtn { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+.nbtn .btn { width:auto; padding:6px 10px; margin:0; font-size:.85rem; }
+.nbtn .btn.on { outline:3px solid #ffbe0b; }
+.turnbar { text-align:center; font-weight:bold; padding:6px; border:3px solid #4a2c6b; background:#1a1025; margin-bottom:4px; }
+.turnbar.me { border-color:#ffbe0b; color:#ffbe0b; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const N = 8, SHIPS = [4, 3, 3, 2, 2], PLACE_MS = 100000;
+const cellsOf = s => s ? s.split(";").map(x => x.split(",").map(Number)) : [];
+const shotsOf = s => s ? s.split(",").map(Number) : [];
+function validFleet(str) {
+  const sh = cellsOf(String(str || "")); if (sh.length !== SHIPS.length) return false;
+  if (sh.map(x => x.length).sort().join() !== SHIPS.slice().sort().join()) return false;
+  const seen = {};
+  for (const c of sh) {
+    if (c.some(x => !(x >= 0 && x < N * N) || seen[x]++)) return false;
+    c.sort((a, b) => a - b);
+    const row = c.every(x => Math.floor(x / N) === Math.floor(c[0] / N)) && c.every((x, i) => x === c[0] + i);
+    const col = c.every(x => x % N === c[0] % N) && c.every((x, i) => x === c[0] + i * N);
+    if (!(row || col)) return false;
+  }
+  return true;
+}
+function randFleet() {
+  const used = {}, out = [];
+  for (const len of SHIPS) {
+    for (let t = 0; t < 500; t++) {
+      const h = Math.random() < .5, r = Math.floor(Math.random() * N), c = Math.floor(Math.random() * N);
+      const cells = []; for (let k = 0; k < len; k++) cells.push(h ? r * N + c + k : (r + k) * N + c);
+      if ((h ? c + len : r + len) > N || cells.some(x => used[x])) continue;
+      cells.forEach(x => used[x] = 1); out.push(cells); break;
+    }
+  }
+  return out.map(x => x.join(",")).join(";");
+}
+const other = (g, id) => g.order.find(x => x !== id);
+function sunkCells(fleetStr, shotsStr) {
+  const sh = {}; shotsOf(shotsStr).forEach(x => sh[x] = 1); const out = {};
+  cellsOf(fleetStr).forEach(c => { if (c.every(x => sh[x])) c.forEach(x => out[x] = 1); });
+  return out;
+}
+function fire(g, uid, i, env) {
+  const foe = other(g, uid), mine = shotsOf(g.sh[uid] || "");
+  if (g.phase !== "battle" || g.turn !== uid || !(i >= 0 && i < N * N) || mine.indexOf(i) >= 0) return;
+  mine.push(i); g.sh[uid] = mine.join(",");
+  const fl = {}; cellsOf(g.fleet[foe]).forEach(c => c.forEach(x => fl[x] = 1));
+  const hit = !!fl[i];
+  g.last = { u: uid, i, hit: hit ? 1 : 0 };
+  if (hit) {
+    const total = Object.keys(fl).length, got = mine.filter(x => fl[x]).length;
+    if (got >= total) { g.winner = uid; g.scores[uid] = 1; g.over = true; pushLog(g, env.name(uid) + " 擊沉了所有艦艇！"); return; }
+  } else g.turn = foe;
+  g.deadline = env.now() + g.turnMs;
+}
+Party.start({
+  node: "navy_rooms", icon: "⚓", title: "魔界海戰", min: 2, max: 2,
+  cfg: [{ id: "sec", label: "⏳ 每次開炮時間：", def: 20, options: [[12, "12 秒"], [20, "20 秒"], [35, "35 秒"]] }],
+  rules: "1. 雙人對戰。雙方各有 5 艘艦艇（長度 4、3、3、2、2），先在 8×8 海域<b>秘密佈陣</b>。<br>2. 佈陣：點選艦艇、選橫或直，再點海域格子放置；也可以「隨機佈陣」。時間到會自動隨機。<br>3. 輪流開炮，點對方海域的一格。<b>命中可以再開一炮</b>，沒命中換對方。<br>4. 一艘艦艇的每一格都被擊中就會沉沒。<br>5. 先擊沉對方<b>所有艦艇</b>的人獲勝。",
+  html: `<div class="turnbar" id="nv-turn"></div>
+    <div id="nv-place" class="hidden"><div class="nlab">你的艦隊（點艦艇，再點格子放置）</div><div class="nbtn" id="nv-ships"></div><div class="nbtn"><button class="btn btn-sec" id="nv-rot">↔ 橫放</button><button class="btn btn-sec" id="nv-rand">🎲 隨機佈陣</button><button class="btn btn-sec" id="nv-clr">🗑 清除</button><button class="btn btn-primary" id="nv-ok">✅ 佈陣完成</button></div><div class="ng" id="nv-pg"></div></div>
+    <div id="nv-battle" class="hidden"><div class="nlab">🎯 敵方海域（點格子開炮）</div><div class="ng" id="nv-eg"></div><div class="nlab">🛡️ 我方艦隊</div><div class="ng" id="nv-mg"></div></div>
+    <p class="note" id="nv-note"></p>`,
+  init(ids, cfg, env) {
+    const g = { order: shuffled(ids), phase: "place", fleet: {}, sh: {}, ready: {}, scores: {}, turnMs: (cfg.sec || 20) * 1000, log: [], turn: "" };
+    ids.forEach(id => { g.scores[id] = 0; });
+    g.deadline = env.now() + PLACE_MS;
+    return g;
+  },
+  fix(g) { ["fleet", "sh", "ready", "scores"].forEach(k => { g[k] = g[k] || {}; }); g.log = g.log || []; return g; },
+  badge(g, id) { return g.turn === id && g.phase === "battle" ? "🎯" : ""; },
+  action(g, uid, a, env) {
+    if (a.t === "ready" && g.phase === "place" && !g.ready[uid]) {
+      if (!validFleet(a.f)) return;
+      g.fleet[uid] = String(a.f); g.ready[uid] = 1;
+    } else if (a.t === "fire") fire(g, uid, +a.i, env);
+  },
+  tick(g, env) {
+    if (g.phase === "place") {
+      g.order.forEach(id => { if (!g.ready[id] && (env.now() >= g.deadline || !env.present(id))) { g.fleet[id] = randFleet(); g.ready[id] = 1; } });
+      if (g.order.every(id => g.ready[id])) { g.phase = "battle"; g.turn = g.order[Math.floor(Math.random() * 2)]; g.deadline = env.now() + g.turnMs; pushLog(g, "開戰！" + env.name(g.turn) + " 先攻"); }
+    } else if (g.phase === "battle") {
+      const gone = g.order.find(id => !env.present(id));
+      if (gone) { g.winner = other(g, gone); g.scores[g.winner] = 1; g.over = true; pushLog(g, env.name(gone) + " 離開了，" + env.name(g.winner) + " 獲勝"); return; }
+      if (env.now() >= g.deadline) {
+        const mine = shotsOf(g.sh[g.turn] || ""), free = []; for (let i = 0; i < N * N; i++) if (mine.indexOf(i) < 0) free.push(i);
+        if (free.length) fire(g, g.turn, free[Math.floor(Math.random() * free.length)], env);
+      }
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, foe = other(g, me), tb = $("nv-turn");
+    const placing = g.phase === "place";
+    $("nv-place").classList.toggle("hidden", !placing); $("nv-battle").classList.toggle("hidden", placing);
+    window.__nvG = g;
+    if (placing) {
+      tb.className = "turnbar"; tb.innerText = g.ready[me] ? "✅ 你已完成佈陣，等對手..." : "⚓ 佈陣時間（時間到會自動隨機佈陣）";
+      if (!window.__nv) window.__nv = { ships: SHIPS.map(() => null), sel: 0, h: true };
+      const nv = window.__nv, locked = !!g.ready[me];
+      const mine = {}; nv.ships.forEach(c => c && c.forEach(x => mine[x] = 1));
+      $("nv-ships").innerHTML = SHIPS.map((l, i) => `<button class="btn btn-sec ${nv.sel === i ? "on" : ""}" data-s="${i}" ${locked ? "disabled" : ""}>${"■".repeat(l)}${nv.ships[i] ? " ✔" : ""}</button>`).join("");
+      $("nv-rot").innerText = nv.h ? "↔ 橫放" : "↕ 直放";
+      $("nv-ok").disabled = locked || nv.ships.some(x => !x);
+      let h = ""; for (let i = 0; i < N * N; i++) h += `<button class="nc ${mine[i] ? "me" : ""}" data-i="${i}" ${locked ? "disabled" : ""}></button>`;
+      $("nv-pg").innerHTML = h;
+    } else {
+      const my = g.fleet[me], foeF = g.fleet[foe], myShots = shotsOf(g.sh[me] || ""), foeShots = shotsOf(g.sh[foe] || "");
+      const foeCells = {}; cellsOf(foeF).forEach(c => c.forEach(x => foeCells[x] = 1));
+      const myCells = {}; cellsOf(my).forEach(c => c.forEach(x => myCells[x] = 1));
+      const sunkE = sunkCells(foeF, g.sh[me] || ""), sunkM = sunkCells(my, g.sh[foe] || "");
+      const myTurn = g.turn === me && !g.over;
+      tb.className = "turnbar" + (myTurn ? " me" : "");
+      tb.innerText = myTurn ? "🎯 輪到你開炮！" : "輪到 " + env.name(g.turn) + " 開炮...";
+      let e = ""; for (let i = 0; i < N * N; i++) { const s = myShots.indexOf(i) >= 0, hit = s && foeCells[i];
+        e += `<button class="nc ${s ? (sunkE[i] ? "sunk" : hit ? "hit" : "miss") : "try"}" data-i="${i}" ${(s || !myTurn) ? "disabled" : ""}>${s ? (hit ? "💥" : "•") : ""}</button>`; }
+      $("nv-eg").innerHTML = e;
+      let m = ""; for (let i = 0; i < N * N; i++) { const s = foeShots.indexOf(i) >= 0, ship = myCells[i];
+        m += `<button class="nc ${s ? (ship ? (sunkM[i] ? "sunk" : "hit") : "miss") : (ship ? "me" : "")}" disabled>${s ? (ship ? "💥" : "•") : ""}</button>`; }
+      $("nv-mg").innerHTML = m;
+      const L = g.last; $("nv-note").innerText = L ? (env.name(L.u) + " 開炮" + (L.hit ? "：命中！" : "：沒打中")) : "";
+      $("nv-eg").querySelectorAll("button.try").forEach(b => b.onclick = () => Party.env.act({ t: "fire", i: +b.dataset.i }));
+    }
+    if (placing) $("nv-note").innerText = "";
+  },
+  endHtml(g, env) {
+    const sunkAll = id => cellsOf(g.fleet[id]).map(c => c.join(",")).length;
+    return `<div class="res-line"><span>🏆 ${esc(env.name(g.winner))} 獲勝！</span></div>`;
+  }
+});
+(function () {
+  const $ = id => document.getElementById(id);
+  const nv = () => (window.__nv = window.__nv || { ships: SHIPS.map(() => null), sel: 0, h: true });
+  const rerender = () => { const g = window.__nvG; if (g) { /* 重畫佈陣區 */ const ev = new Event("nv"); document.dispatchEvent(ev); } };
+  function redrawPlace() {
+    const g = window.__nvG, v = nv(); if (!g || g.phase !== "place") return;
+    const mine = {}; v.ships.forEach(c => c && c.forEach(x => mine[x] = 1));
+    $("nv-pg").querySelectorAll(".nc").forEach(b => b.classList.toggle("me", !!mine[+b.dataset.i]));
+    $("nv-ships").querySelectorAll("button").forEach(b => { const i = +b.dataset.s; b.className = "btn btn-sec" + (v.sel === i ? " on" : ""); b.innerText = "■".repeat(SHIPS[i]) + (v.ships[i] ? " ✔" : ""); });
+    $("nv-rot").innerText = v.h ? "↔ 橫放" : "↕ 直放"; $("nv-ok").disabled = v.ships.some(x => !x);
+  }
+  $("nv-ships").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (b) { nv().sel = +b.dataset.s; redrawPlace(); } });
+  $("nv-rot").onclick = () => { nv().h = !nv().h; redrawPlace(); };
+  $("nv-clr").onclick = () => { nv().ships = SHIPS.map(() => null); redrawPlace(); };
+  $("nv-rand").onclick = () => { nv().ships = randFleet().split(";").map(s => s.split(",").map(Number)).sort((a, b) => b.length - a.length); redrawPlace(); };
+  $("nv-pg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-i]"); const g = window.__nvG; if (!b || !g || g.phase !== "place" || g.ready[Party.env.uid]) return;
+    const v = nv(), i = +b.dataset.i, len = SHIPS[v.sel], r = Math.floor(i / N), c = i % N;
+    if ((v.h ? c + len : r + len) > N) return;
+    const cells = []; for (let k = 0; k < len; k++) cells.push(v.h ? i + k : i + k * N);
+    const others = {}; v.ships.forEach((s, j) => { if (s && j !== v.sel) s.forEach(x => others[x] = 1); });
+    if (cells.some(x => others[x])) return;
+    v.ships[v.sel] = cells;
+    const nx = v.ships.findIndex(x => !x); if (nx >= 0) v.sel = nx;
+    redrawPlace();
+  });
+  $("nv-ok").onclick = () => {
+    const v = nv(); if (v.ships.some(x => !x)) return;
+    Party.env.act({ t: "ready", f: v.ships.map(s => s.join(",")).join(";") });
+  };
+})();
+</script>
+</body>
+</html>

@@ -293,3 +293,8 @@ img.pix.px { image-rendering: pixelated; }
 .pixel-card .card-text { aspect-ratio: 3/2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; background:linear-gradient(135deg,#3b1d5e,#7b2d8f); border:4px solid #000; filter:none; box-shadow:3px 3px 0 #000; text-align:center; color:#fff; }
 .pixel-card .card-text b { font-size:1.25rem; text-shadow:2px 2px 0 #000; }
 .pixel-card .card-text small { color:#ffbe0b; letter-spacing:2px; font-size:.7rem; }
+
+.cat-tabs { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:6px 0 14px; }
+.cat-tabs button { font-family:inherit; font-weight:bold; font-size:.95rem; padding:6px 16px; background:#2a1a40; color:#d9c8ff; border:3px solid #000; box-shadow:3px 3px 0 #000; cursor:pointer; }
+.cat-tabs button.on { background:#ffbe0b; color:#000; }
+@media (max-width: 520px) { .cat-tabs { gap:6px; } .cat-tabs button { padding:5px 12px; font-size:.85rem; } }
