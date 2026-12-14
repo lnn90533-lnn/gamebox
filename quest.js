@@ -47,7 +47,7 @@ var Snd = (function () {
 
 var Quest = (function () {
   var KEY = "party_prog_v1";
-  var CAT = { lie: "party", bingo: "party", auction: "party", rich: "party", wave: "party", mem: "party", ab: "logic", soup: "logic", spy: "logic", wolf: "logic", bomb: "duel", loot: "duel", dice: "duel", reflex: "duel", navy: "duel", fake: "draw", soul: "draw", tele: "draw" };
+  var CAT = { lie: "party", bingo: "party", auction: "party", rich: "party", wave: "party", mem: "party", ty: "party", ab: "logic", soup: "logic", spy: "logic", wolf: "logic", bomb: "duel", loot: "duel", dice: "duel", reflex: "duel", navy: "duel", fake: "draw", soul: "draw", tele: "draw" };
   var CATN = { party: "派對", logic: "推理", duel: "對戰", draw: "畫畫" }, TOTAL = Object.keys(CAT).length;
   var POOL = [
     { id: "play2", t: "玩 2 局任意遊戲", goal: 2, r: [2, 15] }, { id: "play4", t: "玩 4 局任意遊戲", goal: 4, r: [3, 25] },

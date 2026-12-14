@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧠 魔界默契大考驗 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
+<script src="fbconfig.js"></script>
+<script>
+["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.opt { display:block; width:100%; text-align:left; margin:8px 0; padding:12px; font-size:1.05rem; font-weight:bold; background:#2a1a40; color:#fff; border:3px solid #4a2c6b; box-shadow:3px 3px 0 #000; cursor:pointer; font-family:inherit; }
+.opt.mine { border-color:#ffbe0b; background:#4a3000; }
+.opt.top { border-color:#8ac926; }
+.opt .who { display:block; font-size:0.78rem; font-weight:normal; color:#ccc; margin-top:4px; }
+.opt .cnt { float:right; color:#ffbe0b; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; display:flex; justify-content:space-between; gap:8px; }
+.res-line .plus { color:#8ac926; font-weight:bold; }
+.pickstate { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:8px 0; }
+.pickstate span { border:2px solid #4a2c6b; padding:2px 8px; font-size:0.8rem; }
+.pickstate span.ok { border-color:#8ac926; color:#8ac926; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const QS = [["約會最讓你扣分的是？", ["遲到30分鐘", "一直滑手機", "吃東西很大聲", "對服務生很兇"]], ["末日只能帶一樣東西？", ["手機", "零食", "刀", "朋友"]], ["哪種人最難相處？", ["愛抱怨", "愛炫耀", "愛遲到", "愛說教"]], ["中樂透1億，第一件事？", ["辭職", "買房", "旅行", "全部存起來"]], ["最不能忍受的室友習慣？", ["不洗碗", "半夜吵", "帶人回家", "亂用我的東西"]], ["最想擁有的超能力？", ["隱形", "飛行", "讀心", "時間暫停"]], ["朋友借錢不還，你會？", ["直接開口要", "暗示一下", "算了當送他", "從此疏遠"]], ["最適合形容這群人的動物？", ["貓", "狗", "豬", "烏鴉"]], ["最容易讓人破產的是？", ["手搖飲", "網購", "抽卡", "旅行"]], ["半夜肚子餓，你會？", ["泡麵", "點外送", "忍到天亮", "翻冰箱"]], ["最討厭哪種群組訊息？", ["已讀不回", "長輩圖", "一直@全體", "半夜洗版"]], ["被關在電梯一小時，你會？", ["滑手機", "大聲唱歌", "睡覺", "研究逃生"]], ["最爛的告白地點？", ["廁所", "公司會議", "葬禮", "直播中"]], ["最像哪個身份？", ["魔王", "勇者", "路人村民", "吟遊詩人"]], ["最不想被發現的東西？", ["搜尋紀錄", "相簿", "訊息", "存款"]], ["旅行時最容易吵架的原因？", ["行程", "吃什麼", "錢", "睡太晚"]], ["最想重來的人生階段？", ["小學", "國高中", "大學", "不想重來"]], ["最恐怖的服務？", ["客服轉接", "自助結帳", "AI 客服", "語音訂位"]], ["吃火鍋最不能少？", ["肉片", "蔬菜盤", "火鍋料", "飲料"]], ["最治癒的事？", ["睡到自然醒", "吃甜點", "看寵物", "下班"]], ["最容易在群組被爆料的是？", ["黑歷史", "戀愛史", "省錢偏方", "酒後失態"]], ["下雨天你會？", ["待在家", "照常出門", "順便逛街", "抱怨一整天"]], ["最難戒掉的習慣？", ["滑手機", "熬夜", "吃宵夜", "拖延"]], ["如果能偷看一樣東西？", ["老闆的薪水", "朋友的日記", "明天的新聞", "別人的手機"]], ["最浪漫的事？", ["一起看海", "一起打電動", "煮飯給對方", "默默陪著"]], ["最討厭的早晨聲音？", ["鬧鐘", "施工", "鄰居吵架", "手機震動"]], ["最容易被騙的是？", ["限時優惠", "免費試用", "中獎簡訊", "朋友推薦"]], ["哪個節日最重要？", ["生日", "過年", "聖誕節", "情人節"]], ["無人島只能選一個同伴？", ["廚師", "醫生", "搞笑的人", "力氣大的人"]], ["最糟糕的外送？", ["餐點打翻", "送錯地址", "超久", "少一樣"]], ["如果變成魔界居民，你想當？", ["魔王", "小惡魔", "龍", "書記官"]], ["最煩的辦公室行為？", ["下班前丟事", "會議超時", "搶功", "愛八卦"]], ["最想立刻擁有的東西？", ["一個月假期", "超大電視", "會煮飯的管家", "傳送門"]], ["哪種睡姿最像你？", ["趴著", "側睡", "大字形", "縮成一團"]], ["對手機最焦慮的事？", ["沒電", "沒網路", "螢幕裂", "忘在家"]], ["最想跟誰換人生一天？", ["富豪", "明星", "貓", "自己的未來"]], ["最容易讓你心軟的是？", ["道歉", "眼淚", "撒嬌", "禮物"]], ["聚餐結帳時你通常？", ["搶著付", "平分", "算很細", "假裝上廁所"]], ["最討厭的天氣？", ["悶熱", "寒流", "颱風", "潮濕"]], ["最想學會的技能？", ["彈鋼琴", "做甜點", "魔術", "外語"]]];
+const SHOW_MS = 7000;
+const present = (g, env) => g.order.filter(id => env.present(id));
+function newRound(g, env) {
+  g.round++;
+  g.q = g.deck[(g.round - 1) % g.deck.length];
+  pushLog(g, "第 " + g.round + " / " + g.total + " 題：" + g.q[0]);
+  g.picks = {}; g.result = null; g.phase = "pick";
+  g.deadline = env.now() + g.pickMs;
+}
+function reveal(g, env) {
+  const cnt = [0, 0, 0, 0], pts = {};
+  Object.keys(g.picks).forEach(id => { cnt[g.picks[id]]++; });
+  Object.keys(g.picks).forEach(id => {
+    const p = Math.min(3, cnt[g.picks[id]] - 1);
+    pts[id] = p; g.scores[id] = (g.scores[id] || 0) + p;
+    if (p >= 2) g.sync[id] = (g.sync[id] || 0) + 1;
+  });
+  g.result = { cnt, pts };
+  g.phase = "show"; g.deadline = env.now() + SHOW_MS;
+}
+Party.start({
+  node: "ty_rooms", icon: "🧠", title: "魔界默契大考驗", min: 2, max: 10,
+  cfg: [
+    { id: "rounds", label: "🔁 題數：", def: 8, options: [[5, "5 題"], [8, "8 題（標準）"], [12, "12 題"]] },
+    { id: "sec", label: "⏳ 每題時間：", def: 20, options: [[12, "12 秒（緊湊）"], [20, "20 秒（標準）"], [35, "35 秒（悠閒）"]] }
+  ],
+  rules: "1. 每回合出現一個問題和 4 個選項，大家<b>同時</b>選一個，選了就不能改。<br>2. 目標不是選你的真心話，而是<b>猜大家會選什麼</b>！<br>3. 你每多一個跟你選一樣的人就得 1 分，最多 3 分（沒人跟你一樣得 0 分）。<br>4. 時間到沒選的人這題 0 分。全部題目結束後總分最高者獲勝。<br>5. 結算會頒發「最有默契」的人（最常和別人想一樣）。",
+  html: `<div class="q-box" style="text-align:center;" id="ty-title"></div>
+    <div id="ty-q" style="font-size:1.25rem;font-weight:900;text-align:center;color:#ffbe0b;margin:10px 0;"></div>
+    <div id="ty-opts"></div>
+    <p class="note" id="ty-note"></p><div class="pickstate" id="ty-state"></div><div id="ty-res"></div>`,
+  init(ids, cfg, env) {
+    const n = Math.min(cfg.rounds || 8, QS.length);
+    const g = { order: shuffled(ids), deck: shuffled(QS).slice(0, n), round: 0, total: n, pickMs: (cfg.sec || 20) * 1000, scores: {}, sync: {}, picks: {}, log: [], phase: "pick" };
+    ids.forEach(id => { g.scores[id] = 0; });
+    newRound(g, { now: env.now });
+    return g;
+  },
+  fix(g) {
+    ["scores", "sync", "picks"].forEach(k => { g[k] = g[k] || {}; });
+    g.log = g.log || [];
+    g.q = g.q || ["", ["", "", "", ""]];
+    if (g.result) { g.result.pts = g.result.pts || {}; g.result.cnt = g.result.cnt || [0, 0, 0, 0]; }
+    return g;
+  },
+  action(g, uid, a) {
+    if (a.t !== "pick" || g.phase !== "pick" || g.picks[uid] !== undefined) return;
+    const v = Math.floor(Number(a.v));
+    if (!(v >= 0 && v <= 3)) return;
+    g.picks[uid] = v;
+  },
+  tick(g, env) {
+    if (g.phase === "pick") {
+      const who = present(g, env).filter(id => env.online(id));
+      const all = who.length > 0 && who.every(id => g.picks[id] !== undefined);
+      if (all || env.now() >= g.deadline) reveal(g, env);
+    } else if (g.phase === "show" && env.now() >= g.deadline) {
+      if (g.round >= g.total) g.over = true; else newRound(g, env);
+    }
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid, ph = g.phase, r = g.result;
+    $("ty-title").innerText = "第 " + g.round + " / " + g.total + " 題";
+    $("ty-q").innerText = g.q[0];
+    const mine = g.picks[me], show = ph === "show" && r;
+    const mx = show ? Math.max.apply(null, r.cnt) : 0;
+    $("ty-opts").innerHTML = g.q[1].map((t, i) => {
+      const who = show ? Object.keys(g.picks).filter(id => g.picks[id] === i).map(id => esc(env.name(id))).join("、") : "";
+      return `<button class="opt ${mine === i ? "mine" : ""} ${show && r.cnt[i] === mx && mx > 0 ? "top" : ""}" data-act='${JSON.stringify({ t: "pick", v: i })}' ${ph !== "pick" || mine !== undefined ? "disabled" : ""}>${show ? `<span class="cnt">${r.cnt[i]} 人</span>` : ""}${esc(t)}${mine === i ? " ✔" : ""}${show ? `<span class="who">${who || "沒人選"}</span>` : ""}</button>`;
+    }).join("");
+    $("ty-note").innerText = ph === "pick" ? (mine === undefined ? "選一個你覺得大家最可能選的！" : "已送出，等其他人...") : (g.round >= g.total ? "全部題目結束，準備結算..." : "下一題準備中...");
+    $("ty-state").innerHTML = ph === "pick" ? present(g, env).map(id => `<span class="${g.picks[id] !== undefined ? "ok" : ""}">${esc(env.name(id))}${g.picks[id] !== undefined ? " ✔" : ""}</span>`).join("") : "";
+    $("ty-res").innerHTML = show ? present(g, env).map(id => `<div class="res-line"><span>${esc(env.name(id))}</span><span class="plus">+${r.pts[id] || 0}</span></div>`).join("") : "";
+  },
+  endHtml(g, env) {
+    let mx = 0; Object.keys(g.sync).forEach(k => { mx = Math.max(mx, g.sync[k]); });
+    return `<div class="res-line"><span>🧠 最有默契（多人想法一致次數）</span><span>${mx ? g.order.filter(id => (g.sync[id] || 0) === mx).map(id => esc(env.name(id))).join("、") + "（" + mx + " 次）" : "沒有人"}</span></div>`;
+  }
+});
+</script>
+</body>
+</html>
