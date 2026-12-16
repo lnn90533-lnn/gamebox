@@ -38,6 +38,7 @@
 .pbar i { display:block; height:100%; background:#8ac926; }
 .opt2 { display:block; width:100%; text-align:left; margin:8px 0; padding:12px; background:#2a1a40; color:#fff; border:3px solid #4a2c6b; box-shadow:3px 3px 0 #000; font-size:.97rem; cursor:pointer; font-family:inherit; line-height:1.45; }
 .opt2.bad { border-color:#ff4d6d; background:#4a1020; opacity:.7; } .opt2.good { border-color:#8ac926; background:#1f3a1f; }
+.opt2.on { border-color:#ffbe0b; background:#4a3000; }
 .note2 { color:#c9b8e8; font-size:.85rem; margin:6px 0; line-height:1.5; }
 .warn2 { color:#ff9f1c; }
 .stars { font-size:2rem; text-align:center; margin:8px 0; letter-spacing:6px; }
@@ -53,7 +54,7 @@ select.sel { width:100%; padding:10px; margin:6px 0; background:#1a1025; color:#
 2. 拿到的線索會自動記在「筆記本」。
 3. 問話時可以點「出示證物」，拿手上的線索質問對方——有些秘密只有這樣才問得出來。
 4. 線索蒐集夠了，到「推理」回答一連串問題，最後指認真相。
-5. 答錯、用提示都會影響星數（最多 3 星）。第一次破案可以領使魔獎勵。
+5. 答錯、用提示都會影響星數（一次都不錯、不用提示才有 3 星）。第一次破案可以領使魔獎勵。
 6. 案件分三種：<b>歷史案件</b>（真實人名與經過）、<b>改編案件</b>（改名改地點，只保留案情骨架）、<b>懸案</b>（沒有定論，推理的是「最合理的解釋」）。
 7. 進度會存在這台裝置的瀏覽器。</div><button class="btn btn-primary" id="rule-x" style="margin-top:12px;">知道了</button></div></div>
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
@@ -75,13 +76,14 @@ window.CASES = [];
   const P = t => E(t).split("\n\n").map(x => "<p>" + x.replace(/\n/g, "<br>") + "</p>").join("");
   // 選項順序固定洗牌（同一題每次打開順序一樣，進度才不會錯位）
   CASES.forEach(c => c.deduce.forEach((q, qi) => {
+    if (q.type === "ev") return;
     let h = 7; const key = c.id + qi; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
     const rnd = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296;
     const idx = q.opts.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
     const o = q.opts, b = q.bad;
     q.opts = idx.map(i => o[i]); q.ans = idx.indexOf(q.ans); if (b) q.bad = idx.map(i => b[i]);
   }));
-  let cur = null, tab = "brief", scene = null, person = null, presenting = false, qMsg = "";
+  let cur = null, tab = "brief", scene = null, person = null, presenting = false, qMsg = "", sel = [];
   const st = () => (S[cur.id] = S[cur.id] || { clues: {}, asked: {}, seen: {}, ans: {}, wrong: 0, hints: 0, done: 0, stars: 0, qi: 0 });
   const has = id => !!st().clues[id];
   const TAGN = { h: "歷史案件", a: "改編案件", u: "懸案" };
@@ -181,6 +183,12 @@ window.CASES = [];
     let h = `<div class="note2">推理 ${s.qi + 1} / ${D.length}　答錯 ${s.wrong} 次・提示 ${s.hints} 次</div><div class="sub" style="line-height:1.5;">${E(q.q)}</div>`;
     if (miss.length) {
       h += `<div class="reveal warn2">🔒 還缺少關鍵線索，不能下結論。<br><small>${E(q.lock || "再多調查一些地方、多問幾個人吧。")}</small></div>`;
+    } else if (q.type === "ev") {
+      const ids = Object.keys(s.clues).sort((a, b) => s.clues[a] - s.clues[b]);
+      h += `<div class="note2">從筆記本挑出證據（可複選），全部挑對、沒有多挑錯誤的才算過關。</div>` + ids.map(id => `<button class="opt2 ${sel.indexOf(id) >= 0 ? "on" : ""}" data-ev="${id}">${sel.indexOf(id) >= 0 ? "☑ " : "☐ "}<b>${E(cur.clues[id].n)}</b><br><small>${E(cur.clues[id].t).slice(0, 60)}${cur.clues[id].t.length > 60 ? "…" : ""}</small></button>`).join("");
+      h += `<button class="btn btn-primary" data-evgo="1" style="margin-top:10px;" ${sel.length ? "" : "disabled"}>提交這 ${sel.length} 項證據</button>`;
+      if (qMsg) h += qMsg;
+      h += `<button class="btn2" data-hint="1" style="margin-top:12px;">💡 提示（會影響星數）</button>`;
     } else {
       h += q.opts.map((o, i) => `<button class="opt2 ${(s.tried || {})[s.qi + ":" + i] ? "bad" : ""}" data-ans="${i}" ${(s.tried || {})[s.qi + ":" + i] ? "disabled" : ""}>${E(o)}</button>`).join("");
       if (qMsg) h += qMsg;
@@ -196,7 +204,7 @@ window.CASES = [];
 
   function finish() {
     const s = st(), pen = s.wrong + s.hints;
-    s.stars = pen <= 1 ? 3 : pen <= 4 ? 2 : 1;
+    s.stars = pen === 0 ? 3 : pen <= 3 ? 2 : 1;
     s.qi = cur.deduce.length;
     if (!s.done) {
       s.done = 1;
@@ -209,14 +217,14 @@ window.CASES = [];
   }
 
   document.addEventListener("click", e => {
-    const t = e.target.closest("[data-case],[data-tab],[data-scene],[data-spot],[data-person],[data-talk],[data-present],[data-show],[data-ans],[data-hint],[data-act]");
+    const t = e.target.closest("[data-case],[data-tab],[data-scene],[data-spot],[data-person],[data-talk],[data-present],[data-show],[data-ans],[data-ev],[data-evgo],[data-hint],[data-act]");
     if (!t) return;
     const d = t.dataset;
     if (d.case !== undefined) return open(+d.case);
     if (d.act === "list") return list();
     if (!cur) return;
     const s = st();
-    if (d.tab) { tab = d.tab; qMsg = ""; person = null; presenting = false; scene = null; return render(); }
+    if (d.tab) { tab = d.tab; qMsg = ""; person = null; presenting = false; scene = null; sel = []; return render(); }
     if (d.scene !== undefined) { scene = d.scene || null; qMsg = ""; return render(); }
     if (d.spot) { const nw = addClue(d.spot); qMsg = showClue(d.spot, nw); return render(); }
     if (d.person !== undefined) { person = d.person || null; presenting = false; qMsg = ""; return render(); }
@@ -236,6 +244,19 @@ window.CASES = [];
       presenting = false; save(); return render();
     }
     if (d.hint) { s.hints++; save(); qMsg = `<div class="reveal">💡 ${E(cur.deduce[s.qi].hint || "回頭看看筆記本，找找哪兩條線索互相矛盾。")}</div>`; return render(); }
+    if (d.ev) { const i = sel.indexOf(d.ev); if (i >= 0) sel.splice(i, 1); else sel.push(d.ev); snd("click"); return render(); }
+    if (d.evgo) {
+      const q = cur.deduce[s.qi], miss = q.ans.filter(x => sel.indexOf(x) < 0), extra = sel.filter(x => (q.no || []).indexOf(x) >= 0);
+      if (!miss.length && !extra.length) {
+        snd("ach"); sel = []; s.qi++; save();
+        const exp = `<div class="reveal">✅ <b>答對了！</b><br>${E(q.ok).replace(/\n/g, "<br>")}</div>`;
+        if (s.qi >= cur.deduce.length) { app.dataset.exp = exp; return finish(); }
+        render(); $("body").insertAdjacentHTML("afterbegin", exp); return;
+      }
+      s.wrong++; save(); snd("lose");
+      qMsg = `<div class="reveal" style="border-color:#ff4d6d;">❌ 你挑出了 ${q.ans.length - miss.length} / ${q.ans.length} 項關鍵證據${extra.length ? "，而且有 " + extra.length + " 項其實不能證明這件事" : ""}。再想想：這個結論到底需要哪些證據？</div>`;
+      return render();
+    }
     if (d.ans !== undefined) {
       const q = cur.deduce[s.qi], i = +d.ans;
       if (i === q.ans) {
