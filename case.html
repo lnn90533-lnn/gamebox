@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🔎 魔界懸案調查局 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.cs-wrap { max-width:720px; margin:14px auto; padding:0 12px; width:100%; }
+.cs-card { background:#2d1b42; border:4px solid #000; box-shadow:5px 5px 0 #000; padding:14px; margin-bottom:12px; }
+.cs-list .it { background:#2a1a40; border:3px solid #4a2c6b; box-shadow:3px 3px 0 #000; padding:12px; margin:10px 0; cursor:pointer; }
+.cs-list .it b { color:#ffbe0b; font-size:1.1rem; }
+.cs-list .it small { color:#c9b8e8; display:block; margin-top:4px; line-height:1.5; }
+.tag { display:inline-block; font-size:.72rem; padding:1px 7px; border:2px solid #8ac926; color:#8ac926; margin-right:6px; }
+.tag.h { border-color:#4cc9f0; color:#4cc9f0; } .tag.u { border-color:#ff9f1c; color:#ff9f1c; } .tag.a { border-color:#ff7597; color:#ff7597; }
+.tabs { display:flex; gap:4px; margin-bottom:10px; flex-wrap:wrap; }
+.tabs button { flex:1; min-width:60px; padding:8px 2px; font-size:.85rem; font-weight:bold; background:#3b1d5e; color:#fff; border:3px solid #000; cursor:pointer; box-shadow:2px 2px 0 #000; font-family:inherit; }
+.tabs button.on { background:#ffbe0b; color:#000; }
+.story { line-height:1.75; font-size:.98rem; white-space:pre-wrap; }
+.story p { margin:8px 0; }
+.btn2 { display:block; width:100%; text-align:left; margin:7px 0; padding:11px 12px; background:#3b1d5e; color:#fff; border:3px solid #000; box-shadow:3px 3px 0 #000; font-size:.95rem; cursor:pointer; font-family:inherit; line-height:1.45; }
+.btn2:disabled { opacity:.45; cursor:default; }
+.btn2.got { border-color:#8ac926; background:#2a3a2a; }
+.btn2.new { border-color:#ffbe0b; }
+.reveal { background:#1a1025; border:3px solid #ffbe0b; padding:11px; margin:8px 0; line-height:1.7; font-size:.95rem; }
+.reveal .who { color:#ffbe0b; font-weight:bold; }
+.clue { background:#1a1025; border-left:6px solid #4cc9f0; padding:9px 11px; margin:8px 0; line-height:1.6; font-size:.92rem; }
+.clue.t { border-left-color:#ff9f1c; } .clue.d { border-left-color:#b388ff; }
+.clue b { color:#fff; display:block; margin-bottom:2px; }
+.sub { color:#ffbe0b; font-weight:900; margin:14px 0 4px; }
+.bio { color:#c9b8e8; font-size:.9rem; line-height:1.6; margin-bottom:6px; }
+.pbar { height:10px; border:2px solid #000; background:#1a1025; margin:6px 0 10px; }
+.pbar i { display:block; height:100%; background:#8ac926; }
+.opt2 { display:block; width:100%; text-align:left; margin:8px 0; padding:12px; background:#2a1a40; color:#fff; border:3px solid #4a2c6b; box-shadow:3px 3px 0 #000; font-size:.97rem; cursor:pointer; font-family:inherit; line-height:1.45; }
+.opt2.bad { border-color:#ff4d6d; background:#4a1020; opacity:.7; } .opt2.good { border-color:#8ac926; background:#1f3a1f; }
+.note2 { color:#c9b8e8; font-size:.85rem; margin:6px 0; line-height:1.5; }
+.warn2 { color:#ff9f1c; }
+.stars { font-size:2rem; text-align:center; margin:8px 0; letter-spacing:6px; }
+.epi { background:#1a1025; border:3px solid #4cc9f0; padding:12px; margin-top:12px; line-height:1.7; font-size:.92rem; }
+.epi b { color:#4cc9f0; }
+select.sel { width:100%; padding:10px; margin:6px 0; background:#1a1025; color:#fff; border:3px solid #ff7597; font-size:.95rem; font-family:inherit; }
+</style>
+</head>
+<body>
+<header><div class="logo">懸案局</div><div class="header-btns"><a href="index.html"><span data-pix="house" data-s="18"></span>大廳</a><button id="btn-back" class="hidden">📂 案件</button><button id="btn-rule">📖 說明</button></div></header>
+<div class="cs-wrap" id="app"></div>
+<div id="m-rule" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;"><div class="cs-card" style="max-width:480px;max-height:85vh;overflow:auto;"><h2>📖 怎麼玩</h2><div class="story">1. 每個案件都有「現場」和「人物」：到現場搜證，找人問話。
+2. 拿到的線索會自動記在「筆記本」。
+3. 問話時可以點「出示證物」，拿手上的線索質問對方——有些秘密只有這樣才問得出來。
+4. 線索蒐集夠了，到「推理」回答一連串問題，最後指認真相。
+5. 答錯、用提示都會影響星數（最多 3 星）。第一次破案可以領使魔獎勵。
+6. 案件分三種：<b>歷史案件</b>（真實人名與經過）、<b>改編案件</b>（改名改地點，只保留案情骨架）、<b>懸案</b>（沒有定論，推理的是「最合理的解釋」）。
+7. 進度會存在這台裝置的瀏覽器。</div><button class="btn btn-primary" id="rule-x" style="margin-top:12px;">知道了</button></div></div>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+window.CASES = [];
+</script>
+<script>document.write('<script src="case_crippen.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="case_celeste.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="case_valley.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), app = $("app");
+  const KEY = "party_case_v1";
+  let S = {};
+  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const snd = n => { try { window.Snd && Snd.play(n); } catch (e) {} };
+  const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const P = t => E(t).split("\n\n").map(x => "<p>" + x.replace(/\n/g, "<br>") + "</p>").join("");
+  // 選項順序固定洗牌（同一題每次打開順序一樣，進度才不會錯位）
+  CASES.forEach(c => c.deduce.forEach((q, qi) => {
+    let h = 7; const key = c.id + qi; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    const rnd = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const idx = q.opts.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const o = q.opts, b = q.bad;
+    q.opts = idx.map(i => o[i]); q.ans = idx.indexOf(q.ans); if (b) q.bad = idx.map(i => b[i]);
+  }));
+  let cur = null, tab = "brief", scene = null, person = null, presenting = false, qMsg = "";
+  const st = () => (S[cur.id] = S[cur.id] || { clues: {}, asked: {}, seen: {}, ans: {}, wrong: 0, hints: 0, done: 0, stars: 0, qi: 0 });
+  const has = id => !!st().clues[id];
+  const TAGN = { h: "歷史案件", a: "改編案件", u: "懸案" };
+  const stars = n => "⭐".repeat(n) + "☆".repeat(3 - n);
+
+  function addClue(id) {
+    if (!id || has(id)) return false;
+    st().clues[id] = Date.now(); save(); snd("coin"); return true;
+  }
+
+  function list() {
+    cur = null; $("btn-back").classList.add("hidden");
+    const done = CASES.filter(c => (S[c.id] || {}).done).length;
+    app.innerHTML = `<div class="cs-card"><h2>🔎 魔界懸案調查局</h2><p class="note2" style="text-align:center;">沒有人陪也能玩。蒐集證據、詢問人物、拼出真相。<br>已破案 ${done} / ${CASES.length}</p></div><div class="cs-list">` +
+      CASES.map((c, i) => { const s = S[c.id] || {}; return `<div class="it" data-case="${i}"><b>${s.done ? "✅ " : ""}${E(c.title)}</b> <span class="tag ${c.tag}">${TAGN[c.tag]}</span><span class="tag">${"★".repeat(c.level)}</span><small>${E(c.where)}・${E(c.year)}</small><small>${E(c.teaser)}</small>${s.done ? `<small>最佳成績：${stars(s.stars)}</small>` : ""}</div>`; }).join("") + `</div>`;
+  }
+
+  function open(i) {
+    cur = CASES[i]; tab = "brief"; scene = null; person = null; presenting = false; qMsg = "";
+    $("btn-back").classList.remove("hidden"); render();
+  }
+
+  function render() {
+    if (!cur) return list();
+    const s = st(), nc = Object.keys(s.clues).length, total = Object.keys(cur.clues).length;
+    const T = [["brief", "📜 案情"], ["scene", "🔍 現場"], ["people", "🗣️ 人物"], ["note", "📓 筆記" + (nc ? "(" + nc + ")" : "")], ["deduce", "⚖️ 推理"]];
+    let h = `<div class="cs-card"><h2 style="margin-bottom:4px;">${E(cur.title)}</h2><div class="note2" style="text-align:center;margin:0;">${E(cur.where)}・${E(cur.year)}　線索 ${nc} / ${total}</div><div class="pbar"><i style="width:${Math.round(nc / total * 100)}%"></i></div>`;
+    h += `<div class="tabs">` + T.map(t => `<button data-tab="${t[0]}" class="${tab === t[0] ? "on" : ""}">${t[1]}</button>`).join("") + `</div><div id="body"></div></div>`;
+    app.innerHTML = h;
+    ({ brief, scene: sceneV, people, note, deduce })[tab]();
+    window.scrollTo(0, 0);
+  }
+
+  function brief() {
+    $("body").innerHTML = `<div class="story">${P(cur.brief)}</div><button class="btn btn-primary" data-tab="scene" style="margin-top:10px;">開始調查 ▶</button>`;
+  }
+
+  function sceneV() {
+    const b = $("body");
+    if (!scene) {
+      b.innerHTML = `<p class="note2">選一個地點調查：</p>` + cur.scenes.map(sc => {
+        const n = sc.spots.filter(sp => has(sp.clue)).length;
+        return `<button class="btn2 ${n === sc.spots.length ? "got" : ""}" data-scene="${sc.id}">${E(sc.name)}　<small>（${n} / ${sc.spots.length}）</small></button>`;
+      }).join("");
+      return;
+    }
+    const sc = cur.scenes.find(x => x.id === scene);
+    let h = `<button class="btn2" data-scene="" style="width:auto;display:inline-block;padding:6px 12px;">◀ 返回</button><div class="sub">${E(sc.name)}</div><div class="story">${P(sc.desc)}</div><div class="sub">仔細檢查：</div>`;
+    h += sc.spots.map(sp => {
+      const got = has(sp.clue), locked = sp.need && !has(sp.need);
+      return `<button class="btn2 ${got ? "got" : ""}" data-spot="${sp.clue}" ${locked ? "disabled" : ""}>${got ? "✔ " : locked ? "🔒 " : "🔎 "}${E(sp.label)}${locked ? `<br><small>${E(sp.lock || "目前看不出什麼。也許需要更多線索。")}</small>` : ""}</button>`;
+    }).join("");
+    if (qMsg) h += qMsg;
+    b.innerHTML = h;
+  }
+
+  function showClue(id, isNew) {
+    const c = cur.clues[id];
+    return `<div class="reveal">${isNew ? "🆕 " : ""}<span class="who">${E(c.n)}</span><br>${E(c.t).replace(/\n/g, "<br>")}</div>`;
+  }
+
+  function people() {
+    const b = $("body");
+    if (!person) {
+      b.innerHTML = `<p class="note2">選一個人詢問：</p>` + cur.people.map(p => {
+        const open = !p.need || has(p.need);
+        return `<button class="btn2" data-person="${p.id}" ${open ? "" : "disabled"}>${open ? "👤 " : "🔒 "}${E(p.name)}　<small>${E(open ? p.role : (p.lock || "還沒有理由找他。"))}</small></button>`;
+      }).join("");
+      return;
+    }
+    const p = cur.people.find(x => x.id === person), s = st();
+    let h = `<button class="btn2" data-person="" style="width:auto;display:inline-block;padding:6px 12px;">◀ 返回</button><div class="sub">${E(p.name)}</div><div class="bio">${E(p.role)}　${E(p.bio || "")}</div>`;
+    if (!presenting) {
+      h += p.talks.map((t, i) => {
+        const k = p.id + ":" + i, asked = s.asked[k], locked = t.need && !has(t.need);
+        return `<button class="btn2 ${asked ? "got" : ""}" data-talk="${i}" ${locked ? "disabled" : ""}>${asked ? "✔ " : locked ? "🔒 " : "💬 "}${E(locked ? "（還不知道該問什麼）" : t.q)}</button>`;
+      }).join("");
+      h += `<button class="btn2" data-present="1" style="border-color:#ffbe0b;">📎 出示證物…</button>`;
+    } else {
+      h += `<div class="sub">拿出哪一項證物？</div><button class="btn2" data-present="0" style="width:auto;display:inline-block;padding:6px 12px;">◀ 回到問話</button>`;
+      const ids = Object.keys(s.clues);
+      h += ids.length ? ids.map(id => `<button class="btn2" data-show="${id}">📎 ${E(cur.clues[id].n)}</button>`).join("") : `<p class="note2">筆記本還是空的。</p>`;
+    }
+    h += qMsg;
+    b.innerHTML = h;
+  }
+
+  function note() {
+    const s = st(), ids = Object.keys(s.clues).sort((a, b) => s.clues[a] - s.clues[b]);
+    $("body").innerHTML = ids.length ? ids.map(id => { const c = cur.clues[id]; return `<div class="clue ${c.k === "t" ? "t" : c.k === "d" ? "d" : ""}"><b>${c.k === "t" ? "🗣️" : c.k === "d" ? "📄" : "🔎"} ${E(c.n)}</b>${E(c.t).replace(/\n/g, "<br>")}</div>`; }).join("") : `<p class="note2">還沒有任何線索。先去現場看看，或找人問話。</p>`;
+  }
+
+  function deduce() {
+    const s = st(), b = $("body"), D = cur.deduce;
+    if (s.done && s.qi >= D.length) return ending();
+    const q = D[s.qi], miss = (q.need || []).filter(id => !has(id));
+    let h = `<div class="note2">推理 ${s.qi + 1} / ${D.length}　答錯 ${s.wrong} 次・提示 ${s.hints} 次</div><div class="sub" style="line-height:1.5;">${E(q.q)}</div>`;
+    if (miss.length) {
+      h += `<div class="reveal warn2">🔒 還缺少關鍵線索，不能下結論。<br><small>${E(q.lock || "再多調查一些地方、多問幾個人吧。")}</small></div>`;
+    } else {
+      h += q.opts.map((o, i) => `<button class="opt2 ${(s.tried || {})[s.qi + ":" + i] ? "bad" : ""}" data-ans="${i}" ${(s.tried || {})[s.qi + ":" + i] ? "disabled" : ""}>${E(o)}</button>`).join("");
+      if (qMsg) h += qMsg;
+      h += `<button class="btn2" data-hint="1" style="margin-top:12px;">💡 提示（會影響星數）</button>`;
+    }
+    b.innerHTML = h;
+  }
+
+  function ending() {
+    const s = st(), b = $("body");
+    b.innerHTML = `<div class="stars">${stars(s.stars)}</div><div class="story">${P(cur.ending)}</div>${app.dataset.exp || ""}<div class="epi"><b>📚 真相與史實</b><br>${E(cur.epilogue).replace(/\n\n/g, "<br><br>").replace(/\n/g, "<br>")}</div>${s.reward ? `<div class="reveal">${E(s.reward)}</div>` : ""}<button class="btn btn-primary" data-act="list" style="margin-top:12px;">回案件列表</button>`;
+  }
+
+  function finish() {
+    const s = st(), pen = s.wrong + s.hints;
+    s.stars = pen <= 1 ? 3 : pen <= 4 ? 2 : 1;
+    s.qi = cur.deduce.length;
+    if (!s.done) {
+      s.done = 1;
+      const food = 2 + s.stars, coins = 15 + 10 * s.stars;
+      try { addToPetWallet(food, coins); } catch (e) {}
+      s.reward = "🎁 首次破案獎勵：🍖 " + food + "、💰 " + coins;
+      try { if (window.Quest) { const q = Quest.record("case", 1, 1, s.stars); if (q) s.reward += "\n" + q; } } catch (e) {}
+    }
+    save(); snd("win"); render();
+  }
+
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-case],[data-tab],[data-scene],[data-spot],[data-person],[data-talk],[data-present],[data-show],[data-ans],[data-hint],[data-act]");
+    if (!t) return;
+    const d = t.dataset;
+    if (d.case !== undefined) return open(+d.case);
+    if (d.act === "list") return list();
+    if (!cur) return;
+    const s = st();
+    if (d.tab) { tab = d.tab; qMsg = ""; person = null; presenting = false; scene = null; return render(); }
+    if (d.scene !== undefined) { scene = d.scene || null; qMsg = ""; return render(); }
+    if (d.spot) { const nw = addClue(d.spot); qMsg = showClue(d.spot, nw); return render(); }
+    if (d.person !== undefined) { person = d.person || null; presenting = false; qMsg = ""; return render(); }
+    if (d.talk !== undefined) {
+      const p = cur.people.find(x => x.id === person), tk = p.talks[+d.talk];
+      s.asked[p.id + ":" + d.talk] = 1;
+      const nw = tk.give ? addClue(tk.give) : false;
+      qMsg = `<div class="reveal"><span class="who">${E(p.name)}：</span><br>${E(tk.a).replace(/\n/g, "<br>")}</div>` + (tk.give ? showClue(tk.give, nw) : "");
+      save(); snd("chat"); return render();
+    }
+    if (d.present !== undefined) { presenting = d.present === "1"; qMsg = ""; return render(); }
+    if (d.show) {
+      const p = cur.people.find(x => x.id === person), r = (p.present || {})[d.show];
+      const c = cur.clues[d.show];
+      if (r) { const nw = r.give ? addClue(r.give) : false; qMsg = `<div class="reveal">你出示了「${E(c.n)}」。<br><span class="who">${E(p.name)}：</span><br>${E(r.a).replace(/\n/g, "<br>")}</div>` + (r.give ? showClue(r.give, nw) : ""); snd("ach"); }
+      else { qMsg = `<div class="reveal">你出示了「${E(c.n)}」。<br><span class="who">${E(p.name)}：</span><br>${E((p.blank || "這個嘛……我看不出有什麼特別。"))}</div>`; }
+      presenting = false; save(); return render();
+    }
+    if (d.hint) { s.hints++; save(); qMsg = `<div class="reveal">💡 ${E(cur.deduce[s.qi].hint || "回頭看看筆記本，找找哪兩條線索互相矛盾。")}</div>`; return render(); }
+    if (d.ans !== undefined) {
+      const q = cur.deduce[s.qi], i = +d.ans;
+      if (i === q.ans) {
+        qMsg = ""; snd("ach");
+        s.tried = {}; s.qi++; save();
+        const exp = `<div class="reveal">✅ <b>答對了！</b><br>${E(q.ok).replace(/\n/g, "<br>")}</div>`;
+        if (s.qi >= cur.deduce.length) { app.dataset.exp = exp; return finish(); }
+        render(); $("body").insertAdjacentHTML("afterbegin", exp); return;
+      }
+      s.wrong++; s.tried = s.tried || {}; s.tried[s.qi + ":" + i] = 1; save(); snd("lose");
+      qMsg = `<div class="reveal" style="border-color:#ff4d6d;">❌ ${E(q.bad && q.bad[i] ? q.bad[i] : "不對。這個結論和你手上的證據對不起來，再想想。")}</div>`;
+      return render();
+    }
+  });
+  $("btn-back").onclick = list;
+  $("btn-rule").onclick = () => $("m-rule").classList.remove("hidden");
+  $("rule-x").onclick = () => $("m-rule").classList.add("hidden");
+  $("m-rule").classList.add("hidden");
+  list();
+  window.__case = { open, get S() { return S; } };
+})();
+</script>
+</body>
+</html>

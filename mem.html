@@ -63,7 +63,16 @@ Party.start({
     g.deadline = env.now() + g.turnMs;
     return g;
   },
-  fix(g) { g.scores = g.scores || {}; g.got = g.got || {}; g.up = g.up || []; g.log = g.log || []; return g; },
+  fix(g) {
+    g.scores = g.scores || {}; g.got = g.got || {}; g.up = g.up || []; g.log = g.log || [];
+    // 自我修復：翻開張數異常、或有牌沒有配到對的，就恢復成正常狀態
+    g.up = g.up.filter(i => g.got["k" + i] === undefined);
+    if (g.up.length > 2 || (g.phase === "pick" && g.up.length === 2)) { g.up = []; g.phase = "pick"; }
+    const by = {};
+    Object.keys(g.got).forEach(k => { const f = g.cards[+k.slice(1)]; (by[f] = by[f] || []).push(k); });
+    Object.keys(by).forEach(f => { if (by[f].length % 2) delete g.got[by[f][by[f].length - 1]]; });
+    return g;
+  },
   badge(g, id) { return g.cur === id ? "🃏" : ""; },
   action(g, uid, a, env) { if (a.t === "flip" && uid === g.cur) flip(g, +a.i, env); },
   tick(g, env) {
@@ -71,7 +80,7 @@ Party.start({
     if (g.phase === "hold") { if (env.now() >= g.deadline) nextTurn(g, env); return; }
     if (!env.present(g.cur) || !env.online(g.cur)) { nextTurn(g, env); return; }
     if (env.now() >= g.deadline) {
-      const free = g.cards.map((_, i) => i).filter(i => g.got[i] === undefined && g.up.indexOf(i) < 0);
+      const free = g.cards.map((_, i) => i).filter(i => g.got["k" + i] === undefined && g.up.indexOf(i) < 0);
       if (free.length) flip(g, free[Math.floor(Math.random() * free.length)], env);
     }
   },
@@ -82,7 +91,7 @@ Party.start({
     const gr = $("me-grid"); gr.className = "mgrid c" + g.cols;
     const canFlip = g.cur === me && g.phase === "pick";
     gr.innerHTML = g.cards.map((c, i) => {
-      const got = g.got[i] !== undefined, up = g.up.indexOf(i) >= 0;
+      const got = g.got["k" + i] !== undefined, up = g.up.indexOf(i) >= 0;
       return `<button class="mc ${got ? "got" : up ? "up" : ""}" data-i="${i}" ${(!canFlip || got || up) ? "disabled" : ""}>${(got || up) ? c : "？"}</button>`;
     }).join("");
     gr.querySelectorAll("button").forEach(b => b.onclick = () => Party.env.act({ t: "flip", i: +b.dataset.i }));
@@ -91,12 +100,12 @@ Party.start({
   endHtml(g, env) { return `<div class="res-line"><span>🃏 全部配對完成！</span></div>`; }
 });
 function flip(g, i, env) {
-  if (g.phase !== "pick" || !(i >= 0 && i < g.cards.length) || g.got[i] !== undefined || g.up.indexOf(i) >= 0) return;
+  if (g.phase !== "pick" || !(i >= 0 && i < g.cards.length) || g.got["k" + i] !== undefined || g.up.indexOf(i) >= 0) return;
   g.up.push(i);
   if (g.up.length === 2) {
     const [a, b] = g.up;
     if (g.cards[a] === g.cards[b]) {
-      g.got[a] = g.cur; g.got[b] = g.cur; g.scores[g.cur] = (g.scores[g.cur] || 0) + 1; g.up = []; g.deadline = env.now() + g.turnMs;
+      g.got["k" + a] = g.cur; g.got["k" + b] = g.cur; g.scores[g.cur] = (g.scores[g.cur] || 0) + 1; g.up = []; g.deadline = env.now() + g.turnMs;
       pushLog(g, env.name(g.cur) + " 配對成功 " + g.cards[a]);
     } else { g.phase = "hold"; g.deadline = env.now() + HOLD_MS; }
   } else g.deadline = env.now() + g.turnMs;

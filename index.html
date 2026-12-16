@@ -175,6 +175,11 @@
         <p>每題 4 個選項，猜猜大家會選哪個！跟越多人想一樣得分越高，測出你們的默契指數。</p>
         <button class="pixel-button" style="background:#4cc9b0;" onclick="goGame('ty.html')">▶ 立即遊玩</button>
       </div>
+      <div data-cat="logic" class="pixel-card c-sky">
+        <img class="card-art" data-banner="case" alt="魔界懸案調查局" onclick="goGame('case.html')">
+        <p>單人推理！搜證、問話、出示證物，破解改編自真實歷史的懸案，答對還有使魔獎勵。</p>
+        <button class="pixel-button" style="background:#4cc9f0;" onclick="goGame('case.html')">▶ 立即遊玩</button>
+      </div>
     </div>
   </section>
 </div>
@@ -187,7 +192,7 @@
   </div>
 </div>
 <script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
-<script>document.write('<script src="banners.js?v=4"><\/script>');</script>
+<script>document.write('<script src="banners.js?v=5"><\/script>');</script>
 <script>
 function goGame(url) { saveProfile(); if (!myName) return alert("請先在上方輸入你的大名！"); location.href = url; }
 function hydrateBanners() { document.querySelectorAll('[data-banner]').forEach(function(el) { el.src = BANNER[el.getAttribute('data-banner')]; }); }

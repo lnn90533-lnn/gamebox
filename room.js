@@ -259,6 +259,11 @@ const Party = (() => {
         if (window.Snd && d && !room.g.hideTimer && !room.g.unlimited) Snd.tick(Math.ceil((d - now()) / 1000));
         if (G.frame) G.frame(G.fix(clean(room.g)), env);
         hostTick();
+        // 房主手機睡著或當掉（還沒被判離線）時，遊戲會卡在 0 秒：時間過了 8 秒沒人處理，就由剩下的人接手當房主
+        if (!env.isHost && joined && d && !room.g.unlimited && now() > d + 8000 && now() - (window.__hostClaim || 0) > 12000) {
+          const others = Object.keys(players()).filter(id => id !== room.host && players()[id].online !== false).sort();
+          if (others[0] === myId) { window.__hostClaim = now(); roomRef.child("host").set(myId); }
+        }
       }, 250);
       const code = new URLSearchParams(location.search).get("room");
       if (code) { $("in-code").value = code.toUpperCase(); if (myName) joinByCode(); }
