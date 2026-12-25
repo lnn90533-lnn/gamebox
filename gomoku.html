@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚫ 魔界五子棋 - 友情粉碎雞</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="友情粉碎雞">
+<meta name="theme-color" content="#2d1b42">
+
+<script src="fbconfig.js"></script>
+<script>
+["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"].forEach(function(f) {
+  var u = ["https:", "", "www.gsta" + "tic.com", "firebasejs", "10.8.0", f].join("/");
+  document.write('<script src="' + u + '"><\/script>');
+});
+</script>
+<script>document.write('<link rel="stylesheet" href="common.css?v=' + Date.now() + '">');</script>
+<style>
+.gb { width:100%; max-width:480px; display:grid; grid-template-columns:repeat(15,1fr); margin:6px auto; border:3px solid #000; background:#d9a860; padding:0; box-sizing:border-box; touch-action:manipulation; }
+.gc { aspect-ratio:1; position:relative; border:0; padding:0; margin:0; background:transparent; cursor:default; }
+.gc::before { content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:#5a3b12; }
+.gc::after { content:""; position:absolute; top:0; bottom:0; left:50%; width:1px; background:#5a3b12; }
+.gc.r0::after { top:50%; } .gc.r14::after { bottom:50%; } .gc.c0::before { left:50%; } .gc.c14::before { right:50%; }
+.gc .st { position:absolute; inset:9%; border-radius:50%; z-index:2; box-shadow:1px 2px 2px rgba(0,0,0,.5); }
+.gc .st.b { background:radial-gradient(circle at 35% 30%, #666, #000 70%); }
+.gc .st.w { background:radial-gradient(circle at 35% 30%, #fff, #cfcfcf 75%); }
+.gc.last .st::after { content:""; position:absolute; inset:34%; border-radius:50%; background:#ff4d6d; }
+.gc.win .st { outline:3px solid #ffbe0b; }
+.gc.try { cursor:pointer; } .gc.try:hover::marker { }
+.gc .dot { position:absolute; width:22%; height:22%; left:39%; top:39%; background:#5a3b12; border-radius:50%; z-index:1; }
+.turnbar { text-align:center; font-weight:bold; padding:6px; border:3px solid #4a2c6b; background:#1a1025; margin-bottom:4px; }
+.turnbar.me { border-color:#ffbe0b; color:#ffbe0b; }
+.res-line { background:#1a1025; border:2px solid #4a2c6b; padding:6px 10px; margin:6px 0; font-size:0.9rem; }
+.gwho { display:flex; justify-content:space-between; gap:8px; font-size:.85rem; margin:2px 0; }
+.gwho b { color:#ffbe0b; }
+</style>
+</head>
+<body>
+<script>document.write('<script src="common.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="room.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const N = 15, STAR = [3, 7, 11];
+const other = (g, id) => g.order.find(x => x !== id);
+function winLine(b, i, who) {
+  const r = Math.floor(i / N), c = i % N;
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const line = [i];
+    for (const s of [1, -1]) {
+      let rr = r + dr * s, cc = c + dc * s;
+      while (rr >= 0 && rr < N && cc >= 0 && cc < N && b[rr * N + cc] === who) { line.push(rr * N + cc); rr += dr * s; cc += dc * s; }
+    }
+    if (line.length >= 5) return line;
+  }
+  return null;
+}
+function put(g, uid, i, env) {
+  if (g.over || g.turn !== uid || !(i >= 0 && i < N * N) || g.b[i] !== "0") return;
+  const mark = uid === g.black ? "1" : "2";
+  g.b = g.b.slice(0, i) + mark + g.b.slice(i + 1); g.last = i; g.n = (g.n || 0) + 1;
+  const ln = winLine(g.b, i, mark);
+  if (ln) { g.winner = uid; g.scores[uid] = 1; g.line = ln.join(","); g.over = true; pushLog(g, env.name(uid) + " 連成五子！"); return; }
+  if (g.n >= N * N) { g.draw = 1; g.order.forEach(id => g.scores[id] = 1); g.over = true; pushLog(g, "棋盤下滿，和局"); return; }
+  g.turn = other(g, uid); g.deadline = env.now() + g.turnMs;
+}
+function randMove(g) {
+  const near = [], all = [];
+  for (let i = 0; i < N * N; i++) {
+    if (g.b[i] !== "0") continue; all.push(i);
+    const r = Math.floor(i / N), c = i % N;
+    for (let dr = -1; dr <= 1 && !near.includes(i); dr++) for (let dc = -1; dc <= 1; dc++) {
+      const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < N && cc >= 0 && cc < N && g.b[rr * N + cc] !== "0") { near.push(i); break; }
+    }
+  }
+  if (all.length === N * N) return 112;
+  const pool = near.length ? near : all; return pool[Math.floor(Math.random() * pool.length)];
+}
+Party.start({
+  node: "gomoku_rooms", icon: "⚫", title: "魔界五子棋", min: 2, max: 2,
+  cfg: [{ id: "sec", label: "⏳ 每手思考時間：", def: 30, options: [[15, "15 秒"], [30, "30 秒"], [60, "60 秒"]] }],
+  rules: "1. 雙人對戰，15×15 棋盤，黑棋先下（誰執黑隨機）。<br>2. 輪流在空格落子，點一下就下，下了不能悔棋。<br>3. 橫、直、斜任一方向先連成<b>五顆以上</b>同色棋子的人獲勝。<br>4. 時間到會自動幫你下在附近的空格，所以別發呆。<br>5. 棋盤下滿沒有人連成五子就是和局，兩人都算贏。",
+  html: `<div class="turnbar" id="gm-turn"></div>
+    <div class="gwho" id="gm-who"></div>
+    <div class="gb" id="gm-board"></div>
+    <p class="note" id="gm-note"></p>`,
+  init(ids, cfg, env) {
+    const order = shuffled(ids);
+    const g = { order, black: order[0], turn: order[0], b: "0".repeat(N * N), n: 0, last: -1, line: "", scores: {}, turnMs: (cfg.sec || 30) * 1000, log: [] };
+    ids.forEach(id => { g.scores[id] = 0; });
+    g.deadline = env.now() + g.turnMs;
+    return g;
+  },
+  fix(g) { g.scores = g.scores || {}; g.log = g.log || []; g.line = g.line || ""; if (typeof g.b !== "string" || g.b.length !== N * N) g.b = "0".repeat(N * N); return g; },
+  badge(g, id) { return g.turn === id && !g.over ? "🎯" : ""; },
+  action(g, uid, a, env) { if (a.t === "put") put(g, uid, +a.i, env); },
+  tick(g, env) {
+    if (g.over) return;
+    const gone = g.order.find(id => !env.present(id));
+    if (gone) { g.winner = other(g, gone); g.scores[g.winner] = 1; g.over = true; pushLog(g, env.name(gone) + " 離開了，" + env.name(g.winner) + " 獲勝"); return; }
+    if (env.now() >= g.deadline) put(g, g.turn, randMove(g), env);
+  },
+  render(g, env) {
+    const $ = id => document.getElementById(id), me = env.uid;
+    const myTurn = g.turn === me && !g.over, tb = $("gm-turn");
+    tb.className = "turnbar" + (myTurn ? " me" : "");
+    tb.innerText = g.over ? "對局結束" : myTurn ? "🎯 輪到你下了！" : "輪到 " + env.name(g.turn) + " 下...";
+    $("gm-who").innerHTML = g.order.map(id => `<span>${id === g.black ? "⚫" : "⚪"} ${esc(env.name(id))}${id === me ? "（你）" : ""}</span>`).join("");
+    const win = {}; (g.line ? g.line.split(",") : []).forEach(x => win[x] = 1);
+    let h = "";
+    for (let i = 0; i < N * N; i++) {
+      const r = Math.floor(i / N), c = i % N, v = g.b[i];
+      const cls = ["gc", "r" + r, "c" + c, v === "0" && myTurn ? "try" : "", i === g.last ? "last" : "", win[i] ? "win" : ""].join(" ");
+      const star = v === "0" && STAR.includes(r) && STAR.includes(c) ? '<i class="dot"></i>' : "";
+      h += `<button class="${cls}" data-i="${i}" ${v !== "0" || !myTurn ? "disabled" : ""}>${star}${v === "0" ? "" : `<span class="st ${v === "1" ? "b" : "w"}"></span>`}</button>`;
+    }
+    const bd = $("gm-board"); bd.innerHTML = h;
+    bd.onclick = e => { const b = e.target.closest("button[data-i]"); if (b && !b.disabled) Party.env.act({ t: "put", i: +b.dataset.i }); };
+    $("gm-note").innerText = g.n ? "已下 " + g.n + " 手" : "";
+  },
+  endHtml(g, env) {
+    return `<div class="res-line">${g.draw ? "🤝 和局！" : "🏆 " + esc(env.name(g.winner)) + " 獲勝！"}</div>`;
+  }
+});
+</script>
+</body>
+</html>
