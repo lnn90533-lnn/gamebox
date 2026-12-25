@@ -71,7 +71,7 @@ CASES.push({
     { type: "ev", q: "要把三個案子連成同一個案子，需要證明什麼？選出兩項證據：三位「丈夫」是同一個人，以及他每次都有相同的行為模式。", need: ["same", "hurry"], ans: ["same", "hurry"], no: ["fit", "bath", "demo"], lock: "需要確認三位丈夫的身分。",
       ok: "同一個人、三個名字、同樣匆匆辦完喪事就離開，三個案子才連得起來。",
       hint: "一項證明「是誰」，一項證明「做了什麼」。" },
-    { type: "ev", q: "要說明這三個案子的相似模式，需要哪兩項證據？（只選必要的）", need: ["bmoney", "amoney", "mmoney", "hurry"], ans: ["bmoney", "amoney", "mmoney"], no: ["demo", "letters", "bath", "fit"], lock: "需要三個案子的財務紀錄。",
+    { type: "ev", q: "要說明這三個案子的相似模式，需要哪三項證據？（只選必要的）", need: ["bmoney", "amoney", "mmoney", "hurry"], ans: ["bmoney", "amoney", "mmoney"], no: ["demo", "letters", "bath", "fit"], lock: "需要三個案子的財務紀錄。",
       ok: "三次婚後，錢都最後落入同一個丈夫手中，這是動機。",
       hint: "三個案子裡的共同好處是什麼？" },
     { q: "浴缸又小又短，是丈夫婚後才買的。為什麼這件事很可疑？", need: ["bath", "demo"], lock: "需要檢查浴缸，並看病理學家的示範。",

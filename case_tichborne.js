@@ -79,7 +79,7 @@ CASES.push({
       bad: ["", "胖瘦本身不足以證明，其他證據仍然對不上。", "沒有證據顯示是偽裝。", "變胖不等於說謊。"],
       ok: "單看體重可以辯解，但體重、語言、刺青、學校記憶全部對不上，就很難再解釋。",
       hint: "一個特徵可以改變，其他特徵呢？" },
-    { type: "ev", q: "要證明他其實是屠夫亞瑟·奧頓，需要哪兩項證據？", need: ["orton", "nocmemory"], ans: ["orton"], no: ["mother", "ads", "school"], lock: "需要有人認出他的身分。",
+    { type: "ev", q: "要證明他其實是屠夫亞瑟·奧頓，需要哪一項證據？", need: ["orton", "nocmemory"], ans: ["orton"], no: ["mother", "ads", "school"], lock: "需要有人認出他的身分。",
       ok: "舊鄰居認出他是屠夫的兒子奧頓，而他開了肉舖。這與整個故事吻合。",
       hint: "誰認識真正的奧頓？" },
     { q: "最後，把全部證據放在一起，哪個說法最合理？", need: ["tattoo", "french", "arms", "nofrench", "orton", "forgot"], lock: "需要更多證據。",
